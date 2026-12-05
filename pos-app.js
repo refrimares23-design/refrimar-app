@@ -238,10 +238,10 @@ function entrarApp() {
     $('login').classList.add('hide'); $('app').classList.remove('hide');
     var ini = String(S.user.nombre || '?').trim().split(/\s+/).map(function (p) { return p.charAt(0); }).join('').slice(0, 2).toUpperCase();
     $('t-av').innerHTML = S.user.avatar_url ? '<img src="' + esc(S.user.avatar_url) + '" alt="" referrerpolicy="no-referrer"/>' : esc(ini);
-    $('t-nombre').textContent = S.user.nombre; $('m-nombre').textContent = S.user.nombre;
+    $('t-nombre').textContent = S.user.nombre; $('t-nombre').title = S.user.nombre; $('m-nombre').textContent = S.user.nombre;
     $('m-rol').textContent = (window.nombreRol ? window.nombreRol(S.user.rol) : S.user.rol) + ' · ' + S.tienda.nombre;
     $('m-admin').classList.toggle('hide', !can('ver_dashboard') || (window.esSoloCaja && window.esSoloCaja()));
-    $('t-tienda-v').textContent = S.tienda.nombre;
+    $('t-tienda-v').textContent = S.tienda.nombre; $('t-tienda').title = S.tienda.nombre;
     window.REF_SYNC_FN = async function (payload) {
         var r = payload && payload.p_venta ? await supabaseClient.rpc('pos_facturar', payload) : await supabaseClient.rpc('registrar_venta', payload);
         if (r.error) throw r.error;
@@ -633,7 +633,7 @@ function pintarCarro() {
     if (!S.carro.length) c.innerHTML = window.refEstado('vacio', 'Factura vacía', 'Busca o escanea un producto para empezar.', '', 'xs');
     else c.innerHTML = S.carro.map(function (i, k) {
         var lt = lineaTotal(i);
-        return '<div class="li" data-k="' + k + '"><div class="ln">' + esc(i.descripcion) + '<span class="sub">' + bs(precioFinal(i) * S.tasa) + ' c/u' + (i.descuento ? ' · <span class="ld">−' + f2(i.descuento, 1) + '%</span>' : '') + (Number(i.iva) ? ' · IVA ' + f2(i.iva, 0) + '%' : ' · Exento') + '</span></div>' +
+        return '<div class="li" data-k="' + k + '"><div class="ln"><span class="nom" title="' + esc(i.descripcion) + '">' + esc(i.descripcion) + '</span><span class="sub">' + bs(precioFinal(i) * S.tasa) + ' c/u' + (i.descuento ? ' · <span class="ld">−' + f2(i.descuento, 1) + '%</span>' : '') + (Number(i.iva) ? ' · IVA ' + f2(i.iva, 0) + '%' : ' · Exento') + '</span></div>' +
             '<div class="lp">' + bs(lt * S.tasa) + '<small>' + usd(lt) + '</small></div>' +
             '<div class="lc"><button type="button" data-a="menos" aria-label="Quitar uno">−</button><input data-a="cant" value="' + cant(i.cantidad) + '" inputmode="decimal"/><button type="button" data-a="mas" aria-label="Agregar uno">+</button><span style="font-size:12px;color:var(--tx3)">' + esc(i.unidad) + '</span></div>' +
             '<div class="lx">' + (can('app_descuento') ? '<button type="button" class="ed" data-a="desc" title="Descuento"><span class="material-symbols-outlined" style="font-size:18px">percent</span></button>' : '') +
@@ -697,7 +697,7 @@ function docRif() { var d = $('c-doc').value.trim().replace(/[^0-9A-Za-z]/g, '')
 function pintarCliente() {
     ls(K_CARRO + '_cli', S.cliente);
     var c = S.cliente, info = $('c-info');
-    if (!c) { info.innerHTML = 'Consumidor final'; return; }
+    if (!c || (!String(c.nombre || '').trim() && !String(c.rif || '').trim())) { info.innerHTML = 'Consumidor final'; return; }
     if (c.rif && !$('c-doc').value) { var m = c.rif.match(/^([VEJGP])-?(.*)$/i); if (m) { $('c-tipo').value = m[1].toUpperCase(); $('c-doc').value = m[2]; } }
     info.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;color:var(--ok)">person</span><b>' + esc(c.nombre) + '</b>' + (c.existe && Number(c.limite) > 0 ? '<span class="tag">Crédito: ' + usd(Math.max(0, c.limite - (c.saldo || 0))) + ' disp.</span>' : '') +
         '<button type="button" id="c-quitar" style="margin-left:auto;color:var(--tx3);font-size:13px">Quitar</button>';
