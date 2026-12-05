@@ -1,6 +1,6 @@
 {
-  "version": "2.3.0",
+  "version": "2.4.0",
   "url": "https://refrimar-app.refrimar-es23.workers.dev/REFRIMAR-POS-Setup.exe",
-  "sha256": "2323624215548ace190d77e0354aba9e74f564a82105be0f1eab3b4525d61d2c",
-  "notas": "Versión 2.3.0: imprime en cualquier impresora de Windows (láser, tinta o térmica) y la PNP queda confirmada para facturas y reportes X/Z."
+  "sha256": "383c71072757eb99dc27e31ac75682be73397ef23c56b08ff32db4c4a89d0fcf",
+  "notas": "Versión 2.4.0: después de cada factura imprime la copia de control de la caja (también en la impresora fiscal PNP, como documento no fiscal)."
 }
