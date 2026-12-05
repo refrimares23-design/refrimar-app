@@ -174,8 +174,44 @@ function detalleVuelto(excesoUsd) {
    ============================================================ */
 var EMITIENDO = false;
 function ivaIncl() { return r2(S.carro.reduce(function (a, i) { return a + P.lineaIva(i); }, 0)); }
+// Antes de facturar: cada venta debe tener su documento fiscal (Providencia 0071, art. 8).
+// Con impresora fiscal, si quedaron facturas sin fiscalizar en esta caja no se emite otra hasta
+// fiscalizarlas, salvo que alguien con permiso "Fiscalizar documento" autorice 1 hora de contingencia.
+// Sin internet no se bloquea (la venta se guarda y se fiscaliza después).
+var AVISO_NO_FISCAL = false;
+async function guardiaFiscal() {
+    if (S.cfg.modo !== 'fiscal') {
+        var FN = opcionesNegocio().facturacion || {};
+        if (!AVISO_NO_FISCAL && FN.modo !== 'forma_libre' && FN.modo !== 'digital') {
+            AVISO_NO_FISCAL = true;
+            toast('Esta caja no tiene impresora fiscal', 'Lo que imprime no es una factura fiscal válida ante el SENIAT. Conecta la impresora fiscal o usa formas libres de imprenta.', 'warning');
+        }
+        return true;
+    }
+    if (S.contingenciaHasta && S.contingenciaHasta > Date.now()) return true;
+    var l = [];
+    try {
+        var q = supabaseClient.from('ventas').select('id,numero,created_at').in('estado_fiscal', ['pendiente', 'error']).eq('terminal', H.ls(H.K_TERM) || '').limit(20);
+        var r = await Promise.race([q, new Promise(function (ok) { setTimeout(function () { ok(null); }, 3000); })]);
+        if (!r || r.error) return true;
+        l = r.data || [];
+    } catch (e) { return true; }
+    if (!l.length) return true;
+    var puede = H.can('app_fiscalizar');
+    var m = modal({ titulo: 'Facturas sin fiscalizar', texto: 'En esta caja hay <b>' + l.length + ' factura(s)</b> que la impresora fiscal no imprimió. Cada venta debe tener su factura fiscal: fiscalízalas antes de seguir vendiendo.',
+        pie: '<button type="button" class="btn out" data-ver>Ver pendientes</button>' + (puede ? '<button type="button" class="btn" data-cont>Autorizar contingencia (1 hora)</button>' : '') });
+    m.q('[data-ver]').addEventListener('click', function () { m.cerrar(); P.ir('facturas'); });
+    var bc = m.q('[data-cont]');
+    if (bc) bc.addEventListener('click', function () {
+        S.contingenciaHasta = Date.now() + 60 * 60 * 1000; m.cerrar();
+        toast('Contingencia autorizada por 1 hora', 'Fiscaliza las pendientes apenas la impresora esté lista.', 'warning');
+    });
+    return false;
+}
 async function emitir() {
-    if (EMITIENDO) return; EMITIENDO = true;
+    if (EMITIENDO) return;
+    if (!(await guardiaFiscal())) return;
+    EMITIENDO = true;
     var btn = $('p-emitir'); btn.disabled = true; btn.innerHTML = 'Emitiendo…';
     try {
         var t = P.totales(), c = S.cliente || {}, sp = sumaPagos();
