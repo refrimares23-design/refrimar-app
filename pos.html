@@ -126,7 +126,7 @@ table.t .r { text-align: right; }
 
 /* ---------- Modal ---------- */
 .mov { position: fixed; inset: 0; background: rgba(15,23,42,.38); z-index: 140; display: flex; align-items: center; justify-content: center; padding: 16px; animation: fade .15s; }
-.mbox { background: #fff; border-radius: 26px; width: 100%; max-width: 480px; max-height: 92vh; overflow: auto; padding: 22px 24px; box-shadow: 0 24px 70px rgba(0,0,0,.25); animation: pop .2s cubic-bezier(.23,1,.32,1); }
+.mbox { background: #fff; border-radius: 26px; width: 100%; max-width: 480px; max-height: 92vh; overflow: auto; padding: 22px 24px; box-shadow: 0 24px 70px rgba(0,0,0,.25); animation: fade .15s; }
 .mbox.ancho { max-width: 640px; }
 .mh2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .mh2 h3 { font-family: Poppins, sans-serif; font-weight: 400; font-size: 19px; color: #18181B; }
@@ -135,18 +135,16 @@ table.t .r { text-align: right; }
 .mtx { color: var(--tx2); font-size: 15px; margin-bottom: 14px; line-height: 1.45; }
 .mpie { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
 @keyframes fade { from { opacity: 0; } }
-@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.97); } }
 
 /* ---------- Toast inferior (como Norkut) ---------- */
 #toasts { position: fixed; left: 96px; right: 20px; bottom: 18px; z-index: 160; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-.toast { display: flex; align-items: center; gap: 14px; background: #fff; border: 1.5px solid #86EFAC; border-radius: 18px; padding: 14px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.12); pointer-events: auto; animation: subir .25s cubic-bezier(.23,1,.32,1); max-width: 760px; }
+.toast { display: flex; align-items: center; gap: 14px; background: #fff; border: 1.5px solid #86EFAC; border-radius: 18px; padding: 14px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.12); pointer-events: auto; animation: fade .15s; max-width: 760px; }
 .toast .material-symbols-outlined { font-size: 28px; color: var(--ok); }
 .toast b { display: block; font-weight: 500; font-size: 15px; }
 .toast span.d { font-size: 14px; color: var(--tx2); }
 .toast.error { border-color: #FCA5A5; } .toast.error .material-symbols-outlined { color: var(--err); }
 .toast.warning { border-color: #FCD34D; } .toast.warning .material-symbols-outlined { color: var(--warn); }
 .toast.info { border-color: #99DDFF; } .toast.info .material-symbols-outlined { color: var(--az); }
-@keyframes subir { from { opacity: 0; transform: translateY(14px); } }
 
 /* ---------- Login ---------- */
 #login { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; overflow: auto; }
@@ -185,7 +183,7 @@ table.t .r { text-align: right; }
 .cat-bar select { border: 0; background: transparent; color: var(--tx2); font-size: 14px; outline: none; cursor: pointer; }
 .grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 14px; align-content: start; padding: 2px 2px 20px; }
 .pc { background: #fff; border: 1px solid #ECECEC; border-radius: 22px; padding: 12px; text-align: left; display: flex; flex-direction: column; transition: border-color .15s, box-shadow .15s, transform .1s; min-height: 270px; }
-.pc:hover { border-color: #99DDFF; box-shadow: 0 6px 18px rgba(0,170,255,.12); }
+.pc:hover { border-color: #99DDFF; }
 .pc:active { transform: scale(.98); }
 .pc .img { height: 140px; border-radius: 16px; background: linear-gradient(135deg, #F5FBFF, #E6F6FF); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; overflow: hidden; }
 .pc .img img { max-width: 100%; max-height: 100%; object-fit: contain; }
@@ -295,7 +293,7 @@ table.t .r { text-align: right; }
   #app { grid-template-columns: 1fr; grid-template-rows: 58px 1fr 64px; height: 100vh; }
   .rail { grid-row: 3; flex-direction: row; justify-content: space-around; border-right: 0; border-top: 1px solid var(--ln); padding: 0 6px; }
   .rail .logo, .rail .esp, .rail .ver { display: none; }
-  .top { padding: 0 12px; } .top .marca span, .top .ocultar-m { display: none; }
+  .top { padding: 0 12px; } .top .ocultar-m { display: none; }
   .fac { grid-template-columns: 1fr; overflow: auto; height: auto; padding: 14px; }
   .fac-der { min-height: 520px; }
   .grid { overflow: visible; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
@@ -328,7 +326,7 @@ body { color: var(--tx); }
 .card, .pc, .fac-der, .dev { border-color: transparent; box-shadow: var(--ring); }
 .card h2, .mh2 h3 { font-weight: 600; letter-spacing: -.015em; color: var(--obs); }
 .dev.ok { box-shadow: 0 0 0 2px #4ADE80; }
-.pc:hover { border-color: transparent; box-shadow: 0 0 0 1px var(--ink), 0 8px 20px rgba(10,37,64,.10); }
+.pc:hover { border-color: transparent; box-shadow: 0 0 0 1px var(--ink); }
 .pc .img { background: linear-gradient(135deg, #F3F9FD, #E6F6FF); }
 .pc .img span { color: #8FCFF0; font-weight: 700; }
 .pc .pr, .fd-pie .fl.tot b, .rs-tot div.big b { font-family: Poppins, sans-serif; font-weight: 700; letter-spacing: -.02em; color: var(--obs); }
@@ -497,7 +495,7 @@ body .fd-pie b, body .fd-pie span, body .li .lp, body .li .lc input, body .rs-to
         <div class="ver">v1.0.0</div>
     </nav>
     <header class="top">
-        <div class="marca"><img src="img/logo-refrimar-azul.png" alt="REFRIMAR"/><span>POS</span></div>
+        <div class="marca"><span>POS</span></div>
         <div class="esp"></div>
         <button type="button" class="chip" id="t-tasa"><span class="material-symbols-outlined">currency_exchange</span><span class="ocultar-m">Tasa de cambio:</span> <b id="t-tasa-v" style="font-weight:500">—</b></button>
         <span class="chip az ocultar-m" id="t-tienda"><span class="material-symbols-outlined">storefront</span><span id="t-tienda-v">—</span></span>

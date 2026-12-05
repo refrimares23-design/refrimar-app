@@ -49,8 +49,6 @@
             // ----- Último producto -----
             '.pv-hero{display:grid;grid-template-columns:168px minmax(0,1fr);gap:20px;align-items:center;background:#fff;border-radius:26px;padding:16px 22px 16px 16px;margin:0 0 14px;box-shadow:0 0 0 1px rgba(10,37,64,.06),0 10px 30px -18px rgba(10,37,64,.35)}' +
             '.pv-hero[hidden]{display:none}' +
-            '.pv-hero.pv-pop{animation:pvPop .18s cubic-bezier(.23,1,.32,1)}' +
-            '@keyframes pvPop{0%{transform:scale(.985);box-shadow:0 0 0 3px var(--az,#00AAFF)}100%{transform:none}}' +
             '.pv-foto{width:168px;height:168px;border-radius:20px;background:linear-gradient(135deg,#F3F9FD,#E6F6FF);display:flex;align-items:center;justify-content:center;overflow:hidden}' +
             '.pv-foto img{width:100%;height:100%;object-fit:contain;background:#fff}' +
             '.pv-foto span{font-family:Poppins,sans-serif;font-size:46px;font-weight:700;color:#8FCFF0}' +
@@ -120,7 +118,6 @@
             '<div class="pv-tl">' + H.cant(item.cantidad) + ' ' + esc(item.unidad || '') + ' en la factura<b>' + H.bs(lt * S.tasa) + '</b></div></div></div>';
         h.hidden = false;
         ponerFotos(h);
-        if (nuevo) { h.classList.remove('pv-pop'); void h.offsetWidth; h.classList.add('pv-pop'); }
     }
 
     // ---------- Cada vez que la caja vuelve a pintar la factura ----------
@@ -145,7 +142,7 @@
             var li = c.querySelector('.li[data-k="' + cambiado + '"]');
             if (li) {
                 li.classList.add('pv-nuevo');
-                li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                li.scrollIntoView({ block: 'nearest' });
                 clearTimeout(tPop); tPop = setTimeout(function () { var x = c.querySelector('.pv-nuevo'); if (x) x.classList.remove('pv-nuevo'); }, 1600);
             }
             pintarHero(carro[cambiado], true);

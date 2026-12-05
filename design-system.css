@@ -353,7 +353,6 @@
 }
 @keyframes rowOut { to { opacity: 0; transform: translateX(16px) scale(.98); } }
 @keyframes popIn { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,.45);} 50% { box-shadow: 0 0 0 9px rgba(16,185,129,0);} }
 @keyframes fadeIn { from { opacity: 0; } }
 
 button, .btn { position: relative; overflow: hidden; transition: transform 160ms var(--ease-out), box-shadow .2s ease, filter .2s ease; }
@@ -364,8 +363,7 @@ button, .btn { position: relative; overflow: hidden; transition: transform 160ms
 .card { transition: box-shadow .2s ease; }
 
 .anim-out { animation: rowOut .2s var(--ease-out) forwards; pointer-events: none; }
-.anim-pulse-glow { animation: pulseGlow 2.2s ease-in-out infinite; }
-.toast { animation: popIn .25s var(--ease-out) both; }
+.toast { animation: fadeIn .15s var(--ease-out) both; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
@@ -419,8 +417,7 @@ h1, h2, h3, .font-display { font-family: 'Poppins', 'Roboto', sans-serif !import
 #sidebar .nk-grp-act > .nk-grp-head .material-symbols-outlined { color: var(--nk-orange-text); }
 #sidebar .nk-grp-body { display: none; margin: 6px 0 4px; padding: 6px; border: 1px solid #E4E4E7; border-radius: 22px; }
 #sidebar .nk-grp-act > .nk-grp-body { border-color: var(--nk-orange); }
-#sidebar .nk-grp.open > .nk-grp-body { display: flex; flex-direction: column; gap: 2px; animation: nkGrpIn .18s var(--ease-out); }
-@keyframes nkGrpIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+#sidebar .nk-grp.open > .nk-grp-body { display: flex; flex-direction: column; gap: 2px; }
 #sidebar .nk-grp-body .nav-link { padding: 8px 14px !important; }
 #sidebar .nk-grp-body .nav-link span.font-mono-data { font-size: 14px !important; }
 #sidebar .nk-grp-body .nav-link .material-symbols-outlined { font-size: 19px; }
@@ -459,7 +456,7 @@ button.nk-pill-suc:hover { background: var(--nk-orange-soft); box-shadow: inset 
 .nk-avatar-lg i { position: absolute; right: 1px; bottom: 1px; width: 11px; height: 11px; border-radius: 999px; background: #10B981; border: 2px solid #fff; }
 .nk-pop { position: absolute; right: 0; top: 46px; background: #fff; border-radius: 22px; box-shadow: 0 16px 40px rgba(0,0,0,.16); padding: 18px; display: none; z-index: 60; text-align: left; transform-origin: top right; }
 .nk-pop-wrap.open .nk-pop { display: block; animation: nkPopIn .16s var(--ease-out); }
-@keyframes nkPopIn { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes nkPopIn { from { opacity: 0; } to { opacity: 1; } }
 .nk-pop-tasa { width: 380px; left: 50%; right: auto; transform: translateX(-50%); transform-origin: top center; }
 .nk-pop-wrap.open .nk-pop-tasa { animation: none; }
 .nk-pop-title { font-family: 'Poppins', sans-serif; font-size: 17px; color: #18181B; }
@@ -638,11 +635,6 @@ textarea.nk-input { height: auto; min-height: 70px; border-radius: 16px; padding
    NAVEGACIÓN FLUIDA: transición suave entre páginas (sin pantallazo
    blanco), menú fijo durante el cambio y sin parpadeo del menú.
    ============================================================ */
-@view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
-#sidebar { view-transition-name: nk-sidebar; }
-.nk-topbar { view-transition-name: nk-topbar; }
-::view-transition-group(nk-sidebar), ::view-transition-group(nk-topbar) { animation-duration: 0s; }
 #sidebar nav:not([data-ref-organizado]) { visibility: hidden; }
 body:not(.dark) main input.nk-plain, main input.nk-plain { border: none !important; border-bottom: 1px solid #E4E4E7 !important; border-radius: 0 !important; padding: 2px 4px !important; box-shadow: none !important; background: transparent !important; }
 @media (max-width: 1023px) { .nk-page-head, .pf-head, .pp-head { margin-top: 52px; } .pf-head .nk-actions, .pp-head .nk-actions { width: 100%; } .pf-head .nk-actions .nk-btn, .pp-head .nk-actions .nk-btn { flex: 1; } }
@@ -1160,8 +1152,8 @@ html, body, main, .nk-card, .nk-modal-body, aside, nav { scrollbar-width: thin; 
 /* ---------- Buscador general (Ctrl + K) ---------- */
 .nk-pill-buscar .nk-kbd { font-size: 11px; color: #71717A; border: 1px solid #E4E4E7; border-radius: 6px; padding: 1px 5px; background: #fff; }
 @media (max-width: 900px) { .nk-pill-buscar .nk-kbd { display: none; } .nk-pill-buscar { padding: 0 10px; } }
-.nk-busc-ov { position: fixed; inset: 0; z-index: 10050; background: rgba(15, 23, 42, .38); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; animation: nkBuscF 140ms var(--ease-out, ease-out); }
-.nk-busc { width: 100%; max-width: 640px; background: #fff; border-radius: 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, .25); overflow: hidden; display: flex; flex-direction: column; max-height: 72vh; transform-origin: top center; animation: nkBuscI 160ms var(--ease-out, ease-out); }
+.nk-busc-ov { position: fixed; inset: 0; z-index: 10050; background: rgba(15, 23, 42, .38); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; }
+.nk-busc { width: 100%; max-width: 640px; background: #fff; border-radius: 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, .25); overflow: hidden; display: flex; flex-direction: column; max-height: 72vh; transform-origin: top center; }
 .nk-busc-in { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #F0F0F0; }
 .nk-busc-in input { flex: 1; border: 0; outline: 0; font-size: 16px; background: transparent; color: inherit; min-width: 0; }
 .nk-busc-in input::-webkit-search-cancel-button { display: none; }
@@ -1180,9 +1172,6 @@ html, body, main, .nk-card, .nk-modal-body, aside, nav { scrollbar-width: thin; 
 .nk-busc-pie { display: flex; gap: 16px; padding: 10px 18px; border-top: 1px solid #F0F0F0; font-size: 12px; color: #71717A; }
 .nk-busc-pie kbd { margin-right: 3px; }
 @media (max-width: 640px) { .nk-busc-ov { padding-top: 8px; } .nk-busc { max-height: 86vh; } .nk-busc-pie { display: none; } }
-@keyframes nkBuscF { from { opacity: 0; } }
-@keyframes nkBuscI { from { opacity: 0; transform: scale(.97) translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .nk-busc-ov, .nk-busc { animation: none; } }
 
 /* ---------- Garantías, despachos, conciliación, preguntas (v3.9.27) ---------- */
 .vb-row { display: flex; gap: 8px; align-items: flex-end; }
