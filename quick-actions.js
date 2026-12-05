@@ -6,7 +6,7 @@
 // <script src="quick-actions.js"> justo antes de </body>).
 //
 // Acciones (cada una abre su formulario en la página destino):
-//   1. nueva-venta        -> facturacion.html (focus buscador)
+//   1. nueva-venta        -> pos.html (focus buscador)
 //   2. nuevo-producto     -> inventario.html (modal alta producto)
 //   3. pago-movil         -> caja.html       (modal pago móvil)
 //   4. traspaso           -> sucursales.html (form traspaso)
@@ -39,7 +39,7 @@
     // Las 4 acciones rápidas. "pagina" es el destino y "id" el valor
     // del query param / evento que la página destino sabe interpretar.
     var ACCIONES = [
-        { id: 'nueva-venta',    etiqueta: 'Nueva venta',          detalle: 'Abrir facturación',  icono: 'receipt_long',    pagina: 'facturacion.html', perm: 'facturar' },
+        { id: 'nueva-venta',    etiqueta: 'Nueva venta',          detalle: 'Abrir facturación',  icono: 'receipt_long',    pagina: 'pos.html', perm: 'facturar' },
         { id: 'nuevo-producto', etiqueta: 'Agregar producto',     detalle: 'Alta de producto',   icono: 'inventory_2',     pagina: 'inventario.html', perm: 'editar_inventario' },
         { id: 'pago-movil',     etiqueta: 'Registrar pago móvil', detalle: 'Pagos móviles',      icono: 'phone_iphone',    pagina: 'caja.html', perm: 'caja_admin' },
         { id: 'traspaso',       etiqueta: 'Transferir a sucursal',detalle: 'Traspaso de producto', icono: 'local_shipping', pagina: 'sucursales.html', perm: 'gestionar_sucursales' }

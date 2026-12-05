@@ -126,7 +126,7 @@ main.main-content { min-width: 0; }
         <nav class="flex flex-col gap-xs flex-1 overflow-y-auto">
             <a href="dashboard.html" data-perm="dashboard" class="nav-link flex items-center gap-md px-md py-sm bg-primary-container text-on-primary-container rounded-lg font-bold border border-primary cursor-pointer"><span class="material-symbols-outlined">space_dashboard</span><span class="font-mono-data text-sm">Dashboard</span></a>
             <div class="sidebar-section-label">Ventas y clientes</div>
-            <a href="facturacion.html" data-perm="facturacion" class="nav-link flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-highest/50 rounded-lg transition-all cursor-pointer"><span class="material-symbols-outlined">receipt_long</span><span class="font-mono-data text-sm">Facturación</span></a>
+            <a href="pos.html" data-perm="facturacion" class="nav-link flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-highest/50 rounded-lg transition-all cursor-pointer"><span class="material-symbols-outlined">receipt_long</span><span class="font-mono-data text-sm">Facturación</span></a>
             <a href="cotizaciones.html" data-perm="cotizaciones" class="nav-link flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-highest/50 rounded-lg transition-all cursor-pointer"><span class="material-symbols-outlined">request_quote</span><span class="font-mono-data text-sm">Cotizaciones</span></a>
             <a href="clientes.html" data-perm="clientes" class="nav-link flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-highest/50 rounded-lg transition-all cursor-pointer"><span class="material-symbols-outlined">person</span><span class="font-mono-data text-sm">Clientes</span></a>
             <a href="devoluciones.html" data-perm="devoluciones" class="nav-link flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-highest/50 rounded-lg transition-all cursor-pointer admin-only hidden-modal"><span class="material-symbols-outlined">assignment_return</span><span class="font-mono-data text-sm">Devoluciones</span></a>
@@ -374,7 +374,7 @@ function checkAuth() {
     }
     if (!tienePermiso('dashboard')) {
         showToast('No tienes acceso a esta sección', 'error');
-        window.location.href = 'facturacion.html';
+        window.location.href = 'pos.html';
         return null;
     }
     return user;
@@ -892,7 +892,7 @@ loadDashboard().catch(function (e) { console.error('[dashboard]', e); showToast(
         window.RefPiePagina($('rg-pie'), {
             palabra: 'refrimar', etiqueta: 'Comercial Refrimar 2023, C.A.', texto: 'Ferretería y refrigeración. Todo tu negocio en un solo lugar.', meta: 'Caracas · Venezuela',
             columnas: [
-                col('Operación', [['Punto de venta', 'facturacion.html', 'facturar'], ['Facturas', 'facturas.html', 'facturar'], ['Turnos', 'turnos.html', 'facturar']]),
+                col('Operación', [['Punto de venta', 'pos.html', 'facturar'], ['Facturas', 'facturas.html', 'facturar'], ['Turnos', 'turnos.html', 'facturar']]),
                 col('Inventario', [['Productos', 'productos.html', 'ver_inventario'], ['Transferencias', 'transferencias.html', 'ver_transferencias'], ['Órdenes de compra', 'ordenes_compra.html', 'ver_compras']]),
                 col('Sistema', [['Mi perfil', 'perfil.html'], ['Tiendas en vivo', 'tienda-virtual.html', 'ver_analitica'], ['Estado del sistema', 'sistema.html', 'configuracion']])
             ].filter(Boolean)
