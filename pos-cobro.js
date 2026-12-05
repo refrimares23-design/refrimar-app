@@ -246,6 +246,7 @@ async function emitir() {
         toast('¡Operación realizada con éxito!', 'Factura ' + (venta.numero_doc || venta.numero) + ' generada correctamente' + (venta.local ? ' (guardada sin internet, se sincroniza sola)' : ''));
         if (window.refExito) window.refExito('Factura creada', venta.numero_doc || venta.numero, 1100);
         await imprimirDoc('factura', venta);
+        await imprimirControl(venta);   // copia que se queda la cajera (control contra robo hormiga)
         if (hayEfectivo && S.cfg.gaveta) abrirGaveta(true);
         P.pintarCarro();
     } finally {
@@ -347,6 +348,64 @@ function ticketTexto(tipo, d) {
     L.push(centro(N.mensaje || '¡Gracias por su compra!', W));
     return L.join('\n');
 }
+// ---------- Copia de control (se la queda la cajera) ----------
+// Sale siempre después de la factura del cliente. Lleva el número de factura (y el fiscal), cajero, caja,
+// productos y pagos, para cuadrar al cierre y que ninguna venta quede sin registrar.
+function sinAcentos(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ñ/g, 'n').replace(/Ñ/g, 'N').replace(/[^\x20-\x7E]/g, ''); }
+function lineasControl(d, W) {
+    var L = [], ts = d.tasa || S.tasa, f = d.fecha || new Date().toISOString();
+    L.push(centro('COPIA DE CONTROL - CAJA', W));
+    L.push(centro('NO ENTREGAR AL CLIENTE', W));
+    L.push(linea('-', W));
+    L.push('Factura: ' + (d.numero_doc || d.numero));
+    if (S.cfg.modo === 'fiscal') L.push(d.numero_fiscal ? 'N. fiscal: ' + d.numero_fiscal : '** SIN FACTURA FISCAL: FISCALIZAR **');
+    if (d.numero_doc && d.numero) L.push('Ref: ' + d.numero);
+    L.push('Fecha: ' + H.fecha(f) + ' ' + H.hora(f));
+    L.push('Caja: ' + (H.ls(H.K_TERM) || '-'));
+    L.push('Cajero: ' + (d.usuario || (S.user && S.user.nombre) || '-'));
+    L.push('Cliente: ' + ((d.cliente && d.cliente.nombre) || 'Consumidor Final'));
+    if (d.cliente && d.cliente.rif) L.push('RIF/CI: ' + d.cliente.rif);
+    L.push(linea('-', W));
+    var n = 0;
+    (d.items || []).forEach(function (i) {
+        n += i.unidad && i.unidad !== 'uds' ? 1 : Number(i.cantidad) || 0;
+        // Solo cantidad y producto: es lo que se cuadra contra lo que salió de la tienda (el total va abajo)
+        L.push((cant(i.cantidad) + (i.unidad && i.unidad !== 'uds' ? ' ' + i.unidad : '') + ' x ' + String(i.descripcion || '')).slice(0, W));
+    });
+    L.push(linea('-', W));
+    L.push(izqDer('Productos', String(n), W));
+    if (d.total_usd != null) {
+        L.push(izqDer('TOTAL Bs', f2(d.total_bs != null ? d.total_bs : d.total_usd * ts), W));
+        L.push(izqDer('TOTAL USD', f2(d.total_usd), W));
+    }
+    (d.pagos || []).forEach(function (p) { L.push(izqDer((H.METODO_NOMBRE[p.metodo] || p.metodo) + ' ' + (p.moneda === 'USD' ? '$' : 'Bs'), f2(p.monto), W)); });
+    (d.vuelto || []).forEach(function (p) { L.push(izqDer('Vuelto ' + (H.METODO_NOMBRE[p.metodo] || p.metodo) + ' ' + (p.moneda === 'USD' ? '$' : 'Bs'), f2(p.monto), W)); });
+    L.push(linea('-', W));
+    L.push(' ');
+    L.push('Firma cajero: ' + linea('_', Math.max(8, W - 14)));
+    return L;
+}
+async function imprimirControl(d) {
+    var FN = opcionesNegocio().facturacion || {};
+    if (FN.modo === 'forma_libre' && S.cfg.modo !== 'fiscal') return true;   // la imprenta ya trae las copias
+    if (S.cfg.modo === 'fiscal') {
+        var r = await P.puente('/fiscal/no_fiscal', { lineas: lineasControl(d, 40).map(sinAcentos), puerto: S.cfg.puerto }, 30000);
+        if (r && r.ok) return true;
+        var e = (r && (r.error || r.message)) || 'Sin respuesta';
+        if (/not found/i.test(e)) e = 'Actualiza el programa de la caja (Equipos → Actualizar ahora)';
+        toast('No salió la copia de control', e + '. Puedes imprimirla desde Facturas → ⋯ → Copia de control.', 'warning');
+        return false;
+    }
+    var W = Number(S.cfg.ancho) === 32 ? 32 : 42, texto = lineasControl(d, W).join('\n');
+    if (S.cfg.modo === 'ticket') {
+        var t = await P.puente('/print', { text: texto, width: W }, 5000);
+        if (t && t.ok) return true;
+        toast('No salió la copia de control', ((t && (t.error || t.message)) || 'Revisa la impresora') + '. Puedes imprimirla desde Facturas → ⋯ → Copia de control.', 'warning');
+        return false;
+    }
+    imprimirNavegador(texto);
+    return true;
+}
 function itemsFiscales(items, tasa) {
     return items.map(function (i) {
         var iva = Number(i.iva) || 0, neto = P.lineaTotal(i) / i.cantidad / (S.ivaIncluido ? 1 + iva / 100 : P.factorIva(i));   // mismo precio que ve el cliente en la caja
@@ -374,6 +433,7 @@ async function imprimirDoc(tipo, d) {
             comentarios: (opcionesNegocio().moneda_precios || 'USD') === 'USD' && Number(d.total_usd) > 0 ? ['TOTAL US$ ' + f2(d.total_usd) + ' TASA BCV ' + f2(d.tasa || S.tasa, 2)] : [] };
         var r = await P.puente('/fiscal/' + (tipo === 'nc' ? 'nota_credito' : 'factura'), cuerpo, 45000);
         if (r && r.ok) {
+            d.numero_fiscal = r.numero_fiscal || null;
             var rr = await supabaseClient.rpc('pos_fiscal_registrar', { p_tipo: tipo === 'nc' ? 'nota_credito' : 'factura', p_numero: d.numero, p_numero_fiscal: r.numero_fiscal || null, p_serial: r.serial || null, p_estado: 'fiscalizada' });
             if (rr.error && !d.local) console.warn(rr.error);
             toast('Documento fiscal impreso', 'N° fiscal ' + (r.numero_fiscal || '-') + (r.serial ? ' · Serial ' + r.serial : ''), 'info');
@@ -464,6 +524,7 @@ function acciones(btn, r) {
     }
     if (!nc) items.push({ ic: 'replay', t: 'Refacturar (usar sus productos)', fn: function () { refacturar(r); } });
     if ((r.estado_fiscal === 'pendiente' || r.estado_fiscal === 'error') && S.cfg.modo === 'fiscal') items.push({ ic: 'verified', t: 'Fiscalizar ahora', fn: function () { fiscalizar(r); } });
+    if (r._t !== 'nc') items.push({ ic: 'content_copy', t: 'Copia de control', fn: async function () { var it = await itemsDe(r); var d = docDe(r, it); d.numero_fiscal = r.numero_fiscal || null; await imprimirControl(d); } });
     P.menuEn(btn, items);
 }
 async function itemsDe(r) {

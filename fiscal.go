@@ -610,6 +610,55 @@ func documentoPNP(c map[string]interface{}, d map[string]interface{}, nc bool) (
 	return map[string]interface{}{"ok": true, "numero_fiscal": numero, "serial": leerSerialPNP(t, c), "comandos": len(cmds)}, nil
 }
 
+// Documento no fiscal (copia de control de la caja). Manual PNP: 0x48 'H' abre, 0x49 'I' imprime una línea
+// (hasta 40 caracteres de texto fiscal), 0x4A 'J' cierra ("E" = cierre con corte de papel).
+func documentoNoFiscalPNP(c map[string]interface{}, d map[string]interface{}) map[string]interface{} {
+	lineas := []string{}
+	if l, ok := d["lineas"].([]interface{}); ok {
+		for _, x := range l {
+			s := strings.TrimRight(str(x), " ")
+			if r := []rune(s); len(r) > 40 {
+				s = string(r[:40])
+			}
+			lineas = append(lineas, s)
+		}
+	}
+	if len(lineas) == 0 {
+		return map[string]interface{}{"ok": false, "error": "No hay texto para imprimir"}
+	}
+	lockFiscal.Lock()
+	defer lockFiscal.Unlock()
+	t, err := abrirPNP(c)
+	if err != nil {
+		return map[string]interface{}{"ok": false, "error": err.Error()}
+	}
+	defer t.cerrar()
+	if ok, campos, crudo := t.enviar("H", 5*time.Second); !ok {
+		det := "sin respuesta"
+		if len(campos) > 2 {
+			det = strings.Join(campos[2:], " ")
+		} else if len(crudo) > 0 {
+			det = string(crudo)
+		}
+		return map[string]interface{}{"ok": false, "error": "La impresora fiscal no abrió el documento no fiscal: " + det}
+	}
+	for _, l := range lineas {
+		if l == "" {
+			l = " "
+		}
+		if ok, _, _ := t.enviar("I|"+l, 5*time.Second); !ok {
+			t.enviar("J|E", 8*time.Second)
+			return map[string]interface{}{"ok": false, "error": "La impresora fiscal no imprimió una línea de la copia de control"}
+		}
+	}
+	if ok, _, _ := t.enviar("J|E", 8*time.Second); !ok {
+		if ok2, _, _ := t.enviar("J", 8*time.Second); !ok2 {
+			return map[string]interface{}{"ok": false, "error": "La impresora fiscal no cerró la copia de control. Apágala y enciéndela."}
+		}
+	}
+	return map[string]interface{}{"ok": true, "lineas": len(lineas)}
+}
+
 func comandoSimplePNP(c map[string]interface{}, cmd, alterno string, espera time.Duration) map[string]interface{} {
 	lockFiscal.Lock()
 	defer lockFiscal.Unlock()
@@ -699,6 +748,9 @@ func atenderFiscalMarca(metodo, ruta string, d map[string]interface{}) (int, map
 			return 200, r
 		}
 		return 500, r
+	case strings.HasPrefix(ruta, "/fiscal/no_fiscal"):
+		r := documentoNoFiscalPNP(c, d)
+		return codigo(r), r
 	case strings.HasPrefix(ruta, "/fiscal/reporte"):
 		z := strings.ToUpper(str(d["tipo"])) == "Z"
 		cmd, alt := cs(c, "cmd_reporte_x"), "9|X"
