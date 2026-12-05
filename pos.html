@@ -421,6 +421,37 @@ body .fd-pie b, body .fd-pie span, body .li .lp, body .li .lc input, body .rs-to
   body .top .chip { padding: 0 10px; overflow: hidden; }
 }
 
+/* Pulido (dic-2026): foco visible, mouse solo con mouse, botones desactivados quietos, etiquetas, avisos */
+body .li .lc input:focus, body .cli-in:focus-within { border-color: var(--az); box-shadow: 0 0 0 3px rgba(0,170,255,.18); }
+body button:focus-visible, body .btn:focus-visible, body a:focus-visible, body .pc:focus-visible { outline: 2px solid var(--az, #00AAFF); outline-offset: 2px; }
+body .btn:disabled:active, body button:disabled:active { transform: none; }
+body .mh2 button { width: 40px; height: 40px; }
+body .toast { position: relative; }
+body .toast-x { margin-left: auto; width: 32px; height: 32px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: var(--tx3); flex-shrink: 0; }
+body .toast-x .material-symbols-outlined { font-size: 20px; color: inherit !important; }
+body .toast-x:hover { background: var(--ln2); color: var(--tx); }
+@media (hover: hover) and (pointer: fine) {
+  body [data-tip] { position: relative; }
+  body [data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #0A2540; color: #fff;
+    font: 500 12px/1.2 Inter, system-ui, sans-serif; padding: 5px 9px; border-radius: 8px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 125ms cubic-bezier(.23,1,.32,1); z-index: 60; }
+  body [data-tip]:hover::after { opacity: 1; transition-delay: 400ms; }
+  body.tip-rapido [data-tip]:hover::after { transition-delay: 0ms; transition-duration: 0ms; }
+  body .top [data-tip]::after { bottom: auto; top: calc(100% + 6px); }
+  body .li .lx [data-tip]:last-child::after { left: auto; right: 0; transform: none; }
+}
+/* En pantallas táctiles el efecto de mouse no se queda pegado después de tocar */
+@media (hover: none) {
+  body .pc:hover { box-shadow: var(--ring); border-color: transparent; }
+  body .btn:hover { background: var(--volt); border-color: var(--volt); }
+  body .btn.out:hover { background: #fff; border-color: var(--ink); }
+  body .btn.ghost:hover { background: #fff; border-color: #D5DCE3; }
+  body .btn.rojo:hover { background: #fff; border-color: #F3B4B4; }
+}
+/* Botón desactivado: no cambia de color con el mouse */
+body .btn:disabled:hover { background: var(--volt); border-color: var(--volt); }
+body .btn.out:disabled:hover { background: #fff; border-color: var(--ink); }
+body .btn.ghost:disabled:hover { background: #fff; border-color: #D5DCE3; }
+
 /* ---------- Listas desplegables (select) bonitas: blancas, redondeadas, con ✓ ----------
    Usa el select personalizable del navegador (Chrome/Edge 135+). Donde no existe,
    queda la lista normal del navegador. No cambia valores ni eventos: sigue siendo un <select>. */
@@ -501,7 +532,7 @@ body .fd-pie b, body .fd-pie span, body .li .lp, body .li .lc input, body .rs-to
         <span class="chip az ocultar-m" id="t-tienda"><span class="material-symbols-outlined">storefront</span><span id="t-tienda-v">—</span></span>
         <button type="button" class="chip warn" id="t-turno"><span class="material-symbols-outlined">lock</span><span id="t-turno-v">Sin turno</span></button>
         <button type="button" class="ico ocultar-m" id="t-imp" title="Impresora"><span class="material-symbols-outlined">print</span><i id="t-imp-st" class="off"></i></button>
-        <button type="button" class="ico" id="t-refrescar" title="Actualizar catálogo y tasa"><span class="material-symbols-outlined">refresh</span></button>
+        <button type="button" class="ico" id="t-refrescar" data-tip="Actualizar catálogo y tasa" aria-label="Actualizar catálogo y tasa"><span class="material-symbols-outlined">refresh</span></button>
         <div style="position:relative">
             <button type="button" class="user" id="t-user"><span class="av" id="t-av">—</span><span id="t-nombre" class="ocultar-m" style="text-transform:capitalize">—</span><span class="material-symbols-outlined" style="font-size:18px">expand_more</span></button>
             <div class="menu hide" id="t-menu">
