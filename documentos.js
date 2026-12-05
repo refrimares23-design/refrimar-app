@@ -22,7 +22,8 @@
     function n2(v) { return (Number(v) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function q3(v) { var x = Number(v) || 0; return x.toLocaleString('es-VE', { maximumFractionDigits: 3 }); }
     function fecha8(iso) { var d = new Date(iso || Date.now()); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
-    function hora(iso) { var d = new Date(iso || Date.now()), h = d.getHours(), ap = h >= 12 ? 'p.m.' : 'a.m.'; h = h % 12 || 12; return ('0' + h).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2) + ' ' + ap; }
+    // Desde el 19-04-2027 la Providencia SNAT/2026/00093 (art. 8) pide la hora como HH.MM.SS con a.m./p.m.
+    function hora(iso) { var d = new Date(iso || Date.now()), h = d.getHours(), ap = h >= 12 ? 'p.m.' : 'a.m.', sep = d >= new Date('2027-04-19T00:00:00-04:00') ? '.' : ':'; h = h % 12 || 12; return ('0' + h).slice(-2) + sep + ('0' + d.getMinutes()).slice(-2) + sep + ('0' + d.getSeconds()).slice(-2) + ' ' + ap; }
 
     // Providencia que rige según la fecha del documento (la 00093 empieza el 19-04-2027)
     function providencia(iso) { var d = new Date(iso || Date.now()); return d >= new Date('2027-04-19T00:00:00-04:00') ? 'SNAT/2026/00093' : 'SNAT/2024/000102'; }

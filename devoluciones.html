@@ -338,7 +338,8 @@ document.getElementById('anular-btn').addEventListener('click', async function()
     if (!CURRENT_VENTA_ID) return;
     var venta = VENTAS.find(function(v) { return v.id === CURRENT_VENTA_ID; });
     if (!venta || venta.estado === 'anulada') { showToast('Esta venta ya está anulada', 'error'); return; }
-    // El motivo es obligatorio: queda guardado con el usuario, la fecha y el número de nota de crédito
+    // El motivo es obligatorio: queda guardado con el usuario y la fecha. Solo se anulan facturas sin
+    // documento fiscal; las fiscalizadas se corrigen con nota de crédito desde la caja.
     var motivo = await refPrompt('¿Por qué se anula esta venta? Se restaurará el stock y se corregirá la caja.', '', { titulo: 'Anular venta', si: 'Anular', placeholder: 'Motivo (ej. error en el precio)' });
     if (motivo === null) return;
     motivo = String(motivo).trim();

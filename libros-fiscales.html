@@ -103,7 +103,10 @@ function compraFiscal(c) {
     var tot = n(c.monto_usd) * ts, b = tot / 1.16;
     return { total: tot, base: b, exento: 0, alicuota: 16, iva: tot - b, ret: 0, est: true };
 }
-function totVentas() { return V.reduce(function (s, x) { s.total += n(x.total_bs); s.ex += n(x.exento_bs); s.b16 += n(x.base16_bs); s.b8 += n(x.base8_bs); s.iva += n(x.iva_bs); s.igtf += n(x.igtf_bs); return s; }, { total: 0, ex: 0, b16: 0, b8: 0, iva: 0, igtf: 0 }); }
+// Contribuyente: tiene RIF completo (letra + 9 dígitos, con dígito verificador). Cédula sola o vacío = consumidor final.
+// El Reglamento de la Ley de IVA pide registrar por separado las ventas a contribuyentes y a no contribuyentes.
+function esContribuyente(rif) { return /^[VEJPGC]\d{9}$/i.test(String(rif || '').replace(/[^A-Za-z0-9]/g, '')); }
+function totVentas(lista) { return (lista || V).reduce(function (s, x) { s.total += n(x.total_bs); s.ex += n(x.exento_bs); s.b16 += n(x.base16_bs); s.b8 += n(x.base8_bs); s.iva += n(x.iva_bs); s.igtf += n(x.igtf_bs); return s; }, { total: 0, ex: 0, b16: 0, b8: 0, iva: 0, igtf: 0 }); }
 function totCompras() { return C.reduce(function (s, c) { var f = compraFiscal(c); s.total += f.total; s.ex += f.exento; s.base += f.base; s.iva += f.iva; s.ret += f.ret; if (f.est) s.est++; return s; }, { total: 0, ex: 0, base: 0, iva: 0, ret: 0, est: 0 }); }
 function pintar() {
     var box = $('lf-cont'); $('lf-aviso').innerHTML = '';
@@ -111,9 +114,9 @@ function pintar() {
     box.innerHTML = '<div id="lf-t"></div>';
     if (VISTA === 'ventas') {
         var anul = V.filter(function (x) { return x.estado === 'anulada'; }).length;
-        if (anul) $('lf-aviso').innerHTML = '<div class="lf-aviso">' + anul + ' factura(s) anulada(s) aparecen en el libro con su número (el SENIAT pide que no falten números). Revisa con tu contador si deben ir en cero.</div>';
+        if (anul) $('lf-aviso').innerHTML = '<div class="lf-aviso">' + anul + ' factura(s) anulada(s) aparecen en el libro con su número y los montos en cero (el SENIAT pide que no falten números).</div>';
         nk.table({ el: '#lf-t', pageSize: 25, placeholder: 'Buscar cliente, RIF o factura', search: function (x) { return [x.numero, x.numero_doc, x.anulacion_doc, x.numero_fiscal, x.cliente_rif, x.cliente_nombre].join(' '); },
-            tabs: [{ key: 't', label: 'Todo' }, { key: 'f', label: 'Facturas', test: function (x) { return x.tipo === 'FACT'; } }, { key: 'nc', label: 'Notas de crédito', test: function (x) { return x.tipo === 'N/C'; } }, { key: 'nd', label: 'Notas de débito', test: function (x) { return x.tipo === 'N/D'; } }],
+            tabs: [{ key: 't', label: 'Todo' }, { key: 'f', label: 'Facturas', test: function (x) { return x.tipo === 'FACT'; } }, { key: 'nc', label: 'Notas de crédito', test: function (x) { return x.tipo === 'N/C'; } }, { key: 'nd', label: 'Notas de débito', test: function (x) { return x.tipo === 'N/D'; } }, { key: 'co', label: 'Contribuyentes', test: function (x) { return esContribuyente(x.cliente_rif); } }, { key: 'nco', label: 'No contribuyentes', test: function (x) { return !esContribuyente(x.cliente_rif); } }],
             columns: [
                 { label: 'Fecha', render: function (x) { return fechaVE(x.fecha); } },
                 { label: 'Documento', render: function (x) { return (x.tipo === 'N/C' ? '<span class="nk-badge nk-b-violet">N/C</span> ' : x.tipo === 'N/D' ? '<span class="nk-badge nk-b-amber">N/D</span> ' : '') + nk.esc(x.numero_fiscal || x.numero_doc || x.numero) + '<span class="nk-sub">' + nk.esc(x.numero) + (x.numero_fiscal && x.numero_doc ? ' · ' + nk.esc(x.numero_doc) : '') + (x.numero_control ? ' · control ' + nk.esc(x.numero_control) : '') + (x.factura_afectada ? ' · afecta ' + nk.esc(x.factura_afectada_doc || x.factura_afectada) : '') + (x.estado === 'anulada' ? ' · anulada' + (x.anulacion_doc ? ' con N/C ' + nk.esc(x.anulacion_doc) : '') + (x.anulacion_motivo ? ' (' + nk.esc(x.anulacion_motivo) + ')' : '') : '') + '</span>'; } },
@@ -236,7 +239,15 @@ async function exportar() {
     }
     var M = '#,##0.00';
     hoja('Libro de ventas', 'LIBRO DE VENTAS', [['N.º op.', 7], ['Fecha', 11], ['RIF / C.I.', 14], ['Nombre o razón social', 32], ['N.º factura', 14], ['N.º control / fiscal', 16], ['N.º nota de débito', 14], ['N.º nota de crédito', 14], ['Factura afectada', 14], ['Tipo transacción', 10], ['Total ventas con IVA', 15, M], ['Ventas exentas', 13, M], ['Base imponible 16 %', 15, M], ['Base imponible 8 %', 15, M], ['IVA', 13, M], ['IGTF 3 %', 12, M]],
-        V.map(function (x, i) { return [i + 1, fechaVE(x.fecha), x.cliente_rif || '', x.cliente_nombre || 'CONSUMIDOR FINAL', x.tipo === 'FACT' ? (x.numero_doc || x.numero) : '', x.numero_control || x.numero_fiscal || x.serial_fiscal || '', x.tipo === 'N/D' ? (x.numero_doc || x.numero) : '', x.tipo === 'N/C' ? (x.numero_doc || x.numero) : (x.anulacion_doc || ''), x.factura_afectada_doc || x.factura_afectada || '', x.tipo === 'N/C' ? '03-REG' : x.tipo === 'N/D' ? '02-COMP' : x.estado === 'anulada' ? '03-ANU' : '01-REG', n(x.total_bs), n(x.exento_bs), n(x.base16_bs), n(x.base8_bs), n(x.iva_bs), n(x.igtf_bs)]; }),
+        (function () {
+            // Ventas a contribuyentes y a no contribuyentes por separado, cada grupo con su subtotal
+            var co = V.filter(function (x) { return esContribuyente(x.cliente_rif); }), nco = V.filter(function (x) { return !esContribuyente(x.cliente_rif); }), op = 0, filas = [];
+            function fila(x) { var i = op++; return [i + 1, fechaVE(x.fecha), x.cliente_rif || '', x.cliente_nombre || 'CONSUMIDOR FINAL', x.tipo === 'FACT' ? (x.numero_doc || x.numero) : '', x.numero_control || x.numero_fiscal || x.serial_fiscal || '', x.tipo === 'N/D' ? (x.numero_doc || x.numero) : '', x.tipo === 'N/C' ? (x.numero_doc || x.numero) : (x.anulacion_doc || ''), x.factura_afectada_doc || x.factura_afectada || '', x.tipo === 'N/C' ? '03-REG' : x.tipo === 'N/D' ? '02-COMP' : x.estado === 'anulada' ? '03-ANU' : '01-REG', n(x.total_bs), n(x.exento_bs), n(x.base16_bs), n(x.base8_bs), n(x.iva_bs), n(x.igtf_bs)]; }
+            function sub(nombre, l) { var t = totVentas(l); return ['', '', '', nombre, '', '', '', '', '', '', t.total, t.ex, t.b16, t.b8, t.iva, t.igtf]; }
+            filas.push(['', '', '', 'VENTAS A CONTRIBUYENTES']); co.forEach(function (x) { filas.push(fila(x)); }); filas.push(sub('SUBTOTAL CONTRIBUYENTES', co));
+            filas.push([]); filas.push(['', '', '', 'VENTAS A NO CONTRIBUYENTES (CONSUMIDOR FINAL)']); nco.forEach(function (x) { filas.push(fila(x)); }); filas.push(sub('SUBTOTAL NO CONTRIBUYENTES', nco));
+            return filas;
+        })(),
         (function () { var t = totVentas(); return ['', '', '', 'TOTALES', '', '', '', '', '', '', t.total, t.ex, t.b16, t.b8, t.iva, t.igtf]; })());
     hoja('Libro de compras', 'LIBRO DE COMPRAS', [['N.º op.', 7], ['Fecha', 11], ['RIF', 14], ['Proveedor', 32], ['N.º factura', 14], ['N.º control', 14], ['Tipo transacción', 10], ['Total compras con IVA', 15, M], ['Compras exentas', 13, M], ['Base imponible', 15, M], ['% alícuota', 9], ['IVA', 13, M], ['IVA retenido', 13, M], ['Observación', 14]],
         C.map(function (c, i) { var f = compraFiscal(c); return [i + 1, c.fecha, c.rif || '', c.proveedor, c.numero, c.numero_control || '', '01-REG', f.total, f.exento, f.base, f.alicuota, f.iva, f.ret, f.est ? 'Estimado' : '']; }),
