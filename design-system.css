@@ -1193,3 +1193,5 @@ html, body, main, .nk-card, .nk-modal-body, aside, nav { scrollbar-width: thin; 
 .ops-sec { font-family: Poppins, sans-serif; font-size: 14px; font-weight: 600; margin: 4px 0 6px; }
 .ops-acc { display: flex; flex-wrap: wrap; gap: 8px; }
 .txt-tarde { color: #DC2626; font-weight: 500; }
+/* Foco visible solo al usar el teclado (Tab), sin afectar los clics con el mouse */
+:where(button, a, [role="button"], .btn, summary):focus-visible { outline: 2px solid #00AAFF; outline-offset: 2px; }

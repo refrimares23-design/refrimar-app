@@ -57,9 +57,22 @@ function toast(titulo, detalle, tipo) {
     var t = document.createElement('div');
     t.className = 'toast ' + (tipo || 'success');
     t.innerHTML = '<span class="material-symbols-outlined">' + ic + '</span><div><b>' + esc(titulo) + '</b>' + (detalle ? '<span class="d">' + esc(detalle) + '</span>' : '') + '</div>';
-    $('toasts').appendChild(t);
+    var caja = $('toasts');
+    caja.appendChild(t);
+    // Máximo 3 a la vista: con ventas seguidas no tapan la tasa ni el turno (se va el más viejo)
+    while (caja.children.length > 3) caja.removeChild(caja.firstChild);
     if (tipo === 'error') beep('error');
-    setTimeout(function () { t.style.transition = 'opacity .15s ease'; t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 150); }, tipo === 'error' ? 6000 : 3800);
+    function quitar() { if (!t.isConnected) return; t.style.transition = 'opacity .15s ease'; t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 150); }
+    // Los errores (ej. la impresora fiscal no imprimió) se quedan hasta cerrarlos: el cajero puede estar atendiendo
+    if (tipo === 'error') {
+        t.insertAdjacentHTML('beforeend', '<button type="button" class="toast-x" aria-label="Cerrar aviso"><span class="material-symbols-outlined">close</span></button>');
+        t.querySelector('.toast-x').addEventListener('click', quitar);
+        return;
+    }
+    // El resto se va solo, pero espera mientras el mouse está encima
+    var resta = 3800, desde = Date.now(), tm = setTimeout(quitar, resta);
+    t.addEventListener('mouseenter', function () { clearTimeout(tm); resta -= Date.now() - desde; });
+    t.addEventListener('mouseleave', function () { desde = Date.now(); tm = setTimeout(quitar, Math.max(resta, 1200)); });
 }
 window.showToast = function (m, tipo) { toast(m, '', tipo === 'success' || !tipo ? 'success' : tipo); };
 
@@ -638,9 +651,9 @@ function pintarCarro() {
         return '<div class="li" data-k="' + k + '"><div class="ln"><span class="nom" title="' + esc(i.descripcion) + '">' + esc(i.descripcion) + '</span><span class="sub">' + bs(precioFinal(i) * S.tasa) + ' c/u' + (i.descuento ? ' · <span class="ld">−' + f2(i.descuento, 1) + '%</span>' : '') + (Number(i.iva) ? ' · IVA ' + f2(i.iva, 0) + '%' : ' · Exento') + '</span></div>' +
             '<div class="lp">' + bs(lt * S.tasa) + '<small>' + usd(lt) + '</small></div>' +
             '<div class="lc"><button type="button" data-a="menos" aria-label="Quitar uno">−</button><input data-a="cant" value="' + cant(i.cantidad) + '" inputmode="decimal"/><button type="button" data-a="mas" aria-label="Agregar uno">+</button><span style="font-size:12px;color:var(--tx3)">' + esc(i.unidad) + '</span></div>' +
-            '<div class="lx">' + (can('app_descuento') ? '<button type="button" class="ed" data-a="desc" title="Descuento"><span class="material-symbols-outlined" style="font-size:18px">percent</span></button>' : '') +
-            (can('app_cambiar_precio') ? '<button type="button" class="ed" data-a="precio" title="Cambiar precio"><span class="material-symbols-outlined" style="font-size:18px">edit</span></button>' : '') +
-            (can('app_eliminar') || S.user && S.user.rol === 'admin' || !window.esPermisosV2(S.user) ? '<button type="button" data-a="quitar" title="Quitar"><span class="material-symbols-outlined" style="font-size:18px">delete</span></button>' : '') + '</div></div>';
+            '<div class="lx">' + (can('app_descuento') ? '<button type="button" class="ed" data-a="desc" data-tip="Descuento" aria-label="Descuento"><span class="material-symbols-outlined" style="font-size:18px">percent</span></button>' : '') +
+            (can('app_cambiar_precio') ? '<button type="button" class="ed" data-a="precio" data-tip="Cambiar precio" aria-label="Cambiar precio"><span class="material-symbols-outlined" style="font-size:18px">edit</span></button>' : '') +
+            (can('app_eliminar') || S.user && S.user.rol === 'admin' || !window.esPermisosV2(S.user) ? '<button type="button" data-a="quitar" data-tip="Quitar de la factura" aria-label="Quitar de la factura"><span class="material-symbols-outlined" style="font-size:18px">delete</span></button>' : '') + '</div></div>';
     }).join('');
     var t = totales();
     $('f-cant').textContent = cant(t.n);
@@ -803,6 +816,19 @@ window.__POS = { S: S, ir: ir, toast: toast, modal: modal, menuEn: menuEn, puent
     cargarTiendas: cargarTiendas, elegirTienda: elegirTienda, guardarCfg: guardarCfg, pintarSync: pintarSync, mostrarLogin: mostrarLogin,
     h: { $: $, ls: ls, esc: esc, f2: f2, bs: bs, usd: usd, num: num, r2: r2, cant: cant, fecha: fecha, hora: hora, errMsg: errMsg, faltaFn: faltaFn, can: can, beep: beep, METODO_NOMBRE: METODO_NOMBRE, METODO_ICONO: METODO_ICONO, BANCOS: BANCOS, K_TERM: K_TERM, K_TOKEN: K_TOKEN, K_TIENDA: K_TIENDA, K_ULT: K_ULT, K_CARRO: K_CARRO, CASA: CASA, VERSION: VERSION } };
 function irCobro() { if (window.__POS.irCobro) window.__POS.irCobro(); }
+// Etiquetas de los íconos: la primera espera 400 ms; mientras se pasa de un ícono a otro salen al instante
+(function () {
+    var tSalir = null;
+    document.addEventListener('mouseover', function (e) {
+        if (!e.target.closest || !e.target.closest('[data-tip]')) return;
+        clearTimeout(tSalir);
+        setTimeout(function () { document.body.classList.add('tip-rapido'); }, 400);
+    });
+    document.addEventListener('mouseout', function (e) {
+        if (!e.target.closest || !e.target.closest('[data-tip]')) return;
+        clearTimeout(tSalir); tSalir = setTimeout(function () { document.body.classList.remove('tip-rapido'); }, 500);
+    });
+})();
 
 // ---------- Arranque ----------
 // Espera a que terminen de cargar pos-vista.js y pos-cobro.js: así la caja aparece ya armada y no salta
