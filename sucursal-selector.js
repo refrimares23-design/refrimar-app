@@ -81,14 +81,16 @@ function renderSucursalBadge(container, opts) {
         ? 'bg-surface-container-lowest/90 backdrop-blur-md border-primary/40 text-primary'
         : 'bg-surface-container-lowest/90 backdrop-blur-md border-[#3f3f46]/40 text-[#3f3f46]';
     var chip = '<span class="material-symbols-outlined" style="font-size:18px;">' + icono + '</span>'
-        + '<span class="font-mono-data text-xs font-bold truncate">' + refEsc(estado.nombre) + '</span>'
+        + '<span class="font-mono-data text-xs font-bold truncate" style="min-width:0">' + refEsc(estado.nombre) + '</span>'
         + (clickable ? '<span class="material-symbols-outlined" style="font-size:15px;opacity:.7;">open_in_new</span>' : '');
     var cls = 'flex items-center gap-2 px-3 py-2 rounded-lg border shadow-sm transition-all ' + tono;
+    // Nombre largo de tienda: se corta con … y nunca tapa el botón del menú en el teléfono
+    var estilo = ' style="max-width:min(360px, calc(100vw - 88px));min-width:0;overflow:hidden"';
     if (clickable) {
         cls += ' cursor-pointer hover:brightness-95 active:scale-[0.98]';
-        container.innerHTML = '<a href="sucursales.html" title="Ir a Sucursales" class="' + cls + '">' + chip + '</a>';
+        container.innerHTML = '<a href="sucursales.html" title="Ir a Sucursales: ' + refEsc(estado.nombre) + '" class="' + cls + '"' + estilo + '>' + chip + '</a>';
     } else {
-        container.innerHTML = '<div class="' + cls + '">' + chip + '</div>';
+        container.innerHTML = '<div title="' + refEsc(estado.nombre) + '" class="' + cls + '"' + estilo + '>' + chip + '</div>';
     }
 }
 window.renderSucursalBadge = renderSucursalBadge;

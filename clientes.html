@@ -108,9 +108,9 @@ var tabla = nk.table({
         { key: 'tipo', label: 'Tipo de cliente', options: Object.keys(TIPOS).map(function (k) { return { value: k, label: TIPOS[k] }; }), test: function (c, v) { return (c.tipo || 'final') === v; } }
     ].concat(VER_CXC ? [{ key: 'deuda', label: 'Crédito', options: [{ value: 'si', label: 'Con deuda' }, { value: 'no', label: 'Sin deuda' }], test: function (c, v) { return v === 'si' ? Number(c.saldo_pendiente) > 0 : !(Number(c.saldo_pendiente) > 0); } }] : []),
     columns: [
-        { label: 'Documento', render: function (c) { return nk.esc(c.rif || '-'); } },
+        { label: 'Documento', render: function (c) { return '<span style="white-space:nowrap">' + nk.esc(c.rif || '-') + '</span>'; } },
         { label: 'Tipo documento', render: function (c) { return nk.esc(TIPODOC[tipoDoc(c.rif)] || '-'); } },
-        { label: 'Nombre', render: function (c) { return '<b style="font-weight:500">' + nk.esc(c.nombre) + '</b><span class="nk-sub">' + nk.esc(TIPOS[c.tipo || 'final'] || '') + '</span>'; } },
+        { label: 'Nombre', render: function (c) { return '<div style="min-width:200px;max-width:340px"><b style="font-weight:500">' + nk.esc(c.nombre) + '</b><span class="nk-sub">' + nk.esc(TIPOS[c.tipo || (/^[JGC]/i.test(String(c.rif || '')) ? 'juridico' : 'final')] || '') + '</span></div>'; } },
         { label: 'Teléfono', render: function (c) { return nk.esc(c.telefono || '-'); } },
         { label: 'RFM', render: function (c) { return segBadge(c.seg); } },
         { label: 'Última compra', render: function (c) { return c.ultima ? nk.fecha(c.ultima) : '-'; } },

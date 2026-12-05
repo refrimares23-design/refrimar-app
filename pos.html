@@ -398,6 +398,28 @@ body { color: var(--tx); }
   .fac { padding-bottom: 90px; }
 }
 
+/* Datos extremos (revisión break-ui, dic-2026): nombres largos, cantidades con decimales, montos grandes */
+body .top .marca, body .top .ico, body .top .user, body .top #t-turno { flex-shrink: 0; }
+body .top #t-tienda { min-width: 0; flex-shrink: 1; max-width: 280px; }
+body #t-tienda-v, body #t-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body #t-nombre { max-width: 170px; }
+body .li .ln .nom { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+body .fd-pie .fl.tot { flex-wrap: wrap; column-gap: 12px; }
+@media (max-width: 1180px) and (min-width: 861px) {
+  body .top #t-tienda { min-width: 110px; max-width: 180px; }
+  body #t-nombre { max-width: 110px; }
+  body .li { grid-template-columns: minmax(0, 1fr) auto; }
+  body .li .pv-th { display: none; }
+}
+body .fd-pie .fl.tot b { white-space: nowrap; margin-left: auto; }
+body .rs-it .q { width: auto; min-width: 22px; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+body .rs-it .n { overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  body #t-turno-v { display: none; }
+  body .top .marca img { height: 22px; }
+  body .top .chip { padding: 0 10px; overflow: hidden; }
+}
+
 /* ---------- Listas desplegables (select) bonitas: blancas, redondeadas, con ✓ ----------
    Usa el select personalizable del navegador (Chrome/Edge 135+). Donde no existe,
    queda la lista normal del navegador. No cambia valores ni eventos: sigue siendo un <select>. */
