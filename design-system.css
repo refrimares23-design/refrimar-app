@@ -435,6 +435,8 @@ h1, h2, h3, .font-display { font-family: 'Poppins', 'Roboto', sans-serif !import
     .nk-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -16px -16px 18px; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--nk-line); position: sticky; top: 0; z-index: 30; }
 }
 @media (min-width: 768px) and (min-width: 1024px) { .nk-topbar { margin: -24px -24px 22px; } }
+/* Mientras se crea la barra superior, su espacio ya está reservado (antes la página bajaba ~55 px al aparecer) */
+@media (min-width: 1024px) { body:has(#sidebar) main:not(:has(> .nk-topbar))::before { content: ''; display: block; height: 55px; } }
 .nk-crumbs { font-family: 'Poppins', sans-serif; font-size: 13px; color: #52525B; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
 .nk-crumbs span { margin: 0 4px; }
 .nk-crumbs b { color: #52525B; font-weight: 400; }

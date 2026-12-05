@@ -414,6 +414,9 @@ body .fd-pie .fl.tot { flex-wrap: wrap; column-gap: 12px; }
 body .fd-pie .fl.tot b { white-space: nowrap; margin-left: auto; }
 body .rs-it .q { width: auto; min-width: 22px; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 body .rs-it .n { overflow-wrap: anywhere; }
+body .pc.pc-esq { pointer-events: none; box-shadow: none; }
+body .pc.pc-esq .nm { background: #F1F5F9; border-radius: 8px; }
+body .fd-pie b, body .fd-pie span, body .li .lp, body .li .lc input, body .rs-tot, body #t-tasa-v, body .pv-pu b, body .pv-tl b { font-variant-numeric: tabular-nums; }
 @media (max-width: 860px) {
   body #t-turno-v { display: none; }
   body .top .marca img { height: 22px; }
@@ -447,6 +450,7 @@ body .rs-it .n { overflow-wrap: anywhere; }
     select:not([multiple]):not([size]):open::picker-icon { transform: translateY(2px) rotate(-135deg); }
 }
 </style>
+<link id="pv-css" rel="stylesheet" href="css/pos-vista.css"/>
 </head>
 <body>
 
@@ -523,7 +527,7 @@ body .rs-it .n { overflow-wrap: anywhere; }
                     <div class="res hide" id="f-res"></div>
                 </div>
                 <div class="cat-bar"><select id="f-cat"><option value="">Ver catálogo · todas las categorías</option></select><span id="f-n">Cargando productos…</span></div>
-                <div class="grid" id="f-grid"></div>
+                <div class="grid" id="f-grid"><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div></div>
             </div>
             <aside class="fac-der">
                 <div class="fd-top"><button type="button" id="f-borrador"><span class="material-symbols-outlined" style="font-size:17px">edit_note</span>Guardar borrador</button><button type="button" id="f-limpiar">Borrar todo</button></div>

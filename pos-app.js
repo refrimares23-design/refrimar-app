@@ -343,6 +343,8 @@ $('t-tasa').addEventListener('click', function () {
 async function cargarCatalogo() {
     var key = 'refrimar_cache_catalogo_' + S.tienda.id, verCostos = can('ver_costos');
     $('f-n').textContent = 'Cargando productos…';
+    // Mientras llega el catálogo: tarjetas de espera del mismo tamaño que las reales (así el carrito no salta en el celular)
+    if ((!S.catalogo || !S.catalogo.length) && !(window.refCacheGet && (window.refCacheGet(key) || []).length)) $('f-grid').innerHTML = new Array(7).join('<div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div>');
     // Abre al instante con el último catálogo guardado en este equipo; luego se actualiza solo
     if (!S.catalogo || !S.catalogo.length) {
         var previo = window.refCacheGet && window.refCacheGet(key);
@@ -359,7 +361,7 @@ async function cargarCatalogo() {
     if (error) {
         var cache = window.refCacheGet && window.refCacheGet(key);
         if (cache && cache.length) { S.catalogo = cache; indexar(); $('f-n').textContent = S.catalogo.length + ' productos (sin conexión)'; pintarGrid(); return; }
-        $('f-n').textContent = 'Sin conexión y sin catálogo guardado'; return;
+        $('f-n').textContent = 'Sin conexión y sin catálogo guardado'; $('f-grid').innerHTML = ''; return;
     }
     var base = todos.filter(function (p) { return p.activo !== false && p.estatus !== 'inactivo' && p.estatus !== 'borrador'; }).map(function (p) {
         return { codigo: p.codigo, descripcion: p.descripcion, categoria: p.categoria || '', precio: Number(p.precio) || 0, costo: verCostos ? Number(p.costo) || 0 : 0,
@@ -803,7 +805,8 @@ window.__POS = { S: S, ir: ir, toast: toast, modal: modal, menuEn: menuEn, puent
 function irCobro() { if (window.__POS.irCobro) window.__POS.irCobro(); }
 
 // ---------- Arranque ----------
-(async function () {
+// Espera a que terminen de cargar pos-vista.js y pos-cobro.js: así la caja aparece ya armada y no salta
+(document.readyState === 'loading' ? function (f) { document.addEventListener('DOMContentLoaded', f); } : function (f) { f(); })(async function () {
     if (window.temaActual && window.temaActual() === 'oscuro') document.documentElement.classList.add('nk-dark');
     var u = window.getSesionUsuario && window.getSesionUsuario();
     // Equipo nuevo: si ya entró al sistema eligiendo tienda, la caja usa esa misma tienda
@@ -811,5 +814,5 @@ function irCobro() { if (window.__POS.irCobro) window.__POS.irCobro(); }
     if (u && S.tienda && can('facturar') && Date.now() - (u.loginAt || 0) < 12 * 3600e3) { entrarApp(); return; }
     if (await terminarGoogle()) return;
     mostrarLogin();
-})();
+});
 })();
