@@ -127,7 +127,7 @@ async function pintarMiTurno(t, error) {
     box.innerHTML = '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">' +
         '<div><div style="font-family:Poppins;font-size:18px">Turno ' + nk.esc(t.numero) + ' ' + nk.badge('activo') + '</div>' +
         '<div class="nk-hint">Abierto ' + nk.fechaHora(t.abierto_at) + ' · ' + nk.esc(t.sucursal_nombre || '') + (t.terminal ? ' · ' + nk.esc(t.terminal) : '') + ' · Fondo ' + nk.usd(t.fondo_usd) + (Number(t.fondo_bs) ? ' + ' + nk.bs(t.fondo_bs) : '') + '</div></div>' +
-        '<div class="nk-actions"><a class="nk-btn nk-btn-outline" href="facturacion.html"><span class="material-symbols-outlined">point_of_sale</span>Ir al POS</a><button class="nk-btn" id="btn-cerrar"><span class="material-symbols-outlined">lock</span>Cerrar turno</button></div></div>' +
+        '<div class="nk-actions"><a class="nk-btn nk-btn-outline" href="pos.html"><span class="material-symbols-outlined">point_of_sale</span>Ir al POS</a><button class="nk-btn" id="btn-cerrar"><span class="material-symbols-outlined">lock</span>Cerrar turno</button></div></div>' +
         '<div class="nk-kpis" id="mi-res" style="margin:14px 0 0"><div class="nk-kpi"><span>Cargando resumen…</span></div></div>';
     document.getElementById('btn-cerrar').addEventListener('click', cerrar);
     var r = await supabaseClient.rpc('turno_resumen', { p_id: t.id });
