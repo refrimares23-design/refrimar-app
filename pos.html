@@ -559,7 +559,7 @@ body .btn.ghost:disabled:hover { background: #fff; border-color: #D5DCE3; }
                 <div class="grid" id="f-grid"><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div><div class="pc pc-esq" aria-hidden="true"><div class="img"></div><div class="nm"></div></div></div>
             </div>
             <aside class="fac-der">
-                <div class="fd-top"><button type="button" id="f-borrador"><span class="material-symbols-outlined" style="font-size:17px">edit_note</span>Guardar borrador</button><button type="button" id="f-limpiar">Borrar todo</button></div>
+                <div class="fd-top"><span style="display:flex;gap:16px;flex-wrap:wrap"><button type="button" id="f-borrador"><span class="material-symbols-outlined" style="font-size:17px">edit_note</span>Guardar borrador</button><button type="button" id="f-cotizar" data-tip="Presupuesto por WhatsApp"><span class="material-symbols-outlined" style="font-size:17px">request_quote</span>Cotizar</button></span><button type="button" id="f-limpiar">Borrar todo</button></div>
                 <div class="cli">
                     <b>Cliente</b>
                     <div class="cli-in"><select id="c-tipo"><option>V</option><option>E</option><option>J</option><option>G</option><option>P</option></select>
@@ -677,6 +677,7 @@ body .btn.ghost:disabled:hover { background: #fff; border-color: #D5DCE3; }
 <script src="auth-session.js"></script>
 <script src="js/selector-usuario.js"></script>
 <script src="offline-manager.js"></script>
+<script src="js/cotizacion-whatsapp.js"></script>
 <script src="js/pos-app.js"></script>
 <script src="js/pos-cantidad.js"></script>
 <script src="js/pos-vista.js"></script>

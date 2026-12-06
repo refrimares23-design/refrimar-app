@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>Presupuesto</title>
+<link rel="icon" href="favicon.png"/>
+<link href="css/fuentes.css" rel="stylesheet"/>
+<style>
+:root { --ink: #0f172a; --tx2: #475569; --tx3: #94a3b8; --az: #0a5bd3; --bd: #e2e8f0; --fondo: #f1f5f9; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--ink); font: 15px/1.5 Poppins, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+.hoja { max-width: 760px; margin: 0 auto; background: #fff; min-height: 100vh; padding: 28px 22px 40px; }
+@media (min-width: 800px) { .hoja { margin: 28px auto; min-height: 0; border-radius: 16px; box-shadow: 0 2px 18px rgba(15, 23, 42, .07); padding: 40px 44px; } }
+.cab { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; align-items: flex-start; border-bottom: 2px solid var(--ink); padding-bottom: 18px; }
+.cab img { height: 38px; width: auto; display: block; margin-bottom: 8px; }
+.neg { font-size: 13px; color: var(--tx2); min-width: 0; }
+.neg b { color: var(--ink); font-size: 15px; display: block; }
+.doc { text-align: right; margin-left: auto; }
+.doc h1 { margin: 0; font-size: 22px; letter-spacing: .04em; }
+.doc .n { font-weight: 600; font-variant-numeric: tabular-nums; }
+.doc div { font-size: 13px; color: var(--tx2); }
+.aviso { margin: 18px 0 0; padding: 12px 14px; border-radius: 10px; font-size: 14px; background: #fef3c7; color: #92400e; }
+.aviso.ok { background: #dcfce7; color: #166534; }
+.cli { margin: 20px 0 6px; font-size: 14px; color: var(--tx2); }
+.cli b { color: var(--ink); }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--tx3); font-weight: 500; padding: 8px 6px; border-bottom: 1px solid var(--bd); }
+td { padding: 10px 6px; border-bottom: 1px solid var(--bd); vertical-align: top; }
+td.desc { overflow-wrap: anywhere; }
+.r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dto { display: block; font-size: 12px; color: var(--tx3); }
+.tot { margin: 16px 0 0 auto; width: 100%; max-width: 300px; font-size: 14px; }
+.tot div { display: flex; justify-content: space-between; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.tot .g { border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 10px; font-size: 19px; font-weight: 700; }
+.nota { margin-top: 24px; font-size: 13px; color: var(--tx2); border-top: 1px solid var(--bd); padding-top: 14px; }
+.nota p { margin: 0 0 6px; }
+.acc { display: flex; gap: 10px; margin-top: 26px; }
+.btn { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 48px; border-radius: 12px; border: 0; background: var(--az); color: #fff; font: 600 15px Poppins, system-ui, sans-serif; cursor: pointer; text-decoration: none; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
+.btn:active { transform: scale(.97); }
+.btn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.est { text-align: center; padding: 80px 10px; color: var(--tx2); }
+.est b { display: block; color: var(--ink); font-size: 18px; margin-bottom: 6px; }
+@media (max-width: 520px) { .doc { text-align: left; margin-left: 0; } th.pu, td.pu { display: none; } }
+@media print {
+  body { background: #fff; }
+  .hoja { box-shadow: none; margin: 0; padding: 0; max-width: none; min-height: 0; }
+  .acc { display: none; }
+  th.pu, td.pu { display: table-cell; }
+}
+</style>
+</head>
+<body>
+<main class="hoja" id="hoja"><div class="est"><b>Cargando presupuesto…</b></div></main>
+<script src="supabase-config.js"></script>
+<script>
+(function () {
+    var hoja = document.getElementById('hoja');
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function usd(n) { return 'US$ ' + (Number(n) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function cant(n) { var v = Number(n) || 0; return v.toLocaleString('es-VE', { maximumFractionDigits: 3 }); }
+    function fecha(s) { return new Date(s).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+    function estado(t, x) { hoja.innerHTML = '<div class="est"><b>' + esc(t) + '</b>' + esc(x || '') + '</div>'; }
+    var id = new URLSearchParams(location.search).get('c') || '';
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return estado('Enlace incompleto', 'Pide que te envíen el presupuesto de nuevo.');
+    fetch(SUPABASE_URL + '/rest/v1/rpc/cotizacion_publica', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY },
+        body: JSON.stringify({ p_id: id })
+    }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(pintar, function () {
+        estado('No se pudo cargar el presupuesto', 'Revisa tu conexión e inténtalo de nuevo.');
+    });
+    function pintar(c) {
+        if (!c || !c.numero) return estado('Presupuesto no encontrado', 'Pide que te envíen el presupuesto de nuevo.');
+        var n = c.negocio || {}, items = c.items || [];
+        document.title = 'Presupuesto ' + c.numero + (n.nombre ? ' · ' + n.nombre : '');
+        var vencida = c.estado === 'pendiente' && new Date(c.vence) < new Date();
+        var aviso = c.estado === 'convertida' ? '<div class="aviso ok">Este presupuesto ya se facturó. ¡Gracias por su compra!</div>'
+            : vencida ? '<div class="aviso">Este presupuesto venció el ' + fecha(c.vence) + '. Los precios pueden haber cambiado: pide uno nuevo.</div>' : '';
+        var hayDto = items.some(function (i) { return Number(i.descuento) > 0; });
+        var esRefrimar = /refrimar/i.test((n.nombre || '') + (n.razon_social || ''));
+        hoja.innerHTML =
+            '<header class="cab"><div class="neg">' + (esRefrimar ? '<img src="logo-refrimar-azul.png" alt="' + esc(n.nombre) + '" width="162" height="38"/>' : '') +
+                '<b>' + esc(n.razon_social || n.nombre || '') + '</b>' + (n.rif ? 'RIF ' + esc(n.rif) + '<br/>' : '') +
+                (c.tienda_direccion || n.direccion ? esc(c.tienda_direccion || n.direccion) + '<br/>' : '') +
+                (n.telefono ? 'Tel. ' + esc(n.telefono) : '') + '</div>' +
+            '<div class="doc"><h1>PRESUPUESTO</h1><div class="n">N° ' + esc(c.numero) + '</div><div>Fecha: ' + fecha(c.fecha) + '</div><div>Válido hasta: ' + fecha(c.vence) + '</div></div></header>' +
+            aviso +
+            '<div class="cli">Cliente: <b>' + esc(c.cliente || 'Consumidor final') + '</b>' + (c.rif ? ' · ' + esc(c.rif) : '') + '</div>' +
+            '<table><thead><tr><th class="r">Cant.</th><th>Descripción</th><th class="r pu">Precio</th><th class="r">Total</th></tr></thead><tbody>' +
+            items.map(function (i) {
+                return '<tr><td class="r">' + cant(i.cantidad) + '</td><td class="desc">' + esc(i.descripcion) + (hayDto && Number(i.descuento) > 0 ? '<span class="dto">Descuento ' + cant(i.descuento) + '%</span>' : '') +
+                    '</td><td class="r pu">' + usd(i.precio) + '</td><td class="r">' + usd(i.total) + '</td></tr>';
+            }).join('') + '</tbody></table>' +
+            '<div class="tot">' + (Number(c.iva) > 0 ? '<div><span>Subtotal</span><span>' + usd(c.subtotal) + '</span></div><div><span>IVA</span><span>' + usd(c.iva) + '</span></div>' : '') +
+                '<div class="g"><span>Total</span><span>' + usd(c.total_usd) + '</span></div></div>' +
+            '<div class="nota"><p>Los precios están en dólares estadounidenses y se pagan en bolívares a la tasa oficial del BCV del día del pago.</p>' +
+                '<p>Precios válidos hasta el ' + fecha(c.vence) + ', sujetos a disponibilidad. Este presupuesto no es una factura.</p></div>' +
+            '<div class="acc"><button type="button" class="btn" id="pdf">Descargar PDF</button></div>';
+        document.getElementById('pdf').addEventListener('click', function () { window.print(); });
+    }
+})();
+</script>
+</body>
+</html>
