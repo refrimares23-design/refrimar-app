@@ -353,44 +353,43 @@ function ticketTexto(tipo, d) {
 // productos y pagos, para cuadrar al cierre y que ninguna venta quede sin registrar.
 function sinAcentos(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ñ/g, 'n').replace(/Ñ/g, 'N').replace(/[^\x20-\x7E]/g, ''); }
 function lineasControl(d, W) {
-    var L = [], ts = d.tasa || S.tasa, f = d.fecha || new Date().toISOString();
-    L.push(centro('COPIA DE CONTROL - CAJA', W));
-    L.push(centro('NO ENTREGAR AL CLIENTE', W));
-    L.push(linea('-', W));
-    L.push('Factura: ' + (d.numero_doc || d.numero));
-    if (S.cfg.modo === 'fiscal') L.push(d.numero_fiscal ? 'N. fiscal: ' + d.numero_fiscal : '** SIN FACTURA FISCAL: FISCALIZAR **');
-    if (d.numero_doc && d.numero) L.push('Ref: ' + d.numero);
-    L.push('Fecha: ' + H.fecha(f) + ' ' + H.hora(f));
-    L.push('Caja: ' + (H.ls(H.K_TERM) || '-'));
-    L.push('Cajero: ' + (d.usuario || (S.user && S.user.nombre) || '-'));
-    L.push('Cliente: ' + ((d.cliente && d.cliente.nombre) || 'Consumidor Final'));
-    if (d.cliente && d.cliente.rif) L.push('RIF/CI: ' + d.cliente.rif);
+    // Versión corta: solo lo necesario para cuadrar al cierre (la impresora fiscal ya agrega su encabezado)
+    var L = [], ts = d.tasa || S.tasa, f = d.fecha || new Date().toISOString(), fiscal = S.cfg.modo === 'fiscal';
+    L.push(centro('COPIA DE CONTROL - NO ENTREGAR', W));
+    L.push(fiscal && d.numero_fiscal ? izqDer('Fac ' + (d.numero_doc || d.numero), 'Fiscal ' + d.numero_fiscal, W) : 'Fac ' + (d.numero_doc || d.numero));
+    if (fiscal && !d.numero_fiscal) L.push('** SIN FACTURA FISCAL: FISCALIZAR **');
+    L.push((H.fecha(f) + ' ' + H.hora(f) + '  ' + (/^caja/i.test(H.ls(H.K_TERM) || '') ? H.ls(H.K_TERM) : 'Caja ' + (H.ls(H.K_TERM) || '-')) + '  ' + (d.usuario || (S.user && S.user.nombre) || '-')).slice(0, W));
+    var cli = (d.cliente && d.cliente.nombre) || 'Consumidor Final';
+    L.push(('Cli: ' + cli + (d.cliente && d.cliente.rif ? '  ' + d.cliente.rif : '')).slice(0, W));
     L.push(linea('-', W));
     var n = 0;
     (d.items || []).forEach(function (i) {
         n += i.unidad && i.unidad !== 'uds' ? 1 : Number(i.cantidad) || 0;
-        // Solo cantidad y producto: es lo que se cuadra contra lo que salió de la tienda (el total va abajo)
         L.push((cant(i.cantidad) + (i.unidad && i.unidad !== 'uds' ? ' ' + i.unidad : '') + ' x ' + String(i.descripcion || '')).slice(0, W));
     });
     L.push(linea('-', W));
-    L.push(izqDer('Productos', String(n), W));
-    if (d.total_usd != null) {
-        L.push(izqDer('TOTAL Bs', f2(d.total_bs != null ? d.total_bs : d.total_usd * ts), W));
-        L.push(izqDer('TOTAL USD', f2(d.total_usd), W));
-    }
-    (d.pagos || []).forEach(function (p) { L.push(izqDer((H.METODO_NOMBRE[p.metodo] || p.metodo) + ' ' + (p.moneda === 'USD' ? '$' : 'Bs'), f2(p.monto), W)); });
-    (d.vuelto || []).forEach(function (p) { L.push(izqDer('Vuelto ' + (H.METODO_NOMBRE[p.metodo] || p.metodo) + ' ' + (p.moneda === 'USD' ? '$' : 'Bs'), f2(p.monto), W)); });
-    L.push(linea('-', W));
-    L.push(' ');
-    L.push('Firma cajero: ' + linea('_', Math.max(8, W - 14)));
+    var tot = d.total_usd != null ? 'Bs ' + f2(d.total_bs != null ? d.total_bs : d.total_usd * ts) + '  $ ' + f2(d.total_usd) : '';
+    L.push(izqDer('Prod ' + n, tot, W));
+    var pg = (d.pagos || []).map(function (p) { return (H.METODO_NOMBRE[p.metodo] || p.metodo) + ' ' + (p.moneda === 'USD' ? '$' : 'Bs') + ' ' + f2(p.monto); })
+        .concat((d.vuelto || []).map(function (p) { return 'Vuelto ' + (p.moneda === 'USD' ? '$' : 'Bs') + ' ' + f2(p.monto); }));
+    var ln = '';
+    pg.forEach(function (t) { if (ln && (ln + ' / ' + t).length > W) { L.push(ln); ln = t; } else ln = ln ? ln + ' / ' + t : t; });
+    if (ln) L.push(ln.slice(0, W));
+    L.push('Firma: ' + linea('_', W - 7));
     return L;
 }
 async function imprimirControl(d) {
     var FN = opcionesNegocio().facturacion || {};
     if (FN.modo === 'forma_libre' && S.cfg.modo !== 'fiscal') return true;   // la imprenta ya trae las copias
     if (S.cfg.modo === 'fiscal') {
-        var r = await P.puente('/fiscal/no_fiscal', { lineas: lineasControl(d, 40).map(sinAcentos), puerto: S.cfg.puerto }, 30000);
-        if (r && r.ok) return true;
+        // Justo después de la factura la impresora fiscal puede seguir ocupada cortando el papel: se reintenta
+        var lin = lineasControl(d, 40).map(sinAcentos), r = null;
+        for (var k = 0; k < 4; k++) {
+            if (k) await new Promise(function (ok) { setTimeout(ok, 2000); });
+            r = await P.puente('/fiscal/no_fiscal', { lineas: lin, puerto: S.cfg.puerto }, 30000);
+            if (r && r.ok) return true;
+            if (r && (r.sinPuente || /not found/i.test(r.error || r.message || ''))) break;
+        }
         var e = (r && (r.error || r.message)) || 'Sin respuesta';
         if (/not found/i.test(e)) e = 'Actualiza el programa de la caja (Equipos → Actualizar ahora)';
         toast('No salió la copia de control', e + '. Puedes imprimirla desde Facturas → ⋯ → Copia de control.', 'warning');
@@ -975,7 +974,7 @@ P.pintarAjustes = function () {
         '<div class="card"><h2>Pantalla</h2><label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;cursor:pointer"><span>Tema oscuro</span><button type="button" class="sw' + (window.temaActual() === 'oscuro' ? ' on' : '') + '" id="aj-tema"></button></label>' +
             '<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;cursor:pointer"><span>Sonidos al escanear</span><button type="button" class="sw' + (c.sonido ? ' on' : '') + '" id="aj-son"></button></label>' +
             '<button type="button" class="btn out sm" id="aj-instalar" style="margin-top:8px"><span class="material-symbols-outlined">install_desktop</span>Instalar como aplicación</button> <a class="btn out sm" href="REFRIMAR-POS-Setup.exe" download style="margin-top:8px"><span class="material-symbols-outlined">download</span>App para Windows</a></div>' +
-        '<div class="card"><h2>Datos</h2><div style="font-size:14px;color:var(--tx2);line-height:1.8">Productos en esta caja: <b>' + S.catalogo.length + '</b><br/>Ventas por sincronizar: <b>' + n + '</b><br/>Versión: <b>' + H.VERSION + '</b></div>' +
+        '<div class="card"><h2>Datos</h2><div style="font-size:14px;color:var(--tx2);line-height:1.8">Productos en esta caja: <b>' + S.catalogo.length + '</b><br/>Ventas por sincronizar: <b>' + n + '</b><br/>Programa de la caja: <b>' + ((S.bridge && S.bridge.version) || 'no instalado') + '</b></div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn out sm" id="aj-cat"><span class="material-symbols-outlined">sync</span>Actualizar catálogo</button><button type="button" class="btn out sm" id="aj-sync"><span class="material-symbols-outlined">cloud_upload</span>Sincronizar ventas</button></div></div></div>';
     $('aj-modo').value = c.modo; $('aj-ancho').value = String(c.ancho);
     $('aj-modo').addEventListener('change', function () { c.modo = this.value; c.modoManual = true; P.guardarCfg(); P.estadoPuente(); toast('Modo de impresión: ' + this.options[this.selectedIndex].text, '', 'info'); });

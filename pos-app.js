@@ -116,6 +116,8 @@ async function puente(ruta, cuerpo, ms) {
 async function estadoPuente() {
     var h = await puente('/health', undefined, 2500);
     S.bridge.ok = !h.sinPuente; S.bridge.printer = h.ok ? h.printer : null;
+    S.bridge.version = h.version || null;
+    var ve = document.querySelector('nav .ver'); if (ve) ve.textContent = h.version ? 'v' + h.version : '';
     S.bridge.fiscal = null;
     if (!h.sinPuente) { var f = await puente('/fiscal/estado', undefined, 15000); S.bridge.fiscal = f; }
     // Si hay impresora fiscal conectada y nadie eligió otro modo a mano, se usa sola

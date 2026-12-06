@@ -1,6 +1,6 @@
 {
   "version": "2.4.0",
   "url": "https://refrimar-app.refrimar-es23.workers.dev/REFRIMAR-POS-Setup.exe",
-  "sha256": "383c71072757eb99dc27e31ac75682be73397ef23c56b08ff32db4c4a89d0fcf",
+  "sha256": "5eab2ad731eaa0661b6649e4e79ff76ac256c8c27661c9a31c9fc465bf335737",
   "notas": "Versión 2.4.0: después de cada factura imprime la copia de control de la caja (también en la impresora fiscal PNP, como documento no fiscal)."
 }
