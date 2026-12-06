@@ -202,11 +202,16 @@
             });
         }
         function render() {
-            el.querySelectorAll('.nk-tab').forEach(function (b) {
+            el.querySelectorAll('.nk-tab').forEach(function (b, i) {
                 b.classList.toggle('active', b.dataset.tab === st.tab);
                 var n = st.rows.filter(function (r) { return pasaTab(r, b.dataset.tab); }).length;
                 b.querySelector('.nk-tab-count').textContent = st.rows.length ? ' ' + n : '';
+                // Solo lo relevante: las pestañas sin registros se esconden (menos la primera y la elegida)
+                b.style.display = (i > 0 && n === 0 && b.dataset.tab !== st.tab) ? 'none' : '';
             });
+            // Si solo queda "Todo", la barra de pestañas no aporta nada: se esconde
+            var barra = el.querySelector('.nk-tabs');
+            if (barra) { var vis = [].filter.call(barra.querySelectorAll('.nk-tab'), function (b) { return b.style.display !== 'none'; }).length; barra.style.display = vis <= 1 ? 'none' : ''; }
             var list = filtrados();
             var pages = Math.max(1, Math.ceil(list.length / st.size));
             if (st.page > pages) st.page = pages;
