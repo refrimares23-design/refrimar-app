@@ -47,7 +47,17 @@
     .mr-vacio { font-size: 13px; color: #A1A1AA; padding: 4px 8px; }
     .mr-main { position: relative; background: #fff; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
     .mr-main::before { content: ''; position: absolute; inset: -20% -10% auto; height: 70%; background: radial-gradient(ellipse at 50% 40%, rgba(0,170,255,.13), rgba(0,170,255,0) 60%), radial-gradient(ellipse at 75% 30%, rgba(111,233,255,.14), rgba(111,233,255,0) 55%); pointer-events: none; }
-    .mr-inicio { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; overflow: auto; }
+    .mr-inicio { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 24px; text-align: center; overflow: auto; }
+    /* Centrado que nunca corta arriba: si la pantalla es baja, empieza desde arriba y baja con la rueda */
+    .mr-inicio > :first-child { margin-top: auto; flex: none; }
+    .mr-inicio > :last-child { margin-bottom: auto; }
+    @media (max-height: 780px) {
+        .mr-inicio { padding-top: 18px; padding-bottom: 14px; }
+        .mr-inicio > .mr-orbe { --t: 66px !important; }
+        .mr-hola { margin-top: 10px; font-size: 27px; }
+        .mr-sub { margin-bottom: 10px; font-size: 14px; }
+        .mr-inicio .mr-zona { margin-top: 44px; }
+    }
     .mr-hola { margin: 18px 0 4px; font: 700 32px/1.15 Poppins, sans-serif; background: linear-gradient(90deg, #0A2540, #0A6FE0 55%, #00AAFF); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .mr-sub { color: #71717A; font-size: 15px; margin-bottom: 22px; }
     .mr-zona { position: relative; isolation: isolate; width: 100%; max-width: 640px; }
