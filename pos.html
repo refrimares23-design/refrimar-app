@@ -341,11 +341,12 @@ body { color: var(--tx); }
 .tabs { display: inline-flex; gap: 2px; padding: 4px; background: var(--fog); border: 0; border-radius: 999px; max-width: 100%; scrollbar-width: none; }
 .tabs button { padding: 7px 16px; border: 0; margin: 0; border-radius: 999px; font-size: 14px; color: var(--char); }
 .tabs button:hover { background: rgba(255,255,255,.7); color: var(--ink); }
-.tabs button.on { background: var(--volt); color: var(--ink); font-weight: 600; }
+.tabs button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(10,37,64,.10), 0 0 0 1px rgba(10,37,64,.06); }
 .mp-tabs button { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px #D5DCE3; font-weight: 500; }
 .mp-tabs button:hover { background: var(--fog); }
-.mp-tabs button.on { background: var(--volt); color: var(--ink); box-shadow: none; font-weight: 600; }
-.mp-tabs button.on::after { border-top-color: var(--volt); }
+/* Método elegido: azul marino (el celeste queda solo para "Emitir factura") */
+.mp-tabs button.on { background: var(--ink); color: #fff; box-shadow: none; font-weight: 600; }
+.mp-tabs button.on::after { border-top-color: var(--ink); }
 /* Campos y controles */
 .in { border-color: #CBD3DB; }
 .in:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(0,170,255,.18); }

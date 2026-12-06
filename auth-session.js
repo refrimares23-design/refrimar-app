@@ -594,6 +594,14 @@ window.cerrarSesion = function() {
         });
     };
     document.addEventListener('click', function (e) { if (!e.target.closest('.rf-mas')) document.querySelectorAll('.rf-mas.open').forEach(function (o) { o.classList.remove('open'); }); });
+    // Tarjetas plegables: tocar el título abre/cierra; tocar un enlace del título (ej. "Agregar impuesto") abre y sigue
+    document.addEventListener('click', function (e) {
+        var h = e.target.closest('[data-plegable] > h2'); if (!h) return;
+        var card = h.parentElement;
+        if (e.target.closest('.pf-link')) { card.classList.remove('pf-plegada'); return; }
+        if (e.target.closest('input, label, button, a, select')) return;
+        card.classList.toggle('pf-plegada');
+    });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('.rf-mas.open').forEach(function (o) { o.classList.remove('open'); }); });
 
     function aplicarTodo() {

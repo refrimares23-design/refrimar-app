@@ -73,7 +73,7 @@ function pintarForm() {
     try { aplicarMetodosPago(); } catch (e) {}
     var s = sumaPagos(), restBs = r2(s.restante * S.tasa), restUsd = restoEnDivisas(s), h = '';
     var monto = function (val, ph) { return '<div class="campo"><span>Monto</span><input id="pf-monto" class="in" inputmode="decimal" value="' + (val ? f2(val) : '') + '" placeholder="' + (ph || '0,00') + '"/></div>'; };
-    var agregar = '<button type="button" class="btn" id="pf-add" style="height:44px">Agregar</button>';
+    var agregar = '<button type="button" class="btn out" id="pf-add" style="height:44px" title="Para pagar con varios métodos">Agregar</button>';
     if (METODO === 'efectivo') h = '<div class="mp-form"><div class="campo"><span>Moneda</span><select id="pf-mon" class="in"><option value="VES">Bolívar Venezolano</option><option value="USD">US Dollar</option></select></div>' + monto(restBs) + agregar + '</div>';
     else if (METODO === 'pago_movil') h = '<div class="mp-form">' + monto(restBs, 'Monto en Bs') + '<div class="campo"><span>Banco</span><select id="pf-banco" class="in">' + bancosOpts() + '</select></div><div class="campo"><span>Referencia</span><input id="pf-ref" class="in" inputmode="numeric" placeholder="Últimos dígitos"/></div>' + agregar + '</div>';
     else if (METODO === 'punto') h = '<div class="mp-form">' + monto(restBs, 'Monto en Bs') + '<div class="campo"><span>Referencia / lote (opcional)</span><input id="pf-ref" class="in"/></div>' + agregar + '</div>';

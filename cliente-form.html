@@ -94,7 +94,7 @@
                         <label class="pf-f"><span>Crédito disponible</span><div class="nk-stepper ro"><input id="cl-disp" type="text" readonly value="0,00"/></div><small class="pf-hint" style="margin-top:4px">Monto de crédito que el cliente puede utilizar actualmente.</small></label>
                     </div>
                 </section>
-                <section class="pf-card">
+                <section class="pf-card" data-plegable>
                     <h2>Notas</h2>
                     <textarea id="cl-notas" class="pf-ta" placeholder="Notas internas del cliente" maxlength="500"></textarea>
                 </section>
@@ -106,7 +106,7 @@
                     <label class="pf-f"><span>Ciudad</span><input id="cl-ciu" class="pf-in" list="dl-ciu" placeholder="Selecciona o escribe ciudad" maxlength="60"/><datalist id="dl-ciu"></datalist></label>
                     <label class="pf-f" style="margin-bottom:0"><span>Calle / dirección</span><input id="cl-calle" class="pf-in" placeholder="Ingresa calle, sector, punto de referencia" maxlength="200"/></label>
                 </section>
-                <section class="pf-card" id="cl-pers">
+                <section class="pf-card" id="cl-pers" data-plegable>
                     <h2>Datos personales</h2>
                     <div class="pf-g2">
                         <label class="pf-f"><span>Género</span><select id="cl-gen" class="pf-in"><option value="">Selecciona género</option><option>Masculino</option><option>Femenino</option><option>Prefiere no decir</option></select></label>
@@ -130,6 +130,8 @@ var U = nk.boot();
 var VER_CXC = window.can('ver_cxc');
 var $ = function (id) { return document.getElementById(id); };
 var ID = new URLSearchParams(location.search).get('id');
+// Cliente nuevo: lo opcional (datos personales, notas) empieza plegado
+if (!ID) document.querySelectorAll('[data-plegable]').forEach(function (s) { s.classList.add('pf-plegada'); });
 var C = null, USADO = 0, CLIENTES = [];
 var ESTADOS = { 'Amazonas': ['Puerto Ayacucho'], 'Anzoátegui': ['Barcelona', 'Puerto La Cruz', 'Lechería', 'El Tigre', 'Anaco', 'Guanta', 'Puerto Píritu', 'Cantaura'], 'Apure': ['San Fernando de Apure'], 'Aragua': ['Maracay', 'Turmero', 'La Victoria', 'Cagua'], 'Barinas': ['Barinas'], 'Bolívar': ['Ciudad Bolívar', 'Puerto Ordaz', 'San Félix', 'Upata'],
     'Carabobo': ['Valencia', 'Puerto Cabello', 'Guacara', 'San Diego'], 'Cojedes': ['San Carlos'], 'Delta Amacuro': ['Tucupita'], 'Distrito Capital': ['Caracas'], 'Falcón': ['Coro', 'Punto Fijo'], 'Guárico': ['San Juan de los Morros', 'Calabozo', 'Valle de la Pascua'], 'La Guaira': ['La Guaira', 'Catia La Mar', 'Maiquetía'], 'Lara': ['Barquisimeto', 'Cabudare', 'Carora'],

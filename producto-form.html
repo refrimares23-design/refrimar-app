@@ -108,7 +108,7 @@
                     <table class="pf-tbl"><thead><tr><th>Variante<b style="color:#ba1a1a;font-weight:400">*</b></th><th>Código de barra<b style="color:#ba1a1a;font-weight:400">*</b></th><th class="r">Precio $</th><th class="r v-stock-col">Stock inicial</th><th></th></tr></thead><tbody id="v-body"></tbody></table>
                 </section>
 
-                <section class="pf-card">
+                <section class="pf-card" data-plegable>
                     <h2>Referencias <label class="pf-sw" style="font-family:Roboto,sans-serif" title="Se vende por peso (kilo)"><input type="checkbox" id="f-pesable"/><i></i>Pesable</label></h2>
                     <div class="pf-g3">
                         <label class="pf-f"><span>SKU</span><input id="f-sku" class="pf-in" placeholder="Ingresa SKU" maxlength="60"/></label>
@@ -117,7 +117,7 @@
                     </div>
                 </section>
 
-                <section class="pf-card" id="pf-rubro" style="display:none">
+                <section class="pf-card" id="pf-rubro" style="display:none" data-plegable>
                     <h2 id="pf-rubro-t">Datos del rubro</h2>
                     <p class="pf-hint" style="margin:-6px 0 10px" id="pf-rubro-d"></p>
                     <div class="pf-g3" id="pf-rubro-campos"></div>
@@ -202,25 +202,25 @@
                     <label class="pf-f" style="margin-bottom:0"><span>Origen</span><select id="f-origen" class="pf-in"><option value="">Selecciona origen</option><option>Nacional</option><option>Importado</option></select></label>
                 </section>
 
-                <section class="pf-card">
+                <section class="pf-card" data-plegable>
                     <h2>Medidas</h2>
                     <label class="pf-f"><span>Tipo medida</span><select id="f-tmedida" class="pf-in"><option value="">Selecciona tipo medida</option><option>Longitud</option><option>Diámetro</option><option>Peso</option><option>Volumen</option><option>Área</option><option>Capacidad</option><option>Potencia</option><option>Otro</option></select></label>
                     <label class="pf-f"><span>Medida producto</span><input id="f-medida" class="pf-in" placeholder='Ej. 1/2", 3 mts, 20 kg' maxlength="60"/></label>
                     <label class="pf-f" style="margin-bottom:0"><span>Presentación</span><input id="f-present" class="pf-in" placeholder="Ej. Caja x12, Blíster x4, Rollo 100 mts" maxlength="60"/></label>
                 </section>
 
-                <section class="pf-card">
+                <section class="pf-card" data-plegable>
                     <h2>Impuestos adicionales <span class="pf-link" id="t-add">Agregar impuesto</span></h2>
                     <div class="pf-list" id="t-list"></div>
                 </section>
 
-                <section class="pf-card">
+                <section class="pf-card" data-plegable>
                     <h2>Empaques <span class="pf-link" id="e-add">Agregar empaque</span></h2>
                     <p class="pf-hint" style="margin:-6px 0 10px">Ej. "Caja x12" con su propio código de barra: al escanearlo en el POS se agregan las 12 unidades.</p>
                     <div class="pf-list" id="e-list"></div>
                 </section>
 
-                <section class="pf-card">
+                <section class="pf-card" data-plegable>
                     <h2>Otras referencias</h2>
                     <label class="pf-f"><span>Referencia de fábrica</span><input id="f-reffab" class="pf-in" placeholder="Ingresa referencia de fábrica" maxlength="60"/></label>
                     <label class="pf-f"><span>CPE</span><input id="f-cpe" class="pf-in" placeholder="Ingresa CPE" maxlength="60"/></label>
@@ -243,6 +243,8 @@ var VER_COSTOS = window.can('ver_costos');
 var QS = new URLSearchParams(location.search);
 var COD_EDIT = QS.get('codigo');
 var NUEVO = !COD_EDIT;
+// Producto nuevo: los datos opcionales empiezan plegados (se abren tocando el título). Al editar se ven todos.
+if (NUEVO) document.querySelectorAll('[data-plegable]').forEach(function (s) { s.classList.add('pf-plegada'); });
 var P = null;                    // producto en edición
 var TODOS = [];                  // catálogo (para validar códigos y llenar listas)
 var PROVEEDORES = [];
