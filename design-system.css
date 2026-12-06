@@ -1235,9 +1235,10 @@ html, body, main, .nk-card, .nk-modal-body, aside, nav { scrollbar-width: thin; 
 }
 
 /* Botón "Preguntar a Marina" fijo arriba del menú */
-.mr-menu { display: flex; align-items: center; gap: 10px; margin: 0 4px 10px; padding: 9px 12px 9px 9px; border-radius: 16px; text-decoration: none; color: #fff !important; font-family: Poppins, sans-serif; font-weight: 600; font-size: 14px;
+.mr-menu { display: flex; align-items: center; gap: 9px; margin: 0 4px 10px; padding: 9px 10px 9px 9px; white-space: nowrap; border-radius: 16px; text-decoration: none; color: #fff !important; font-family: Poppins, sans-serif; font-weight: 600; font-size: 14px;
     background: linear-gradient(120deg, #0A2540 0%, #0A4C8C 55%, #00AAFF 130%); box-shadow: 0 6px 18px -8px rgba(0, 120, 220, .65); transition: transform 160ms cubic-bezier(.23, 1, .32, 1), box-shadow .15s; }
 .mr-menu:hover { box-shadow: 0 8px 22px -8px rgba(0, 150, 255, .8); }
 .mr-menu:active { transform: scale(.97); }
-.mr-menu .mr-tag { margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
+.mr-menu > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+.mr-menu .mr-tag { flex: none; margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
 .mr-menu.act { outline: 2px solid #00AAFF; outline-offset: 2px; }
