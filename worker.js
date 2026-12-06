@@ -387,9 +387,9 @@ export default {
     const carpeta = url.pathname.match(/^\/(?:css|js|img|icons|vendor|fonts)\/(?:[^\/]+\/)*([^\/]+)$/);
     if (carpeta && (request.method === 'GET' || request.method === 'HEAD')) {
       const suelto = await env.ASSETS.fetch(new Request(new URL('/' + carpeta[1], url.origin), { method: request.method }));
-      if (suelto.ok) return addSecurityHeaders(suelto, url.pathname);
+      if (suelto.ok) return addSecurityHeaders(await adaptarEntorno(suelto, env, url), url.pathname);
       const enCarpeta = await env.ASSETS.fetch(request);
-      if (enCarpeta.ok) return addSecurityHeaders(enCarpeta, url.pathname);
+      if (enCarpeta.ok) return addSecurityHeaders(await adaptarEntorno(enCarpeta, env, url), url.pathname);
     }
 
     const assetResponse = await env.ASSETS.fetch(request);
@@ -398,11 +398,13 @@ export default {
       const p404 = await env.ASSETS.fetch(new Request(new URL('/404.html', url.origin)));
       if (p404.ok) return addSecurityHeaders(new Response(p404.body, { status: 404, headers: p404.headers }), url.pathname);
     }
-    return addSecurityHeaders(assetResponse, url.pathname);
+    return addSecurityHeaders(await adaptarEntorno(assetResponse, env, url), url.pathname);
   },
 
   // Cron diario: recordatorio de facturas por vencer / vencidas.
   async scheduled(event, env, ctx) {
+    // STAGING nunca manda recordatorios ni resúmenes a nadie
+    if (env.ENTORNO === 'staging') return;
     // Recordatorios solo en los dos horarios diarios; precios programados cada 30 min
     if (!event || !event.cron || event.cron.indexOf('*/30') !== 0) ctx.waitUntil(procesarRecordatoriosDeudas(env));
     // Resumen del día: 22:00 UTC = 6:00 pm en Venezuela
@@ -413,6 +415,30 @@ export default {
     }
   }
 };
+
+// ============================================================
+// STAGING: el mismo código sirve la copia de pruebas.
+// Si ENTORNO = "staging", las páginas y JS que traen escrita la base de la tienda
+// se entregan apuntando a la base de PRUEBAS (env.SUPABASE_URL / env.SUPABASE_ANON_KEY)
+// y con una franja "STAGING" para que nadie lo confunda. En producción no hace nada.
+// ============================================================
+const PROD_SUPABASE_REF = 'hjecifftqidqeswcpvwt';
+const PROD_SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqZWNpZmZ0cWlkcWVzd2Nwdnd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxMDE0NzAsImV4cCI6MjEwMDY3NzQ3MH0.X0pqSe-CVjDgEVO2Cgd89pucXs-cfC7MbJIlx4hfKGM';
+async function adaptarEntorno(resp, env, url) {
+  if (!env || env.ENTORNO !== 'staging' || !resp || !resp.ok) return resp;
+  const tipo = resp.headers.get('Content-Type') || '';
+  if (!/text\/html|javascript/.test(tipo)) return resp;
+  const ref = (String(env.SUPABASE_URL || '').match(/https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1];
+  if (!ref || ref === PROD_SUPABASE_REF) return resp;   // nunca apuntar staging a producción
+  let txt = await resp.text();
+  txt = txt.split(PROD_SUPABASE_ANON).join(env.SUPABASE_ANON_KEY).split(PROD_SUPABASE_REF).join(ref);
+  if (/text\/html/.test(tipo) && txt.indexOf('</body>') !== -1) {
+    txt = txt.replace('</body>', '<div style="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483647;background:#B45309;color:#fff;font:700 12px/1 system-ui,sans-serif;padding:6px 12px;border-radius:999px;letter-spacing:.06em;pointer-events:none;opacity:.92">STAGING · PRUEBAS · datos ficticios</div></body>');
+  }
+  const h = new Headers(resp.headers);
+  h.delete('Content-Length'); h.delete('ETag'); h.set('Cache-Control', 'no-cache');
+  return new Response(txt, { status: resp.status, headers: h });
+}
 
 // Precios programados: REFRIMAR (public) y cada empresa activa de la plataforma
 async function aplicarPreciosTodasLasEmpresas(env) {

@@ -33,4 +33,31 @@
   "triggers": {
     "crons": ["0 12 * * *", "0 22 * * *", "*/30 * * * *"]
   }
+  ,
+  // ===== STAGING (pruebas) =====
+  // Worker aparte (refrimar-app-staging) con su PROPIA base de datos de pruebas.
+  // Se publica solo desde la rama "staging". Nunca usa la base ni las claves de producción.
+  // Sin tareas programadas: staging no le escribe a nadie.
+  "env": {
+    "staging": {
+      "name": "refrimar-app-staging",
+      "vars": {
+        "ENTORNO": "staging",
+        "SUPABASE_URL": "https://udmqnngkhzidwrjvpqqk.supabase.co",
+        "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVkbXFubmdraHppZHdyanZwcXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NzgzODgsImV4cCI6MjExMjE1NDM4OH0.UUhkIzwU53jv-fcJ1r-zmcZjC1CN4tKQgzH7dh395Tw",
+        "WA_WEBHOOK_VERIFY_TOKEN": "staging-sin-whatsapp",
+        "MSGR_WEBHOOK_VERIFY_TOKEN": "staging-sin-messenger",
+        "WA_PHONE_NUMBER_ID": "",
+        "WA_BUSINESS_PHONE": "",
+        "MESSENGER_PAGE_ID": "",
+        "AI_PROVIDER": "openrouter",
+        "AI_MODEL": "openai/gpt-4o-mini",
+        "GRAPH_VERSION": "v22.0"
+      },
+      "ratelimits": [
+        { "name": "LIMITE_API", "namespace_id": "4502", "simple": { "limit": 600, "period": 60 } }
+      ],
+      "triggers": { "crons": [] }
+    }
+  }
 }
