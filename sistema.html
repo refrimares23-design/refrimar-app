@@ -179,7 +179,18 @@ async function revisar() {
     var fis = imp ? await fetch('http://localhost:3001/fiscal/estado', { signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined }).then(function (x) { return x.json(); }).catch(function () { return null; }) : null;
     eq += fila(imp ? 'ok' : 'warn', imp ? 'Programa de impresión instalado' : 'Programa de impresión no instalado aquí', imp ? (imp.printer ? 'Impresora de tickets: ' + nk.esc(imp.printer) : 'Sin impresora de tickets') : 'Solo hace falta en la computadora de caja: instala REFRIMAR POS para Windows (abajo).');
     if (imp) eq += fila(fis && fis.conectada ? 'ok' : 'warn', fis && fis.conectada ? 'Impresora fiscal conectada' : 'Impresora fiscal no detectada', fis && fis.conectada ? nk.esc((fis.modelo || '') + ' · ' + (fis.puerto || '') + (fis.serial ? ' · ' + fis.serial : '')) : nk.esc((fis && fis.error) || 'Enciéndela y conecta el USB.'));
+    var tiendaEq = window.refEquipoTienda && window.refEquipoTienda();
+    eq += fila(tiendaEq ? 'ok' : 'warn', tiendaEq ? 'Equipo de la tienda: aquí se puede entrar con PIN' : 'Equipo personal: aquí solo se entra con Google o correo',
+        tiendaEq ? 'En la entrada se muestran las tiendas, los usuarios y el teclado del PIN.' : 'Actívalo solo si es una caja o computadora de la tienda. Así nadie ve las tiendas ni los usuarios desde un teléfono cualquiera.');
+    if (U && U.rol === 'admin') eq += '<div style="margin-top:10px"><button type="button" class="nk-btn' + (tiendaEq ? ' nk-btn-outline' : '') + '" id="si-eq-tienda">' + (tiendaEq ? 'Quitar como equipo de la tienda' : 'Activar como equipo de la tienda') + '</button></div>';
     $('si-equipo').innerHTML = eq;
+    var bt = $('si-eq-tienda');
+    if (bt) bt.addEventListener('click', async function () {
+        if (!tiendaEq && !(await window.refConfirm('¿Este equipo es una caja o computadora de la tienda? Aquí se podrá entrar con PIN y se verán las tiendas y los usuarios.', { si: 'Sí, es de la tienda', peligro: false }))) return;
+        window.refMarcarEquipoTienda(!tiendaEq, U && U.nombre);
+        nk.toast(tiendaEq ? 'Listo: este equipo ya no muestra el PIN' : 'Listo: este equipo ya es de la tienda', 'success');
+        revisar();
+    });
     // Resumen
     var cls, ic, tit, det = '';
     if (problemas.indexOf('red') >= 0) { cls = 'err'; ic = 'wifi_off'; tit = 'No hay conexión con la base de datos'; det = 'Revisa el internet de este equipo y pulsa "Revisar de nuevo".'; }

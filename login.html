@@ -356,10 +356,12 @@ body.rf-login #bg-canvas, body.rf-login .orb, body.rf-login .scan-line { display
                     <button type="button" class="g-link" id="em-olvido">¿Olvidaste tu contraseña?</button>
                     <div id="em-msg" class="g-msg" aria-live="polite"></div>
                 </form>
+                <div id="pin-zona">
                 <div class="g-sep"><span>o entra con PIN</span></div>
                 <p class="rf-paso"><em>1</em>Selecciona tu tienda</p>
                 <div id="location-list" class="space-y-2 mb-4 max-h-[260px] overflow-y-auto pr-1"></div>
                 <button id="location-next" class="hidden rf-btn-pri">Continuar con PIN<span class="material-symbols-outlined">arrow_forward</span></button>
+                </div>
                 <button type="button" class="g-link" id="rf-otra-emp">¿Trabajas en otra empresa? Entra con su código</button>
                 <form class="rf-codigo" id="rf-codigo" hidden>
                     <label class="sr-only" for="rf-codigo-in">Código de la empresa</label>
@@ -1041,6 +1043,13 @@ document.getElementById('rf-empresa-cambiar').addEventListener('click', function
 })();
 
 try { if (sessionStorage.getItem('refrimar_expirada')) { sessionStorage.removeItem('refrimar_expirada'); document.getElementById('sesion-expirada').hidden = false; } } catch (e) {}
+// Equipo que no es de la tienda: sin tiendas ni PIN a la vista; entra con Google o correo
+if (!window.refEquipoTienda()) {
+    document.getElementById('pin-zona').hidden = true;
+    document.getElementById('em-form').hidden = false;
+    document.getElementById('em-abrir').textContent = 'Ocultar entrada con correo';
+    var sub = document.querySelector('#step-location .rf-card-head p'); if (sub) sub.textContent = 'Usa tu cuenta de Google o tu correo y contraseña.';
+}
 loadLocations().then(async function(){ if (!(await revisarClaveNueva())) terminarGoogle(); });
 </script>
 <script src="js/ui-animations.js"></script>

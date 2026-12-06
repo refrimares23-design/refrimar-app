@@ -65,6 +65,27 @@ window.refFaltaEnBase = function (msg) {
     try { console.warn('[Refrimar] Falta en la base de datos:', que || msg); } catch (e) {}
     return 'Esta opción todavía no está lista en el sistema. Avísale al administrador.';
 };
+// ---- Equipo de la tienda ----
+// El PIN (y la lista de tiendas y usuarios) solo se muestra en equipos de la tienda: las cajas.
+// En un teléfono o computadora cualquiera solo se entra con Google o correo. Un propietario marca el
+// equipo en Estado del sistema → Este equipo. Las cajas que ya estaban en uso (caja registrada o con
+// un PIN usado antes) quedan marcadas solas para no dejar a nadie afuera.
+window.refEquipoTienda = function () {
+    try {
+        if (localStorage.getItem('refrimar_equipo_tienda')) return true;
+        if (localStorage.getItem('refrimar_terminal_token') || localStorage.getItem('refrimar_pos_ultimo_usuario')) {
+            localStorage.setItem('refrimar_equipo_tienda', JSON.stringify({ auto: true, fecha: new Date().toISOString() }));
+            return true;
+        }
+    } catch (e) {}
+    return false;
+};
+window.refMarcarEquipoTienda = function (si, quien) {
+    try {
+        if (si) localStorage.setItem('refrimar_equipo_tienda', JSON.stringify({ por: quien || '', fecha: new Date().toISOString() }));
+        else { localStorage.removeItem('refrimar_equipo_tienda'); localStorage.removeItem('refrimar_pos_ultimo_usuario'); }
+    } catch (e) {}
+};
 // Ningún aviso al usuario debe mostrar detalles internos (Supabase, archivos SQL, códigos de error).
 // Si un texto los trae, se muestra uno claro y el detalle queda en la consola para el equipo técnico.
 window.refTextoUsuario = function (msg) {
