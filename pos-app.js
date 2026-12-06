@@ -144,15 +144,16 @@ async function mostrarLogin(msg) {
     $('l-tienda').textContent = tiendaTxt();
     $('l-msg').textContent = msg || '';
     LOGIN.pin = ''; pintarPin();
-    var r = await supabaseClient.from('usuarios').select('id,nombre,rol,sucursales,sucursal_id,activo').eq('activo', true).order('nombre');
-    if (r.error) r = await supabaseClient.from('usuarios').select('id,nombre,rol,sucursal_id,activo').eq('activo', true).order('nombre');
+    // Lista corta pública (nombre, rol, tiendas y foto): sin sesión la tabla usuarios no se puede leer
+    var r = await supabaseClient.rpc('login_usuarios_lista');
+    if (r.error) r = await supabaseClient.from('usuarios').select('id,nombre,rol,sucursales,sucursal_id,activo').eq('activo', true).order('nombre');
     LOGIN.usuarios = (r.data || []).filter(function (u) {
         if (!S.tienda || u.rol === 'admin') return true;
         var l = (u.sucursales && u.sucursales.length) ? u.sucursales : (u.sucursal_id ? [u.sucursal_id] : []);
         return !l.length || l.indexOf(S.tienda.id) >= 0;
     });
     var ult = ls('refrimar_pos_ultimo_usuario');
-    $('l-user').innerHTML = '<option value="">Selecciona tu usuario…</option>' + LOGIN.usuarios.map(function (u) { return '<option' + (u.nombre === ult ? ' selected' : '') + ' data-rol="' + esc(u.rol || '') + '">' + esc(u.nombre) + '</option>'; }).join('');
+    $('l-user').innerHTML = '<option value="">Selecciona tu usuario…</option>' + LOGIN.usuarios.map(function (u) { return '<option' + (u.nombre === ult ? ' selected' : '') + ' data-rol="' + esc(u.rol || '') + '"' + (u.avatar_url ? ' data-av="' + esc(u.avatar_url) + '"' : '') + '>' + esc(u.nombre) + '</option>'; }).join('');
 }
 function pintarPin() { document.querySelectorAll('#l-dots i').forEach(function (d, i) { d.classList.toggle('on', i < LOGIN.pin.length); }); }
 document.querySelectorAll('.lop').forEach(function (b) {
@@ -191,8 +192,9 @@ async function entrarPinX() {
     if (r.error || !r.data || !r.data.success) { msg.textContent = (r.data && r.data.bloqueado && r.data.error) || 'PIN incorrecto'; LOGIN.pin = ''; pintarPin(); beep('error'); return; }
     ls('refrimar_pos_ultimo_usuario', nombre);
     msg.textContent = '';
-    var u = await supabaseClient.from('usuarios').select(window.REF_USUARIO_COLS || 'id,nombre,rol').eq('id', r.data.id).maybeSingle();
-    var d = (u && u.data) || {};
+    // sesion_iniciar_pin ya trae permisos, tiendas, correo y foto; la tabla solo se lee si faltan
+    var d = r.data;
+    if (!Array.isArray(d.permisos)) { var u = await supabaseClient.from('usuarios').select(window.REF_USUARIO_COLS || 'id,nombre,rol').eq('id', r.data.id).maybeSingle(); d = (u && u.data) || {}; }
     await iniciarSesion({ id: r.data.id, nombre: r.data.nombre, rol: r.data.rol, permisos: d.permisos || r.data.permisos || [], sucursales: d.sucursales || (d.sucursal_id ? [d.sucursal_id] : []), email: d.email || null, avatar_url: d.avatar_url || null, token: r.data.token || null }, 'pin');
 }
 $('l-gbtn').addEventListener('click', async function () {

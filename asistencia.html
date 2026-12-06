@@ -26,7 +26,8 @@
     .gente { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
     .p { background: var(--card); border: 0; border-radius: 22px; padding: 18px 12px; box-shadow: 0 0 0 1px var(--linea); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--txt); font-family: inherit; min-height: 44px; }
     .p:hover, .p:focus-visible { box-shadow: 0 0 0 2px var(--azul); outline: none; }
-    .av { width: 56px; height: 56px; border-radius: 50%; background: var(--wash); color: var(--ink); display: grid; place-items: center; font-family: Poppins, sans-serif; font-weight: 600; font-size: 20px; }
+    .av { width: 56px; height: 56px; border-radius: 50%; background: var(--wash); color: var(--ink); display: grid; place-items: center; font-family: Poppins, sans-serif; font-weight: 600; font-size: 20px; overflow: hidden; }
+    .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .p b { font-family: Poppins, sans-serif; font-weight: 600; font-size: 15px; text-align: center; }
     .p small { font-size: 12.5px; color: var(--suave); }
     .p small.on { color: var(--verde); }
@@ -105,7 +106,7 @@
     async function cargar() {
         var r = await Promise.all([
             // Lista corta pública (sin correos ni teléfonos); si no existe todavía, la lectura de antes
-            Promise.resolve(supabaseClient.rpc('login_usuarios_lista')).then(function (x) { return x && !x.error ? x : supabaseClient.from('usuarios').select('id,nombre,activo,sucursal_id,sucursales').order('nombre'); }),
+            Promise.resolve(supabaseClient.rpc('login_usuarios_lista')).then(function (x) { return x && !x.error ? x : supabaseClient.from('usuarios').select('id,nombre,activo,sucursal_id,sucursales,avatar_url').order('nombre'); }),
             supabaseClient.from('horario_personas').select('usuario_id,sucursal_id'),
             supabaseClient.from('asistencias').select('usuario_id,entrada_at,almuerzo_ini_at,almuerzo_fin_at,salida_at').eq('fecha', hoyISO())
         ]);
@@ -134,7 +135,7 @@
     function dots() { document.querySelectorAll('#dots i').forEach(function (d, i) { d.classList.toggle('on', i < PIN.length); }); }
     function abrir(u) {
         ACT = u; PIN = ''; ELEGIR = false; dots(); $('msg').textContent = ''; $('acc').hidden = true; $('pad').hidden = false; $('otra').hidden = false;
-        $('pin-av').textContent = ini(u.nombre); $('pin-n').textContent = u.nombre; vista('pin'); $('pin-in').focus();
+        $('pin-av').innerHTML = u.avatar_url ? '<img src="' + esc(u.avatar_url) + '" alt="" referrerpolicy="no-referrer"/>' : esc(ini(u.nombre)); $('pin-n').textContent = u.nombre; vista('pin'); $('pin-in').focus();
     }
     async function enviar(tipo) {
         $('msg').style.color = 'var(--suave)'; $('msg').textContent = 'Marcando…';

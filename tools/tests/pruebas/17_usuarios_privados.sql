@@ -16,6 +16,7 @@ begin
   assert jsonb_typeof(j) = 'array', 'la lista no es un arreglo';
   assert not exists (select 1 from jsonb_array_elements(j) e where e ? 'email' or e ? 'telefono' or e ? 'pin' or e ? 'permisos'),
          'la lista del login muestra datos privados';
+  assert not exists (select 1 from jsonb_array_elements(j) e where not (e ? 'nombre' and e ? 'rol')), 'faltan nombre o rol en la lista';
 
   -- Leer la tabla usuarios sin sesión: rechazado
   perform set_config('request.path', '/usuarios', true);

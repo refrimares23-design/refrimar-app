@@ -677,7 +677,7 @@ async function loadUsers(){
     // Solo la gente de la tienda elegida (los administradores salen en todas)
     const tid=ubicacionSeleccionada&&ubicacionSeleccionada.id;
     if(!error&&data) data=data.filter(u=>u.rol==='admin'||window.refUsuarioEnTienda(u,tid));
-    if(!error&&data){ data.forEach(u=>{ const o=document.createElement('option'); o.value=u.nombre; o.textContent=u.nombre; o.dataset.rol=u.rol||''; sel.appendChild(o); }); }
+    if(!error&&data){ data.forEach(u=>{ const o=document.createElement('option'); o.value=u.nombre; o.textContent=u.nombre; o.dataset.rol=u.rol||''; if(u.avatar_url) o.dataset.av=u.avatar_url; sel.appendChild(o); }); }
 }
 
 let pin='';
@@ -821,7 +821,13 @@ async function submitLogin(){
     }
     if(window.RefAntiSpam) window.RefAntiSpam.exito('login');
     let permisos=[], sucAsignada=null;
-    await (async function(){ try{
+    // sesion_iniciar_pin ya devuelve permisos, tiendas, correo y foto: no hace falta leer la tabla
+    // (sin sesión guardada todavía, la tabla usuarios no se puede leer)
+    if(Array.isArray(data.permisos)){
+        permisos=data.permisos; sucAsignada=data.sucursal_id||null;
+        data.sucursales=(data.sucursales&&data.sucursales.length)?data.sucursales:(sucAsignada?[sucAsignada]:[]);
+        data.email=data.email||null; data.avatar_url=data.avatar_url||null;
+    } else await (async function(){ try{
         let ur=await supabaseClient.from('usuarios').select('permisos,sucursal_id,sucursales,email,avatar_url').eq('id',data.id).single();
         if(ur.error) ur=await supabaseClient.from('usuarios').select('permisos,sucursal_id').eq('id',data.id).single();
         if(ur.error) ur=await supabaseClient.from('usuarios').select('permisos').eq('id',data.id).single();
