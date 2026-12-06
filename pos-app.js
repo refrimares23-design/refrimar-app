@@ -709,6 +709,49 @@ $('f-borrador').addEventListener('click', async function () {
     limpiarFactura();
 });
 
+// ---------- Cotizar: presupuesto por WhatsApp ----------
+// Guarda la factura en curso como cotización (Cotizaciones) y abre WhatsApp con el mensaje y el enlace
+// al presupuesto en dólares. No descuenta stock ni pasa por la impresora fiscal.
+$('f-cotizar').addEventListener('click', function () {
+    if (!S.carro.length) return toast('Agrega productos para cotizar', '', 'warning');
+    if (!can('cotizar')) return toast('Tu usuario no tiene permiso para cotizar', 'Pídeselo a un administrador.', 'warning');
+    var c = S.cliente || {};
+    var m = modal({ titulo: 'Enviar presupuesto por WhatsApp', texto: 'Se guarda en Cotizaciones (válido 7 días, en dólares) y se abre WhatsApp con el mensaje listo para enviar.',
+        cuerpo: '<div style="display:grid;gap:12px;padding:4px 0 6px"><label style="display:grid;gap:4px;font-size:13px">Teléfono del cliente<input id="ct-tel" class="in" type="tel" inputmode="tel" autocomplete="off" placeholder="0414-1234567" value="' + esc(c.telefono || '') + '"/></label>' +
+            '<label style="display:grid;gap:4px;font-size:13px">Nombre (opcional)<input id="ct-nom" class="in" autocomplete="off" value="' + esc(c.nombre || '') + '"/></label></div>',
+        pie: '<button type="button" class="btn out" data-no>Cancelar</button><button type="button" class="btn" data-si>Guardar y abrir WhatsApp</button>' });
+    var bs = m.q('[data-si]'), tel = m.q('#ct-tel');
+    m.q('[data-no]').addEventListener('click', m.cerrar);
+    m.el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); bs.click(); } });
+    bs.addEventListener('click', async function () {
+        if (!window.RefCotWa.telefono(tel.value)) { tel.focus(); return toast('Revisa el teléfono', 'Ejemplo: 0414-1234567', 'warning'); }
+        // Se abre la pestaña ya (con el clic) para que el navegador no la bloquee; luego se le pone el enlace
+        var w = window.open('', '_blank');
+        bs.disabled = true; bs.textContent = 'Guardando…';
+        var t = totales(), nombre = m.q('#ct-nom').value.trim() || 'Consumidor Final', numero = 'CT-' + Date.now().toString().slice(-7);
+        // Precio de lista del producto (el mismo que compara la caja al cobrar la cotización); el total de
+        // cada línea es precio × cantidad, para que en el presupuesto las cuentas cuadren a la vista
+        var detalle = S.carro.map(function (i) { var pu = Number(i.precio) || 0, d = Number(i.descuento) || 0; return { producto_codigo: i.codigo, descripcion: i.descripcion, cantidad: i.cantidad, precio_unitario: pu, descuento: d, total: r2(pu * i.cantidad * (1 - d / 100)) }; });
+        var suma = r2(detalle.reduce(function (a, x) { return a + x.total; }, 0));
+        var iva = S.ivaIncluido ? r2(S.carro.reduce(function (a, i) { return a + lineaIva(i); }, 0)) : r2(t.totalUsd - suma);
+        var r = await window.rpcConFallback('cotizacion_guardar', {
+            p_numero: numero, p_detalle: detalle, p_cliente_nombre: nombre, p_cliente_rif: c.rif || null,
+            p_subtotal: S.ivaIncluido ? r2(t.totalUsd - iva) : suma, p_iva: iva, p_total_usd: t.totalUsd, p_tasa_bcv: S.tasa, p_total_bs: r2(t.totalUsd * S.tasa),
+            p_validez_dias: 7, p_estado: 'pendiente', p_sucursal_id: S.tienda.id }, ['p_sucursal_id']);
+        if (r.error || !r.data) {
+            if (w) w.close();
+            bs.disabled = false; bs.textContent = 'Guardar y abrir WhatsApp';
+            return toast('No se pudo guardar la cotización', r.error ? errMsg(r.error) : '', 'error');
+        }
+        var u = window.RefCotWa.url({ id: r.data, numero: numero, total_usd: t.totalUsd, cliente: nombre, validez_dias: 7, telefono: tel.value });
+        if (w) w.location.href = u; else location.href = u;
+        m.cerrar();
+        toast('Cotización ' + numero + ' guardada', 'Dale a Enviar en WhatsApp. La encuentras en Facturas → Cotizaciones.');
+        limpiarFactura();
+    });
+    setTimeout(function () { tel.focus(); }, 40);
+});
+
 // ---------- Cliente ----------
 function docRif() { var d = $('c-doc').value.trim().replace(/[^0-9A-Za-z]/g, ''); return d ? $('c-tipo').value + '-' + d.toUpperCase() : ''; }
 function pintarCliente() {

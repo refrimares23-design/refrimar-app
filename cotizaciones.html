@@ -244,6 +244,7 @@
 <script src="auth-session.js"></script>
 <script src="sucursal-selector.js"></script>
 <script src="offline-manager.js"></script>
+<script src="js/cotizacion-whatsapp.js"></script>
 <script>
 const IVA_RATE = 0.16;
 let CATALOGO = [];
@@ -564,8 +565,19 @@ function renderQuotesList(list) {
         var fecha = q.created_at ? new Date(q.created_at).toLocaleDateString('es-VE') : '-';
         var vencida = q.estado === 'pendiente' && new Date(q.created_at).getTime() + (q.validez_dias * 86400000) < Date.now();
         var estadoReal = vencida ? 'vencida' : q.estado;
-        return '<tr class="' + (estadoReal === 'vencida' ? 'opacity-50' : '') + '"><td class="px-4 py-3 font-mono-data text-secondary text-xs font-bold">#' + (q.numero || '-') + '</td><td class="px-4 py-3">' + (q.cliente_nombre || 'Consumidor Final') + '</td><td class="px-4 py-3 font-mono-data text-xs">' + fecha + '</td><td class="px-4 py-3">' + (q.validez_dias || 7) + ' días</td><td class="px-4 py-3 text-right font-mono-data font-bold">$' + Number(q.total_usd || 0).toLocaleString('es-VE', { minimumFractionDigits: 2 }) + '</td><td class="px-4 py-3 text-center">' + estadoQuoteBadge(estadoReal) + (q.venta_numero ? '<div class="text-[11px] text-on-surface-variant mt-1">Factura ' + q.venta_numero + '</div>' : '') + '</td><td class="px-4 py-3 text-center whitespace-nowrap">' + (q.estado === 'pendiente' && (window.can ? window.can('facturar') : tienePermiso('facturar')) ? '<a href="pos.html?cotizacion=' + encodeURIComponent(q.id) + '" class="text-primary hover:opacity-70 mr-2" title="Cobrar en caja"><span class="material-symbols-outlined text-lg">point_of_sale</span></a>' : '') + '<button onclick="printQuote(\'' + q.id + '\')" class="text-primary hover:opacity-70" title="Imprimir"><span class="material-symbols-outlined text-lg">print</span></button></td></tr>';
+        return '<tr class="' + (estadoReal === 'vencida' ? 'opacity-50' : '') + '"><td class="px-4 py-3 font-mono-data text-secondary text-xs font-bold">#' + (q.numero || '-') + '</td><td class="px-4 py-3">' + (q.cliente_nombre || 'Consumidor Final') + '</td><td class="px-4 py-3 font-mono-data text-xs">' + fecha + '</td><td class="px-4 py-3">' + (q.validez_dias || 7) + ' días</td><td class="px-4 py-3 text-right font-mono-data font-bold">$' + Number(q.total_usd || 0).toLocaleString('es-VE', { minimumFractionDigits: 2 }) + '</td><td class="px-4 py-3 text-center">' + estadoQuoteBadge(estadoReal) + (q.venta_numero ? '<div class="text-[11px] text-on-surface-variant mt-1">Factura ' + q.venta_numero + '</div>' : '') + '</td><td class="px-4 py-3 text-center whitespace-nowrap">' + (q.estado === 'pendiente' && (window.can ? window.can('facturar') : tienePermiso('facturar')) ? '<a href="pos.html?cotizacion=' + encodeURIComponent(q.id) + '" class="text-primary hover:opacity-70 mr-2" title="Cobrar en caja"><span class="material-symbols-outlined text-lg">point_of_sale</span></a>' : '') + '<button onclick="enviarWaCot(\'' + q.id + '\')" class="text-primary hover:opacity-70 mr-2" title="Enviar por WhatsApp"><span class="material-symbols-outlined text-lg">chat</span></button>' + '<button onclick="printQuote(\'' + q.id + '\')" class="text-primary hover:opacity-70" title="Imprimir"><span class="material-symbols-outlined text-lg">print</span></button></td></tr>';
     }).join('');
+}
+// Enviar por WhatsApp: abre el chat del cliente con el mensaje y el enlace al presupuesto (en dólares)
+async function enviarWaCot(id) {
+    var res = await supabaseClient.from('cotizaciones').select('id,numero,total_usd,cliente_nombre,cliente_telefono,validez_dias').eq('id', id).single();
+    if (res.error || !res.data) { showToast('Error cargando cotización', 'error'); return; }
+    var q = res.data;
+    var tel = await refPrompt('Teléfono del cliente para enviarle el presupuesto ' + q.numero, q.cliente_telefono || '', { titulo: 'Enviar por WhatsApp', si: 'Abrir WhatsApp', placeholder: '0414-1234567' });
+    if (tel === null) return;
+    var u = window.RefCotWa.url({ id: q.id, numero: q.numero, total_usd: q.total_usd, cliente: q.cliente_nombre, validez_dias: q.validez_dias, telefono: tel });
+    if (!u) { showToast('Revisa el teléfono (ejemplo: 0414-1234567)', 'error'); return; }
+    window.open(u, '_blank');
 }
 async function printQuote(id) {
     var res = await supabaseClient.from('cotizaciones').select('*').eq('id', id).single();
