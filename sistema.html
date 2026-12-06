@@ -86,6 +86,7 @@
             <section class="pf-card"><h2>Datos del negocio</h2><div id="si-datos"></div></section>
             <section class="pf-card"><h2>Este equipo</h2><div id="si-equipo"></div></section>
             <section class="pf-card"><h2>Seguridad</h2><div id="si-seg"></div></section>
+            <section class="pf-card"><h2>Protección de datos por módulo</h2><div id="si-tab"></div></section>
             <section class="pf-card"><h2>Acciones rápidas</h2>
                 <div class="si-acc">
                     <button type="button" class="si-btn" id="si-cache"><span class="material-symbols-outlined">system_update</span><div><b>Actualizar la app en este equipo</b><small>Si subiste cambios y no se ven, esto borra la copia vieja y recarga.</small></div></button>
@@ -189,10 +190,44 @@ async function revisar() {
     $('si-resumen').innerHTML = '<div class="si-banner ' + cls + '"><span class="material-symbols-outlined">' + ic + '</span><div><b>' + tit + '</b><small>' + det + '</small></div></div>';
     try { sessionStorage.setItem('refrimar_diag_ok', problemas.length ? '0' : '1'); } catch (e) {}
 }
-$('si-revisar').addEventListener('click', function () { nk.busy(this, function () { return Promise.all([revisar(), revisarSeguridad()]); }); });
+$('si-revisar').addEventListener('click', function () { nk.busy(this, function () { return Promise.all([revisar(), revisarSeguridad(), revisarTablas()]); }); });
 
 // ---- Seguridad: token de sesión y permisos en el servidor ----
 var MOTIVO = { sin_sesion: 'Sin sesión (token)', usuario_inactivo: 'Usuario inactivo' };
+// Nombres claros de los permisos que aparecen en los avisos por tabla
+var PERM_TXT = { ver_compras: 'ver compras', ver_cxp: 'ver cuentas por pagar', ver_cxc: 'ver cuentas por cobrar', ver_finanzas: 'ver finanzas', cierre_diario: 'cierre diario',
+    kardex: 'ver kardex', actualizar_precios: 'cambiar precios', ver_equipo: 'ver el equipo', configuracion: 'configuración', escritura_directa: 'escribir directo en la base' };
+// Etapa 3: cada tabla sensible pide su permiso. Arranca en aviso (anota sin bloquear); el propietario la pasa a estricto.
+async function revisarTablas() {
+    var box = $('si-tab'); if (!box) return;
+    box.innerHTML = fila('wait', 'Revisando…', '');
+    var e = await supabaseClient.rpc('seguridad_tablas_estado');
+    if (e.error || !e.data) { box.innerHTML = fila('warn', 'No se pudo revisar', nk.errMsg(e.error)); return; }
+    var estricto = e.data.reglas > 0 && e.data.estrictas === e.data.reglas;
+    var a = await supabaseClient.rpc('seguridad_avisos_resumen', { p_dias: 7 });
+    var av = (!a.error && a.data) || [];
+    var h = fila(estricto ? 'ok' : 'warn', estricto ? 'Bloqueo activo' : 'Modo aviso: anota pero todavía no bloquea',
+        (estricto ? 'Cada persona solo puede leer los módulos de su rol (compras, finanzas, equipo…) y nadie escribe directo en la base.'
+                  : 'Cada vez que alguien lee un módulo que no le toca, o intenta escribir directo en la base, queda anotado aquí. Cuando pasen unos días sin avisos de personas reales, activa el bloqueo.') +
+        ' (' + e.data.reglas + ' reglas)');
+    h += fila(av.length ? 'warn' : 'ok', av.length ? av.length + ' tipos de aviso en 7 días' : 'Sin avisos en 7 días',
+        av.slice(0, 12).map(function (x) {
+            var p = String(x.motivo || '').split(':'), tipo = p[1] === 'escritura' ? 'Escribió directo' : 'Leyó sin permiso';
+            return nk.esc(x.usuario) + ' · ' + tipo + ' <code>' + nk.esc(String(x.ruta || '').replace('/', '')) + '</code> (falta «' + nk.esc(PERM_TXT[p[2]] || p[2]) + '») · ' + x.veces + ' veces';
+        }).join('<br/>'));
+    if (U && U.rol === 'admin')   // solo un propietario cambia esta protección (la base lo vuelve a revisar)
+        h += '<div style="margin-top:12px"><button type="button" class="nk-btn' + (estricto ? ' nk-btn-outline' : '') + '" id="si-tab-modo">' + (estricto ? 'Volver a modo aviso' : 'Activar bloqueo') + '</button></div>';
+    box.innerHTML = h;
+    var b = $('si-tab-modo'); if (!b) return;
+    b.addEventListener('click', async function () {
+        var nuevo = estricto ? 'aviso' : 'estricto';
+        if (nuevo === 'estricto' && !(await window.refConfirm('Desde ahora cada persona solo podrá leer los módulos de su rol. Si alguien queda sin ver algo que necesita, ajusta sus permisos en Gestión de equipo o vuelve a modo aviso. ¿Activar el bloqueo?', { peligro: false, si: 'Activar bloqueo' }))) return;
+        var x = await supabaseClient.rpc('seguridad_tablas_modo', { p_modo: nuevo });
+        if (x.error) { nk.toast(nk.errMsg(x.error), 'error'); return; }
+        nk.toast(nuevo === 'estricto' ? 'Bloqueo activado' : 'Modo aviso activado', 'success');
+        revisarTablas();
+    });
+}
 async function revisarSeguridad() {
     var box = $('si-seg'); box.innerHTML = fila('wait', 'Revisando…', '');
     var r = await supabaseClient.rpc('seguridad_estado');
@@ -238,6 +273,7 @@ $('si-cache').addEventListener('click', async function () {
 });
 revisar();
 revisarSeguridad();
+revisarTablas();
 
 </script>
 <script src="quick-actions.js"></script>
