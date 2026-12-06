@@ -102,7 +102,7 @@
                     <label class="pf-f"><span>Número de referencia</span><input id="tf-reftr" class="pf-in" placeholder="Guía o número de envío" maxlength="60"/></label>
                 </div>
             </section>
-            <section class="pf-card">
+            <section class="pf-card" data-plegable>
                 <h2>Información adicional</h2>
                 <label class="pf-f"><span>Número de referencia</span><input id="tf-ref" class="pf-in" placeholder="Ingresa número de referencia" maxlength="60"/></label>
                 <label class="pf-f"><span>Observaciones</span><textarea id="tf-obs" class="pf-ta" placeholder="Ingresa observaciones" maxlength="500"></textarea></label>
@@ -121,6 +121,7 @@ var U = nk.boot();
 var VER_COSTOS = window.can('ver_costos');
 var $ = function (id) { return document.getElementById(id); };
 var ID = new URLSearchParams(location.search).get('id');
+if (!ID) document.querySelectorAll('[data-plegable]').forEach(function (s) { s.classList.add('pf-plegada'); });
 var T = null, PRODUCTOS = [], TIENDAS = [], STOCK = {}, ITEMS = [], SOLO_LECTURA = false;
 function prod(c) { return PRODUCTOS.find(function (p) { return p.codigo === c; }); }
 

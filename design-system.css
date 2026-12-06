@@ -1271,3 +1271,12 @@ body .rf-mas .rf-mas-menu > [hidden], body .rf-mas .rf-mas-menu > .hidden { disp
 /* Pestañas propias de algunas páginas (role=tablist): la elegida también en blanco, no en celeste */
 body [role=tablist] > :is(button, a).on, body [role=tablist] > :is(button, a)[aria-selected=true] {
     background: #fff !important; color: var(--rf-ink) !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(10, 37, 64, .10), 0 0 0 1px rgba(10, 37, 64, .06) !important; }
+
+/* Tarjetas de datos opcionales que se pliegan (data-plegable): se abren tocando el título */
+[data-plegable] > h2 { cursor: pointer; user-select: none; }
+[data-plegable] > h2 { justify-content: flex-start !important; }
+[data-plegable] > h2 > :first-child:not(:only-child) { margin-left: auto; }
+[data-plegable] > h2::after { content: 'expand_less'; font-family: 'Material Symbols Outlined'; font-weight: 400; font-size: 22px; line-height: 1; color: #94A3B8; margin-left: auto; order: 99; }
+[data-plegable].pf-plegada > h2::after { content: 'expand_more'; }
+[data-plegable].pf-plegada > h2 { margin-bottom: 0 !important; }
+[data-plegable].pf-plegada > :not(h2) { display: none !important; }
