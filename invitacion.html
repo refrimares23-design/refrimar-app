@@ -51,6 +51,15 @@
     .msg { min-height: 20px; margin: 12px 0 4px; font-size: 14px; text-align: center; color: var(--rojo); }
     .msg.ok { color: #16A34A; }
     .oculto { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .clave-op { margin-top: 14px; border: 1px solid var(--linea); border-radius: 18px; padding: 10px 14px; }
+    .clave-op summary { cursor: pointer; font-size: 14px; font-weight: 600; color: #0A2540; list-style: none; }
+    .clave-op summary::-webkit-details-marker { display: none; }
+    .clave-op summary::before { content: '+ '; }
+    .clave-op[open] summary::before { content: '− '; }
+    .clave-op p { font-size: 13px; margin: 6px 0 8px; }
+    .clave-in { width: 100%; height: 46px; border: 1px solid var(--linea); border-radius: 999px; background: var(--card); color: var(--txt); padding: 0 16px; font-size: 15px; outline: none; margin-bottom: 8px; }
+    .clave-in:focus { border-color: #00AAFF; box-shadow: 0 0 0 3px rgba(0,170,255,.2); }
     .ilu { display: block; width: 240px; max-width: 90%; height: auto; margin: -6px auto 8px; }
     .icono-grande { display: block; margin: 0 auto 10px; font-size: 54px !important; color: var(--azul); }
     footer { text-align: center; font-size: 12px; color: var(--suave); margin-top: 18px; }
@@ -103,6 +112,12 @@
             <input id="iv-pin1" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"/>
             <label for="iv-pin2">Repite el PIN</label>
             <input id="iv-pin2" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"/>
+            <details class="clave-op" id="iv-clave-op">
+                <summary>También quiero entrar con mi correo y una contraseña</summary>
+                <p>Opcional. Te sirve para entrar a la parte de administración desde cualquier equipo, sin Google.</p>
+                <label class="sr-only" for="iv-clave1">Contraseña</label><input id="iv-clave1" class="clave-in" type="password" autocomplete="new-password" placeholder="Contraseña (mínimo 8 caracteres)"/>
+                <label class="sr-only" for="iv-clave2">Repite la contraseña</label><input id="iv-clave2" class="clave-in" type="password" autocomplete="new-password" placeholder="Repite la contraseña"/>
+            </details>
             <div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>No llenar <input type="text" id="rf-web" tabindex="-1" autocomplete="off"/></label></div>
             <div id="rf-turnstile" style="display:flex;justify-content:center;margin:10px 0" hidden></div>
             <div class="msg" id="iv-msg"></div>
@@ -190,7 +205,7 @@
             m.textContent = /rate limit|too many|security purposes/i.test(r.error.message || '')
                 ? (seg ? 'Espera ' + seg[1] + ' segundos y vuelve a intentar.' : 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelve a intentar.')
                 : /sending|smtp|email.*(provider|disabled|not.*authori)|unexpected_failure|signups? not allowed|500/i.test((r.error.message || '') + ' ' + (r.error.code || '') + ' ' + (r.error.status || ''))
-                    ? 'El sistema no pudo enviar el correo (falta configurar el envío de correos en Supabase). Entra con Google o avísale al administrador para que te dé acceso con PIN.'
+                    ? 'No pudimos enviar el correo en este momento. Acepta con Google, o avísale al administrador.'
                     : 'No se pudo enviar el correo. Revisa el internet e intenta de nuevo.';
             console.warn('[invitación] correo', r.error);
             return;
@@ -236,13 +251,28 @@
         if (!/^\d{4}$/.test(p1)) { msg.textContent = 'El PIN debe tener 4 números'; return; }
         if (p1 !== p2) { msg.textContent = 'Los dos PIN no coinciden'; return; }
         if (/^(\d)\1{3}$/.test(p1) || p1 === '1234') { msg.textContent = 'Ese PIN es muy fácil de adivinar. Usa otro.'; return; }
+        var c1 = $('iv-clave1').value, c2 = $('iv-clave2').value;
+        if (c1 || c2) {
+            if (c1.length < 8) { msg.textContent = 'La contraseña debe tener al menos 8 caracteres'; $('iv-clave-op').open = true; return; }
+            if (c1 !== c2) { msg.textContent = 'Las dos contraseñas no coinciden'; $('iv-clave-op').open = true; return; }
+        }
         var chk = window.RefAntiSpam ? await window.RefAntiSpam.verificar('invitacion') : { ok: true };
         if (!chk.ok) { msg.textContent = chk.error; return; }
         b.disabled = true; msg.textContent = 'Activando…'; msg.className = 'msg ok';
+        if (c1) {
+            var rc = await supabaseClient.auth.updateUser({ password: c1 });
+            if (rc.error) {
+                console.warn('[invitación] contraseña', rc.error);
+                b.disabled = false; msg.className = 'msg'; $('iv-clave-op').open = true;
+                msg.textContent = /weak|pwned|password should|characters/i.test(rc.error.message || '') ? 'Esa contraseña es muy débil o muy conocida. Usa otra, mezclando letras y números.' : 'No pudimos guardar la contraseña. Intenta de nuevo, o déjala en blanco y créala después.';
+                return;
+            }
+        }
         var r = await supabaseClient.rpc('invitacion_aceptar', { p_token: TOKEN || null, p_pin: await sha256(p1) });
         if (r.error || !r.data || !r.data.success) {
             b.disabled = false; msg.className = 'msg';
-            msg.textContent = (r.data && r.data.error) || (r.error && /Could not find|schema cache/i.test(r.error.message || '') ? 'Falta correr supabase-migration-equipo.sql en Supabase.' : 'No se pudo activar: ' + ((r.error && r.error.message) || ''));
+            if (r.error) console.warn('[invitación]', r.error);
+            msg.textContent = (r.data && r.data.error) || 'No pudimos activar tu cuenta. Revisa el internet e intenta de nuevo; si sigue, avísale al administrador.';
             return;
         }
         paso('paso-listo');
@@ -266,7 +296,7 @@
         SESION = s && s.data && s.data.session;
         if (TOKEN) {
             var r = await supabaseClient.rpc('invitacion_info', { p_token: TOKEN });
-            if (r.error) { error(/Could not find|schema cache/i.test(r.error.message || '') ? 'El sistema aún no tiene activadas las invitaciones (falta correr supabase-migration-equipo.sql).' : 'No se pudo leer la invitación. Revisa el internet y vuelve a abrir el enlace.'); return; }
+            if (r.error) { console.warn('[invitación]', r.error); error('No pudimos abrir la invitación. Revisa el internet y vuelve a abrir el enlace.'); return; }
             if (!r.data || !r.data.ok) { error(r.data && r.data.usada ? 'Esta invitación ya fue aceptada. Entra desde Iniciar sesión con tu usuario y PIN.' : ((r.data && r.data.error) || 'Esta invitación no es válida.')); return; }
             INFO = r.data;
             $('iv-banda').textContent = '¡Te invitamos a unirte a ' + INFO.empresa + '!';

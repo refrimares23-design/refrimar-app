@@ -65,6 +65,7 @@
         setTimeout(function () { t.classList.remove('show'); setTimeout(function () { t.remove(); }, 350); }, 3800);
     }
     nk.toast = function (msg, type) {
+        if (window.refTextoUsuario) msg = window.refTextoUsuario(msg);
         var f = (typeof window.showToast === 'function' && window.showToast !== nk.toast) ? window.showToast : toastPropio;
         return f(msg, type);
     };

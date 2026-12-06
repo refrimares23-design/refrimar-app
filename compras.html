@@ -342,7 +342,7 @@ async function loadAll() {
     var rDet = await supabaseClient.from('compra_detalles').select('compra_id,producto_codigo,descripcion,cantidad,costo_unitario,subtotal').order('created_at', { ascending: false }).limit(1000);
 
     if (rProv.error || rProd.error || rCompras.error || rDet.error) {
-        document.getElementById('loading-state').textContent = 'Error al conectar con Supabase.';
+        document.getElementById('loading-state').textContent = 'No se pudo conectar. Revisa tu internet y presiona Actualizar.';
         showToast('Error al cargar datos', 'error');
         return;
     }
