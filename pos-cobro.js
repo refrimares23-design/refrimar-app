@@ -246,8 +246,8 @@ async function emitir() {
         toast('¡Operación realizada con éxito!', 'Factura ' + (venta.numero_doc || venta.numero) + ' generada correctamente' + (venta.local ? ' (guardada sin internet, se sincroniza sola)' : ''));
         if (window.refExito) window.refExito('Factura creada', venta.numero_doc || venta.numero, 1100);
         await imprimirDoc('factura', venta);
-        await imprimirControl(venta);   // copia que se queda la cajera (control contra robo hormiga)
         if (hayEfectivo && S.cfg.gaveta) abrirGaveta(true);
+        preguntarControl(venta);   // la copia de control solo si la cajera la pide (ahorra papel)
         P.pintarCarro();
     } finally {
         EMITIENDO = false; btn.innerHTML = '<span class="material-symbols-outlined">receipt_long</span>Emitir factura';
@@ -377,6 +377,23 @@ function lineasControl(d, W) {
     if (ln) L.push(ln.slice(0, W));
     L.push('Firma: ' + linea('_', W - 7));
     return L;
+}
+// Después de la factura pregunta si se imprime la copia de control. Enter o "S" = sí; Esc o "N" = no.
+// Si no se imprime ahora, se puede sacar luego desde Facturas → ⋯ → Copia de control.
+function preguntarControl(venta) {
+    var si, no;
+    function k(e) {
+        if (e.key === 'Enter' || e.key === 's' || e.key === 'S') { e.preventDefault(); e.stopPropagation(); si.click(); }
+        else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); e.stopPropagation(); no.click(); }
+    }
+    var m = modal({ titulo: '¿Imprimir copia de control?', texto: 'La copia se la queda la caja. Si no la necesitas, puedes imprimirla después desde Facturas.',
+        pie: '<button type="button" class="btn out" data-no>No</button><button type="button" class="btn" data-si>Sí, imprimir</button>',
+        alCerrar: function () { document.removeEventListener('keydown', k, true); } });
+    si = m.q('[data-si]'); no = m.q('[data-no]');
+    document.addEventListener('keydown', k, true);
+    no.addEventListener('click', function () { m.cerrar(); });
+    si.addEventListener('click', function () { m.cerrar(); imprimirControl(venta); });
+    setTimeout(function () { si.focus(); }, 40);
 }
 async function imprimirControl(d) {
     var FN = opcionesNegocio().facturacion || {};
