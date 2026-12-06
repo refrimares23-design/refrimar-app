@@ -1,6 +1,14 @@
 // Orbe de Marina (asistente con IA). tam = tamaño en px; pensando = remolino rápido
+// Marina tiene forma de tuerca: la misma textura y el mismo movimiento, recortados en hexágono con hueco
 window.refOrbe = function (tam, pensando) {
-    return '<span class="mr-orbe' + (pensando ? ' pensando' : '') + '" style="--t:' + (tam || 64) + 'px" aria-hidden="true"><span class="mr-orbe-masa"><span class="mr-orbe-cuerpo"></span><span class="mr-orbe-brillo"></span></span></span>';
+    var n = (window.refOrbe.n = (window.refOrbe.n || 0) + 1), a = 'mrb' + n, b = 'mrh' + n;
+    var bisel = '<svg class="mr-orbe-bisel" viewBox="0 0 100 100"><defs>' +
+        '<linearGradient id="' + a + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#041E5A" stop-opacity=".55"/></linearGradient>' +
+        '<linearGradient id="' + b + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#041E5A" stop-opacity=".7"/><stop offset=".55" stop-color="#041E5A" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".85"/></linearGradient></defs>' +
+        '<path d="M42.21 5.50Q50.00 1.00 57.79 5.50L84.64 21.00Q92.44 25.50 92.44 34.50L92.44 65.50Q92.44 74.50 84.64 79.00L57.79 94.50Q50.00 99.00 42.21 94.50L15.36 79.00Q7.56 74.50 7.56 65.50L7.56 34.50Q7.56 25.50 15.36 21.00Z" fill="none" stroke="url(#' + a + ')" stroke-width="7"/>' +
+        '<circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.3"/>' +
+        '<circle cx="50" cy="50" r="19" fill="none" stroke="url(#' + b + ')" stroke-width="6"/></svg>';
+    return '<span class="mr-orbe' + (pensando ? ' pensando' : '') + '" style="--t:' + (tam || 64) + 'px" aria-hidden="true"><span class="mr-orbe-masa"><span class="mr-orbe-cuerpo"></span><span class="mr-orbe-brillo"></span>' + bisel + '</span></span>';
 };
 window.REF_IA_NOMBRE = 'Marina';
 // ============================================================
