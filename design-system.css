@@ -1280,3 +1280,7 @@ body [role=tablist] > :is(button, a).on, body [role=tablist] > :is(button, a)[ar
 [data-plegable].pf-plegada > h2::after { content: 'expand_more'; }
 [data-plegable].pf-plegada > h2 { margin-bottom: 0 !important; }
 [data-plegable].pf-plegada > :not(h2) { display: none !important; }
+
+/* Botón "Entendido" de los avisos de ayuda (data-aviso) */
+.rf-aviso-ok { flex: none; align-self: center; margin-left: auto; padding: 6px 12px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .8); color: var(--rf-ink); font: 600 12.5px var(--rf-font); cursor: pointer; white-space: nowrap; }
+.rf-aviso-ok:hover { background: #fff; }
