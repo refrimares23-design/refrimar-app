@@ -23,6 +23,43 @@
     .font-mono-data { font-family: 'JetBrains Mono', monospace; }
     .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; font-size: 20px; }
     .hidden-modal { display: none !important; }
+    /* ---- Lectura con IA: pasos, tipo de documento y guía de la foto ---- */
+    .ci-pasos { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 20px; padding: 0; counter-reset: p; }
+    .ci-pasos li { position: relative; display: flex; align-items: center; gap: 10px; padding-top: 12px; font: 600 14px Poppins, sans-serif; color: #A1A1AA; counter-increment: p; }
+    .ci-pasos li::before { content: counter(p); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #F4F4F5; color: #A1A1AA; font-size: 13px; }
+    .ci-pasos li::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 999px; background: #E4E4E7; }
+    .ci-pasos li.on { color: #0A2540; } .ci-pasos li.on::before { background: linear-gradient(135deg, #0A6FE0, #00AAFF); color: #fff; } .ci-pasos li.on::after { background: linear-gradient(90deg, #0A6FE0, #00AAFF); }
+    .ci-pasos li.hecho { color: #3F3F46; } .ci-pasos li.hecho::before { content: '✓'; background: #E6F6FF; color: #0A6FE0; } .ci-pasos li.hecho::after { background: #7DD3FC; }
+    @media (max-width: 720px) { .ci-pasos { grid-template-columns: repeat(4, auto); } .ci-pasos li { font-size: 0; gap: 0; } .ci-pasos li.on { font-size: 13px; gap: 8px; } }
+    .ci-sec { display: flex; align-items: center; gap: 10px; font: 600 15px Poppins, sans-serif; color: #18181B; margin: 2px 0 12px; }
+    .ci-sec em { font-style: normal; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #0A6FE0, #00AAFF); color: #fff; font-size: 12px; flex: none; }
+    .ci-sec .ci-oblig { margin-left: auto; font-size: 10px; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; background: #E6F6FF; color: #0A6FE0; }
+    .ci-tipos { display: grid; gap: 8px; margin-bottom: 18px; }
+    .ci-tipo { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: 1px solid #E4E4E7; background: #fff; cursor: pointer; text-align: left; transition: border-color .15s, background .15s, box-shadow .15s; }
+    .ci-tipo:hover { border-color: #7DD3FC; }
+    .ci-tipo input { margin-top: 3px; accent-color: #0A6FE0; width: 16px; height: 16px; flex: none; }
+    .ci-tipo b { display: block; font-size: 14px; color: #18181B; font-weight: 600; }
+    .ci-tipo span { display: block; font-size: 12.5px; color: #71717A; line-height: 1.4; margin-top: 2px; }
+    .ci-tipo small { display: block; font-size: 11px; font-weight: 700; color: #0A6FE0; margin-top: 4px; letter-spacing: .03em; }
+    .ci-tipo:has(input:checked) { border-color: #00AAFF; background: #F5FBFF; box-shadow: 0 0 0 1px #00AAFF; }
+    .ci-procesar { width: 100%; height: 48px; margin-top: 14px; border: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #fff; font: 600 15px Poppins, sans-serif; cursor: pointer;
+        background: linear-gradient(110deg, #0A2540, #0A6FE0 55%, #00AAFF); box-shadow: 0 10px 24px -12px rgba(0,120,220,.7); transition: transform 160ms cubic-bezier(.23,1,.32,1), opacity .15s; }
+    .ci-procesar:disabled { opacity: .45; cursor: default; box-shadow: none; }
+    .ci-procesar:not(:disabled):active { transform: scale(.98); }
+    .ci-guia { background: #fff; border-radius: 16px; border: 1px solid #E4E4E7; padding: 16px; }
+    .ci-guia h4 { margin: 0; font: 600 14px Poppins, sans-serif; color: #18181B; } .ci-guia > p { margin: 2px 0 12px; font-size: 12px; color: #A1A1AA; }
+    .ci-ej { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .ci-hoja { position: relative; border-radius: 10px; border: 2px solid #22C55E; background: #fff; padding: 10px 10px 8px; font-size: 9px; color: #3F3F46; line-height: 1.7; }
+    .ci-hoja .r { display: flex; justify-content: space-between; } .ci-hoja .t { text-align: right; font-weight: 700; margin-top: 6px; }
+    .ci-hoja .ok, .ci-mal .no { position: absolute; top: -9px; right: -9px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; }
+    .ci-hoja .ok { background: #22C55E; }
+    .ci-mal { position: relative; border-radius: 10px; border: 2px solid #EF4444; background: #fff; padding: 8px; font-size: 9px; color: #52525B; line-height: 1.6; margin-bottom: 8px; }
+    .ci-mal .no { background: #EF4444; }
+    .ci-mal.borrosa .x { filter: blur(1.6px); } .ci-mal.torcida .x { transform: rotate(-9deg) translateX(-14px); }
+    .ci-cap { font-size: 11px; font-weight: 600; margin: 4px 0 0; } .ci-cap.bien { color: #16A34A; } .ci-cap.mal { color: #DC2626; margin: -4px 0 8px; }
+    .ci-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; color: #3F3F46; }
+    .ci-lista li::before { content: '✓'; color: #16A34A; font-weight: 700; margin-right: 8px; }
+    .ci-nota { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #F0F9FF; color: #0A4C8C; font-size: 12.5px; line-height: 1.45; }
     .dropzone.drag-over { border-color: var(--rubro-oscuro, #0090D9); background: rgba(0,144,217,0.06); }
     .toast-container { position: fixed; top: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .toast { padding: 12px 20px; border-radius: 10px; color: white; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.2); transform: translateX(120%); transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 360px; }
@@ -90,26 +127,39 @@
     </aside>
 
     <main class="flex-1 ml-[280px] lg:ml-[280px] main-content p-4 md:p-lg">
-        <header class="mb-lg mt-12 lg:mt-0">
-            <h1 class="text-xl font-extrabold text-primary tracking-tight">REFRIMAR // CARGA DE FACTURA DE PROVEEDOR</h1>
-            <p class="text-sm text-on-surface-variant mt-1">Registra facturas de compra a proveedores para actualizar tu inventario y costos automáticamente.</p>
+        <header class="mb-md mt-12 lg:mt-0 flex items-center gap-3">
+            <span id="ci-orbe"></span>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight" style="color:#0A2540">Lectura con IA <span style="font-weight:500;color:#71717A;font-size:15px">· Ingreso a inventario</span></h1>
+                <p class="text-sm text-on-surface-variant mt-1">Sube la factura del proveedor y Marina lee los productos, cantidades y costos por ti. Tú revisas y confirmas.</p>
+            </div>
         </header>
+        <ol class="ci-pasos" id="ci-pasos" aria-label="Pasos">
+            <li data-p="1" class="on">Cargar factura</li><li data-p="2">Procesando</li><li data-p="3">Revisar ítems</li><li data-p="4">Confirmar</li>
+        </ol>
 
         <div class="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-lg items-start">
             <div class="flex flex-col gap-md">
                 <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-lg">
-                    <div class="text-xs font-bold uppercase text-on-surface-variant mb-sm">Foto o PDF de la factura</div>
+                    <div class="ci-sec"><em>1</em>Elige el tipo de documento<span class="ci-oblig">OBLIGATORIO</span></div>
+                    <div class="ci-tipos" role="radiogroup" aria-label="Tipo de documento">
+                        <label class="ci-tipo"><input type="radio" name="ci-tipo" value="factura" checked/><div><b>Factura de proveedor</b><span>Documento fiscal con RIF, número de control y la lista de productos con cantidad y precio.</span><small>FOTO</small></div></label>
+                        <label class="ci-tipo"><input type="radio" name="ci-tipo" value="nota"/><div><b>Nota de entrega o recibo</b><span>Sin datos fiscales completos. Se leen los productos y sus cantidades.</span><small>FOTO</small></div></label>
+                        <label class="ci-tipo"><input type="radio" name="ci-tipo" value="planilla"/><div><b>Planilla de productos</b><span>Excel con una fila por producto: nombre, cantidad y costo (el código es opcional).</span><small>XLSX · CSV</small></div></label>
+                    </div>
+                    <div class="ci-sec"><em>2</em>Sube el archivo</div>
                     <label id="dropzone" class="dropzone flex flex-col items-center justify-center gap-2 border-2 border-dashed border-outline-variant/50 rounded-lg py-xl px-md cursor-pointer transition-colors">
-                        <span class="material-symbols-outlined text-3xl text-primary">cloud_upload</span>
-                        <span class="text-sm text-on-surface-variant text-center">Arrastra la foto aquí o haz clic para seleccionarla</span>
+                        <span class="material-symbols-outlined text-3xl" style="color:#0A6FE0">upload</span>
+                        <span class="text-sm text-on-surface-variant text-center" id="dz-txt"><b style="color:#0A6FE0">Haz clic para subir</b> o arrastra y suelta</span>
+                        <span class="text-xs text-on-surface-variant" id="dz-tipos">JPG · PNG · foto del teléfono</span>
                         <input id="file-input" type="file" accept="image/*" class="hidden"/>
                     </label>
                     <img id="preview-img" class="hidden-modal mt-md rounded-lg border border-outline-variant/40 w-full object-contain max-h-64" alt="Vista previa de la factura"/>
                     <div id="file-name" class="text-xs text-on-surface-variant font-mono-data mt-2"></div>
-                    <button id="analizar-btn" disabled class="btn btn-primary w-full hidden-modal">
-                        <span class="material-symbols-outlined">neurology</span><span id="analizar-btn-text">ANALIZAR CON IA</span>
+                    <button id="analizar-btn" disabled class="ci-procesar">
+                        <span id="ci-btn-orbe"></span><span id="analizar-btn-text">Procesar con IA</span>
                     </button>
-                    <p class="text-[11px] text-on-surface-variant mt-2">La IA lee la foto o el PDF y llena la tabla de la derecha sola. Siempre revisa los datos antes de guardar.</p>
+                    <p class="text-[11px] text-on-surface-variant mt-2 text-center">Siempre revisas los datos antes de que entren al inventario.</p>
                 </div>
 
                 <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-lg">
@@ -151,9 +201,23 @@
                     </div>
                 </div>
 
-                <div class="bg-primary/5 border border-primary/20 rounded-xl p-md text-xs text-on-surface-variant leading-relaxed">
-                    <div class="flex items-center gap-2 text-primary font-bold uppercase mb-1"><span class="material-symbols-outlined" style="font-size:16px;">info</span>Cómo funciona esta pantalla</div>
-                    Sube la foto de la factura del proveedor y pulsa "Analizar con IA". La IA lee código, nombre, cantidad y costo de cada línea. Antes de guardar se abre una pantalla de revisión donde puedes corregir cualquier dato o aceptar la sugerencia de un producto que ya exista en tu inventario. Nada se ingresa hasta que confirmas.
+                <div class="ci-guia" id="ci-guia">
+                    <h4>Cómo debe verse la foto</h4>
+                    <p id="ci-guia-sub">Ejemplo para factura de proveedor</p>
+                    <div class="ci-ej">
+                        <div>
+                            <div class="ci-hoja"><span class="ok">✓</span><div class="r"><b>Proveedor</b><span>N° 1234</span></div><div class="r"><span>Producto 1</span><span>50 · $1,20</span></div><div class="r"><span>Producto 2</span><span>24 · $2,50</span></div><div class="r"><span>Producto 3</span><span>6 · $3,80</span></div><div class="t">TOTAL $10,50</div></div>
+                            <p class="ci-cap bien">Completa, recta y enfocada</p>
+                        </div>
+                        <div>
+                            <div class="ci-mal borrosa"><span class="no">✕</span><div class="x">Producto 1 · 50 · $1,20<br/>Producto 2 · 24 · $2,50</div></div>
+                            <p class="ci-cap mal">Borrosa: no se leen los ítems</p>
+                            <div class="ci-mal torcida"><span class="no">✕</span><div class="x">ucto 1 · 50 · $1,20<br/>ucto 2 · 24 · $2,50</div></div>
+                            <p class="ci-cap mal">Cortada o torcida: faltan totales</p>
+                        </div>
+                    </div>
+                    <ul class="ci-lista"><li>Los 4 bordes del papel visibles</li><li>Cantidades y precios legibles</li><li>El total y el IVA dentro de la foto</li><li>Sin sombras ni reflejos sobre el texto</li></ul>
+                    <div class="ci-nota"><span class="material-symbols-outlined" style="font-size:18px">info</span><span>Elegir el tipo correcto ayuda a la IA a saber dónde buscar cantidades, costos e impuestos.</span></div>
                 </div>
             </div>
 
@@ -543,8 +607,71 @@ fileInput.addEventListener('change', function() { if (fileInput.files.length) ha
 let CURRENT_FILE_BASE64 = null;
 let CURRENT_FILE_MEDIA_TYPE = null;
 
+// ---------- Pasos, tipo de documento y planilla de Excel ----------
+let TIPO_DOC = 'factura', CURRENT_FILE = null;
+function paso(n) {
+    document.querySelectorAll('#ci-pasos li').forEach(function (li) {
+        var p = Number(li.dataset.p);
+        li.classList.toggle('on', p === n); li.classList.toggle('hecho', p < n);
+    });
+}
+function orbeBoton(pensando) { var o = document.getElementById('ci-btn-orbe'); if (o && window.refOrbe) o.innerHTML = window.refOrbe(22, pensando); }
+(function () { var o = document.getElementById('ci-orbe'); if (o && window.refOrbe) o.innerHTML = window.refOrbe(44); orbeBoton(false); })();
+document.querySelectorAll('input[name="ci-tipo"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+        TIPO_DOC = r.value;
+        var planilla = TIPO_DOC === 'planilla';
+        fileInput.value = ''; fileInput.setAttribute('accept', planilla ? '.xlsx,.csv' : 'image/*');
+        document.getElementById('dz-tipos').textContent = planilla ? 'XLSX · CSV' : 'JPG · PNG · foto del teléfono';
+        document.getElementById('ci-guia').style.display = planilla ? 'none' : '';
+        document.getElementById('ci-guia-sub').textContent = TIPO_DOC === 'nota' ? 'Ejemplo para nota de entrega' : 'Ejemplo para factura de proveedor';
+        CURRENT_FILE = null; CURRENT_FILE_BASE64 = null; fileNameEl.textContent = ''; previewImg.classList.add('hidden-modal');
+        document.getElementById('analizar-btn').disabled = true;
+        paso(1);
+    });
+});
+// Lee una planilla (XLSX o CSV) y devuelve los productos con el mismo formato que la IA
+async function leerPlanilla(file) {
+    var filas = [];
+    if (/\.csv$/i.test(file.name)) {
+        var txt = await file.text(), sep = (txt.split('\n')[0].match(/;/g) || []).length > (txt.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+        filas = txt.split(/\r?\n/).filter(function (l) { return l.trim(); }).map(function (l) { return l.split(sep).map(function (c) { return c.replace(/^"|"$/g, '').trim(); }); });
+    } else {
+        var ExcelJS = await new Promise(function (ok, mal) {
+            if (window.ExcelJS) return ok(window.ExcelJS);
+            var sc = document.createElement('script'); sc.src = '/js/lib/exceljs-4.4.0.min.js';
+            sc.onload = function () { ok(window.ExcelJS); }; sc.onerror = function () { mal(new Error('No se pudo abrir el Excel. Recarga la página e intenta de nuevo.')); };
+            document.head.appendChild(sc);
+        });
+        var wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+        var ws = wb.worksheets[0]; if (!ws) return [];
+        ws.eachRow({ includeEmpty: false }, function (row) {
+            var v = []; row.eachCell({ includeEmpty: true }, function (c, i) { var x = c.value; if (x && typeof x === 'object') x = x.result != null ? x.result : (x.text || (x.richText ? x.richText.map(function (t) { return t.text; }).join('') : '')); v[i - 1] = x == null ? '' : String(x).trim(); });
+            filas.push(v);
+        });
+    }
+    if (!filas.length) return [];
+    // Encabezados: se buscan por palabras (en la primera fila que tenga nombre o descripción)
+    var hi = filas.findIndex(function (f) { return f.some(function (c) { return /descrip|producto|nombre|art[ií]culo/i.test(c || ''); }); });
+    var cab = hi >= 0 ? filas[hi].map(function (c) { return String(c || '').toLowerCase(); }) : [];
+    function col(re) { return cab.findIndex(function (c) { return re.test(c); }); }
+    var cN = col(/descrip|producto|nombre|art[ií]culo/), cQ = col(/cant|unid|qty/), cC = col(/costo|precio|p\.?\s*unit|valor/), cK = col(/c[oó]d|sku|ref/);
+    if (cN < 0) cN = 0; if (cQ < 0) cQ = 1; if (cC < 0) cC = 2;
+    function num(x) { x = String(x || '').replace(/[^\d,.-]/g, ''); if (/,\d{1,2}$/.test(x)) x = x.replace(/\./g, '').replace(',', '.'); else x = x.replace(/,/g, ''); return parseFloat(x) || 0; }
+    return filas.slice(hi + 1).map(function (f) {
+        return { codigo: cK >= 0 ? String(f[cK] || '') : '', nombre: String(f[cN] || ''), cantidad: num(f[cQ]) || 1, costo_unitario: num(f[cC]) };
+    }).filter(function (it) { return it.nombre && !/^total/i.test(it.nombre); });
+}
+
 function handleFile(file) {
     fileNameEl.textContent = file.name + ' (' + (file.size / 1024).toFixed(0) + ' KB)';
+    CURRENT_FILE = file;
+    if (TIPO_DOC === 'planilla') {
+        if (!/\.(xlsx|csv)$/i.test(file.name)) { showToast('Sube la planilla en Excel (.xlsx) o CSV.', 'error'); fileNameEl.textContent = ''; return; }
+        previewImg.classList.add('hidden-modal');
+        document.getElementById('analizar-btn').disabled = false;
+        return;
+    }
     CURRENT_FILE_MEDIA_TYPE = file.type || 'application/pdf';
     if (file.type.startsWith('image/')) {
         const reader = new FileReader();
@@ -565,27 +692,36 @@ function handleFile(file) {
 }
 
 document.getElementById('analizar-btn').addEventListener('click', async function() {
-    if (!CURRENT_FILE_BASE64) return;
+    if (!CURRENT_FILE) return;
     const btn = this;
     const btnText = document.getElementById('analizar-btn-text');
     btn.disabled = true;
-    btnText.textContent = 'ANALIZANDO... (puede tardar un poco)';
+    btnText.textContent = TIPO_DOC === 'planilla' ? 'Leyendo la planilla…' : 'Leyendo la factura… (puede tardar un poco)';
+    orbeBoton(true); paso(2);
+    let leido = false;
     try {
-        const res = await fetch('/api/analizar-factura', {
-            method: 'POST',
-            headers: window.refCabecerasApi ? window.refCabecerasApi() : { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mediaType: CURRENT_FILE_MEDIA_TYPE, base64: CURRENT_FILE_BASE64 })
-        });
-        const data = await res.json();
-        if (!res.ok || data.error) {
-            showToast(data.error || 'No se pudo analizar la factura', 'error');
-            return;
+        let items;
+        if (TIPO_DOC === 'planilla') {
+            items = await leerPlanilla(CURRENT_FILE);
+        } else {
+            if (!CURRENT_FILE_BASE64) { showToast('Espera a que termine de cargar la foto.', 'warning'); return; }
+            const res = await fetch('/api/analizar-factura', {
+                method: 'POST',
+                headers: window.refCabecerasApi ? window.refCabecerasApi() : { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mediaType: CURRENT_FILE_MEDIA_TYPE, base64: CURRENT_FILE_BASE64, tipo: TIPO_DOC })
+            });
+            const data = await res.json();
+            if (!res.ok || data.error) {
+                showToast(data.error || 'No se pudo analizar la factura', 'error');
+                return;
+            }
+            items = data.items || [];
         }
-        const items = data.items || [];
         if (items.length === 0) {
-            showToast('La IA no encontró productos en el archivo', 'warning');
+            showToast(TIPO_DOC === 'planilla' ? 'No encontramos productos en la planilla. Revisa que tenga columnas de nombre, cantidad y costo.' : 'La IA no encontró productos en el archivo', 'warning');
             return;
         }
+        leido = true;
         itemsBody.innerHTML = '';
         let coincidencias = 0, sugeridos = 0, nuevos = 0;
         for (const item of items) {
@@ -634,10 +770,12 @@ document.getElementById('analizar-btn').addEventListener('click', async function
         document.getElementById('pm-legend').classList.remove('hidden-modal');
         abrirModalRevision();
     } catch (e) {
-        showToast('Error de conexión al analizar la factura', 'error');
+        showToast(TIPO_DOC === 'planilla' ? (e && e.message) || 'No se pudo leer la planilla' : 'Error de conexión al analizar la factura', 'error');
     } finally {
         btn.disabled = false;
-        btnText.textContent = 'ANALIZAR CON IA';
+        btnText.textContent = 'Procesar con IA';
+        orbeBoton(false);
+        paso(leido ? 3 : 1);
     }
 });
 
@@ -669,6 +807,7 @@ function leerFilasInline() {
 }
 
 function abrirModalRevision(rows) {
+    paso(3);
     if (!rows || rows.length === 0) {
         const inline = leerFilasInline();
         if (inline.length === 0) return;
@@ -953,6 +1092,7 @@ document.getElementById('confirm-save-btn').addEventListener('click', async func
         if (difs.length) extra += ' · ' + difs.length + ' diferencia(s) con la orden: revísalas en Riesgos';
         if (res.orden_estado) extra += ' · orden ' + (res.orden_estado === 'recibida' ? 'completa' : 'parcial');
         saveStatus.textContent = '✓ ' + actualizados + ' actualizados, ' + creados + ' nuevos · $' + Number(res.total_usd || 0).toFixed(2) + extra;
+        paso(4);
         showToast(actualizados + ' actualizados, ' + creados + ' producto(s) nuevo(s)' + extra, sinPrecio || aPerdida || difs.length ? 'warning' : 'success');
         cargarOrdenesAbiertas();
         itemsBody.innerHTML = '';

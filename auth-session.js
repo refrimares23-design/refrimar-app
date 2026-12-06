@@ -1,3 +1,8 @@
+// Orbe de Marina (asistente con IA). tam = tamaño en px; pensando = remolino rápido
+window.refOrbe = function (tam, pensando) {
+    return '<span class="mr-orbe' + (pensando ? ' pensando' : '') + '" style="--t:' + (tam || 64) + 'px" aria-hidden="true"><span class="mr-orbe-cuerpo"></span><span class="mr-orbe-brillo"></span></span>';
+};
+window.REF_IA_NOMBRE = 'Marina';
 // ============================================================
 // REFRIMAR OS — Sesión de acceso segura (sessionStorage)
 // ------------------------------------------------------------
@@ -375,8 +380,7 @@ window.cerrarSesion = function() {
         { titulo: 'Inicio', items: [
             ['dashboard.html', 'home', 'Resumen general', 'dashboard'],
             ['tienda-virtual.html', 'view_in_ar', 'Tiendas en vivo', 'reportes'],
-            ['reportes.html', 'monitoring', 'Dashboard', 'reportes'],
-            ['consultas.html', 'forum', 'Pregúntale al sistema', 'reportes']] },
+            ['reportes.html', 'monitoring', 'Dashboard', 'reportes']] },
         { titulo: 'Cadena de suministro', items: [
             { grupo: 'Productos e inventario', items: [
                 ['productos.html', 'inventory_2', 'Productos', 'inventario'],
@@ -475,6 +479,14 @@ window.cerrarSesion = function() {
             cont.appendChild(a);
         }
         nav.innerHTML = '';
+        // Marina (asistente con IA): botón destacado arriba del menú
+        if (visible(['consultas.html', '', '', 'reportes'])) {
+            var mr = document.createElement('a');
+            mr.href = 'consultas.html';
+            mr.className = 'mr-menu' + (actual === 'consultas.html' ? ' act' : '');
+            mr.innerHTML = window.refOrbe(28) + '<span>Preguntar a Marina</span><span class="mr-tag">IA</span>';
+            nav.appendChild(mr);
+        }
         MENU.forEach(function (sec) {
             var hay = sec.items.some(function (x) { return Array.isArray(x) ? visible(x) : x.items.some(visible); });
             if (!hay) return;
@@ -671,7 +683,7 @@ window.selectPorSucursal = async function (crearQuery, opts) {
         'facturacion.html': 'Punto de venta', 'app-pos.html': 'Puntos de venta', 'facturas.html': 'Facturas', 'turnos.html': 'Turnos', 'devoluciones.html': 'Anulaciones',
         'configuracion.html': 'Empresa', 'auditoria.html': 'Bitácora de cambios', 'asistente.html': 'Primeros pasos', 'mi-plan.html': 'Mi plan',
         'inventario-analisis.html': 'Análisis de inventario', 'libros-fiscales.html': 'Libros fiscales',
-        'garantias.html': 'Garantías', 'despachos.html': 'Despachos', 'conciliacion.html': 'Conciliación bancaria', 'consultas.html': 'Pregúntale al sistema', 'facturacion-clasica.html': 'Punto de venta (clásico)'
+        'garantias.html': 'Garantías', 'despachos.html': 'Despachos', 'conciliacion.html': 'Conciliación bancaria', 'consultas.html': 'Marina', 'facturacion-clasica.html': 'Punto de venta (clásico)'
     };
     function pagina() { return (location.pathname.split('/').pop() || 'index.html').toLowerCase(); }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
