@@ -669,8 +669,9 @@ function backToLocation(){
 
 // ---------- PASO 2: Usuarios + PIN ----------
 async function loadUsers(){
-    let {data,error}=await supabaseClient.from('usuarios').select('nombre,rol,sucursales,sucursal_id').eq('activo',true).order('nombre');
-    if(error) ({data,error}=await supabaseClient.from('usuarios').select('nombre,rol').eq('activo',true).order('nombre'));
+    // Lista corta (solo nombre, rol y tiendas): los datos privados de los empleados no se leen sin sesión
+    let {data,error}=await supabaseClient.rpc('login_usuarios_lista');
+    if(error) ({data,error}=await supabaseClient.from('usuarios').select('nombre,rol,sucursales,sucursal_id').eq('activo',true).order('nombre'));
     const sel=document.getElementById('user-select');
     sel.innerHTML='<option value="">Selecciona usuario...</option>';
     // Solo la gente de la tienda elegida (los administradores salen en todas)

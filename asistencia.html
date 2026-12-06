@@ -104,7 +104,8 @@
     }
     async function cargar() {
         var r = await Promise.all([
-            supabaseClient.from('usuarios').select('id,nombre,activo,sucursal_id,sucursales').order('nombre'),
+            // Lista corta pública (sin correos ni teléfonos); si no existe todavía, la lectura de antes
+            Promise.resolve(supabaseClient.rpc('login_usuarios_lista')).then(function (x) { return x && !x.error ? x : supabaseClient.from('usuarios').select('id,nombre,activo,sucursal_id,sucursales').order('nombre'); }),
             supabaseClient.from('horario_personas').select('usuario_id,sucursal_id'),
             supabaseClient.from('asistencias').select('usuario_id,entrada_at,almuerzo_ini_at,almuerzo_fin_at,salida_at').eq('fecha', hoyISO())
         ]);
