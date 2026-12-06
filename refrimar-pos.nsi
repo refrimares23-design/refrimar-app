@@ -3,7 +3,9 @@ Unicode true
 !include "x64.nsh"
 
 !define APP "REFRIMAR POS"
-!define VER "2.3.0"
+!ifndef VER
+  !define VER "0.0.0"
+!endif
 !define REGUNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\RefrimarPOS"
 
 Name "${APP}"
@@ -12,7 +14,7 @@ InstallDir "$LOCALAPPDATA\RefrimarPOS"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "Comercial Refrimar"
-VIProductVersion "2.3.0.0"
+VIProductVersion "${VER}.0"
 VIAddVersionKey "ProductName" "${APP}"
 VIAddVersionKey "CompanyName" "Comercial Refrimar"
 VIAddVersionKey "FileDescription" "Instalador de REFRIMAR POS"
