@@ -604,8 +604,21 @@ window.cerrarSesion = function() {
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('.rf-mas.open').forEach(function (o) { o.classList.remove('open'); }); });
 
+    // ---- 5. Avisos de ayuda que se pueden cerrar (data-aviso="clave"): una vez leídos no vuelven ----
+    window.refAvisosCerrables = function () {
+        document.querySelectorAll('[data-aviso]').forEach(function (el) {
+            if (el.dataset.avisoListo) return; el.dataset.avisoListo = '1';
+            var k = 'refrimar_aviso_' + el.getAttribute('data-aviso');
+            try { if (localStorage.getItem(k) === '1') { el.style.display = 'none'; return; } } catch (e) {}
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'rf-aviso-ok'; b.textContent = 'Entendido';
+            b.addEventListener('click', function () { el.style.display = 'none'; try { localStorage.setItem(k, '1'); } catch (e) {} });
+            el.appendChild(b);
+        });
+    };
+
     function aplicarTodo() {
         if (!window.getSesionUsuario()) return;
+        window.refAvisosCerrables();
         window.organizarSidebar();
         window.aplicarPermisosDOM();
         window.refAgruparMas();

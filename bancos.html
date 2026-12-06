@@ -82,8 +82,8 @@
         <div class="pf-head" style="border-bottom:1px solid #E4E4E7;padding-bottom:14px">
             <h1>Cuentas bancarias</h1>
             <div class="nk-actions">
-                <button id="bk-imp" class="nk-btn nk-btn-outline" type="button">Importar cuentas<span class="material-symbols-outlined">upload</span></button>
-                <a href="cuenta-form.html" class="nk-btn nk-btn-outline">Registrar cuenta<span class="material-symbols-outlined">add</span></a>
+                <button id="bk-imp" class="nk-btn nk-btn-ghost" type="button" title="Traer cuentas desde Excel o CSV">Importar cuentas<span class="material-symbols-outlined">upload</span></button>
+                <a href="cuenta-form.html" class="nk-btn nk-btn-outline" id="bk-reg">Registrar cuenta<span class="material-symbols-outlined">add</span></a>
                 <button id="bk-transf" class="nk-btn" type="button">Transferir<span class="material-symbols-outlined">add</span></button>
             </div>
         </div>
@@ -107,6 +107,9 @@ async function cargar() {
     var r = await supabaseClient.from('cuentas_bancarias').select('*').eq('activa', true).order('banco');
     if (r.error) { document.getElementById('bk-lista').innerHTML = window.refEstado('error', 'Falta activar Bancos', 'Corre en Supabase el archivo supabase-migration-norkut-fase3.sql', '', 'sm'); return; }
     CUENTAS = r.data || [];
+    // Una sola acción protagonista: sin cuentas, lo primero es registrar una; con cuentas, transferir
+    (function () { var reg = document.getElementById('bk-reg'), tr = document.getElementById('bk-transf'), hay = CUENTAS.length > 0;
+        if (reg) reg.classList.toggle('nk-btn-outline', hay); if (tr) tr.classList.toggle('nk-btn-outline', !hay); })();
     var c = await supabaseClient.from('configuracion').select('tasa_bcv_manual').limit(1).maybeSingle();
     TASA = c && c.data ? Number(c.data.tasa_bcv_manual) || 0 : 0;
     var ves = CUENTAS.filter(function (x) { return x.moneda === 'VES'; }).reduce(function (s, x) { return s + Number(x.saldo); }, 0);
