@@ -1,19 +1,20 @@
 // ============================================================
 // SERVICE WORKER — COMERCIAL REFRIMAR (PWA / Modo Offline)
 // ------------------------------------------------------------
-// Estrategia (para que todo abra al instante, incluso con internet lento):
-//  - Archivos de la app (APP_SHELL: páginas, JS, CSS, imágenes): se
-//    guardan al instalar y se sirven DESDE EL EQUIPO. Todos son de la
-//    misma versión, así que nunca se mezcla un HTML nuevo con un JS viejo.
-//  - Cada vez que se publica algo hay que subir VERSION: el navegador
-//    baja la versión nueva en segundo plano y la usa desde la página siguiente.
-//  - Otros archivos del sitio: primero internet; si no hay, la copia guardada.
+// Estrategia:
+//  - Páginas, JS y CSS de la app: PRIMERO INTERNET (así siempre se ve lo último
+//    que se publicó, sin tener que apretar Ctrl+Shift+R). Si internet tarda más
+//    de 3,5 s o no hay conexión, se usa la copia guardada en el equipo.
+//    Cada vez que baja una copia nueva, se guarda para usarla sin internet.
+//  - Imágenes de la app: desde el equipo (no cambian).
+//  - VERSION: conviene subirla al publicar (renueva las copias guardadas), pero
+//    si se olvida, igual se ve lo último porque se pide primero a internet.
 //  - Fuentes de Google y librerías de CDN con versión fija: se guardan
 //    aparte y no se vuelven a bajar.
 //  - /api/*, Supabase y demás datos: siempre a internet, nunca se guardan.
 // ============================================================
 
-const VERSION = 'refrimar-v3.9.49';
+const VERSION = 'refrimar-v3.9.57';
 const CACHE_FUENTES = 'refrimar-fuentes-v1';
 const CACHE_LIBS = 'refrimar-libs-v1';
 
@@ -212,11 +213,29 @@ self.addEventListener('fetch', function(event) {
   event.respondWith(networkFirst(request, url));
 });
 
+// Archivos de la app: imágenes desde el equipo; páginas/JS/CSS primero internet (con tiempo límite)
+const ES_IMAGEN = /\.(png|jpe?g|webp|gif|svg|ico|woff2?)$/i;
+const ESPERA_RED_MS = 3500;
 async function desdeShell(request, ruta, url) {
   const cache = await caches.open(VERSION);
-  const hit = await cache.match(ruta);
-  if (hit) return hit;
-  return networkFirst(request, url);
+  const guardada = await cache.match(ruta);
+  if (guardada && ES_IMAGEN.test(ruta)) return guardada;
+  const red = fetch(request, { cache: 'no-cache' }).then(function(fresh) {
+    if (fresh.ok && fresh.type === 'basic' && !fresh.redirected) cache.put(ruta, fresh.clone());
+    return fresh;
+  });
+  if (!guardada) {
+    try { return await red; } catch (e) { return networkFirst(request, url); }
+  }
+  // Hay copia: gana internet si responde a tiempo; si tarda o falla, la copia
+  let reloj;
+  const tarde = new Promise(function(res) { reloj = setTimeout(function() { res(null); }, ESPERA_RED_MS); });
+  try {
+    const r = await Promise.race([red.catch(function() { return null; }), tarde]);
+    clearTimeout(reloj);
+    if (r && (r.ok || r.status === 304)) return r;
+  } catch (e) {}
+  return guardada;
 }
 
 async function networkFirst(request, url) {
