@@ -246,6 +246,12 @@ export default {
     const now = Date.now();
     const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('x-real-ip') || 'unknown';
 
+    // Candado: la configuración de STAGING nunca debe atender la dirección de la tienda real
+    // (si una publicación se equivoca de destino, se muestra un aviso en vez de usar la base de pruebas).
+    if (env.ENTORNO === 'staging' && url.hostname === 'refrimar-app.refrimar-es23.workers.dev') {
+      return new Response('Publicación equivocada: esta versión es de PRUEBAS. Avisar al administrador para revertir.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' } });
+    }
+
     // Límite global de Cloudflare para /api (todas las ubicaciones); el de memoria sigue como segunda capa
     if (url.pathname.indexOf('/api/') === 0 && env.LIMITE_API && request.method !== 'GET') {
       try {
