@@ -1219,7 +1219,18 @@ html, body, main, .nk-card, .nk-modal-body, aside, nav { scrollbar-width: thin; 
 @keyframes mrEstira { 0%, 100% { transform: scale(1, 1); } 22% { transform: scale(1.065, .94); } 48% { transform: scale(.955, 1.05); } 72% { transform: scale(1.035, .965); } }
 @keyframes mrHalo { 0%, 100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.06); } }
 @keyframes mrGira { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .mr-orbe, .mr-orbe::before, .mr-orbe-masa, .mr-orbe-cuerpo::before, .mr-orbe-cuerpo::after { animation: none !important; } }
+/* La bolita se mueve SIEMPRE, aunque Windows tenga apagados los efectos de animación
+   (la regla general de arriba los detiene todos; aquí se le devuelven solo a la bolita) */
+@media (prefers-reduced-motion: reduce) {
+    .mr-orbe, .mr-orbe::before { animation-duration: 7s !important; animation-iteration-count: infinite !important; }
+    .mr-orbe .mr-orbe-masa { animation-duration: 6.5s !important; animation-iteration-count: infinite !important; }
+    .mr-orbe .mr-orbe-cuerpo::before { animation-duration: 16s !important; animation-iteration-count: infinite !important; }
+    .mr-orbe .mr-orbe-cuerpo::after { animation-duration: 11s !important; animation-iteration-count: infinite !important; }
+    .mr-orbe.pensando .mr-orbe-masa { animation-duration: 2.2s !important; }
+    .mr-orbe.pensando .mr-orbe-cuerpo::before { animation-duration: 3.2s !important; }
+    .mr-orbe.pensando .mr-orbe-cuerpo::after { animation-duration: 2.4s !important; }
+    .mr-orbe.pensando, .mr-orbe.pensando::before { animation-duration: 1.8s !important; }
+}
 
 /* Botón "Preguntar a Marina" fijo arriba del menú */
 .mr-menu { display: flex; align-items: center; gap: 10px; margin: 0 4px 10px; padding: 9px 12px 9px 9px; border-radius: 16px; text-decoration: none; color: #fff !important; font-family: Poppins, sans-serif; font-weight: 600; font-size: 14px;
