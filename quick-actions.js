@@ -73,7 +73,7 @@
     var fab = document.createElement('button');
     fab.type = 'button';
     fab.id = 'qa-fab';
-    fab.className = 'qa-fab bg-gradient-to-r from-primary to-primary-container text-white';
+    fab.className = 'qa-fab rf-keep bg-gradient-to-r from-primary to-primary-container text-white';
     fab.setAttribute('aria-label', 'Acciones rápidas');
     fab.setAttribute('aria-haspopup', 'menu');
     fab.setAttribute('aria-expanded', 'false');

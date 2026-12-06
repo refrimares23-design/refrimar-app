@@ -1100,9 +1100,11 @@ main table th, .nk-table th, .fixed.inset-0 table th {
 .nk-tab, .cd-tab, .eq-tabs > button { flex: none !important; }
 
 /* ---------- 17. Botón flotante (+) y su panel ---------- */
-.qa-fab { background: var(--rf-volt) !important; background-image: none !important; color: var(--rf-ink) !important; box-shadow: 0 10px 24px rgba(0,120,190,.35) !important; }
-.qa-fab:hover { background: var(--rf-hover) !important; }
-.qa-fab .qa-fab-icon { color: var(--rf-ink) !important; }
+/* Botón flotante de accesos rápidos (teléfono): azul marino, para no competir con la acción principal de cada pantalla */
+body button.qa-fab.qa-fab, body .qa-fab.qa-fab { background: var(--rf-ink) !important; background-image: none !important; color: #fff !important; box-shadow: 0 10px 24px rgba(10,37,64,.35) !important; }
+body .qa-fab.qa-fab:hover { background: #12355C !important; border-color: #12355C !important; }
+body .qa-fab.qa-fab, body .qa-fab.qa-fab * { color: #fff !important; }
+body .qa-fab.qa-fab { border-color: var(--rf-ink) !important; }
 .qa-panel .uppercase { text-transform: none !important; letter-spacing: 0 !important; font-family: 'Poppins', sans-serif !important; font-weight: 700 !important; font-size: 14px !important; color: var(--rf-obsidian) !important; }
 .pf-card h2 { flex-wrap: wrap; row-gap: 8px; }
 #sidebar :is(button, a):is(.bg-gradient-to-r, .bg-primary, .bg-primary-container) { background: var(--rf-volt) !important; background-image: none !important; color: var(--rf-ink) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important; font-family: var(--rf-font) !important; font-weight: 600 !important; }

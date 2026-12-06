@@ -182,7 +182,7 @@ async function revisar() {
     var tiendaEq = window.refEquipoTienda && window.refEquipoTienda();
     eq += fila(tiendaEq ? 'ok' : 'warn', tiendaEq ? 'Equipo de la tienda: aquí se puede entrar con PIN' : 'Equipo personal: aquí solo se entra con Google o correo',
         tiendaEq ? 'En la entrada se muestran las tiendas, los usuarios y el teclado del PIN.' : 'Actívalo solo si es una caja o computadora de la tienda. Así nadie ve las tiendas ni los usuarios desde un teléfono cualquiera.');
-    if (U && U.rol === 'admin') eq += '<div style="margin-top:10px"><button type="button" class="nk-btn' + (tiendaEq ? ' nk-btn-outline' : '') + '" id="si-eq-tienda">' + (tiendaEq ? 'Quitar como equipo de la tienda' : 'Activar como equipo de la tienda') + '</button></div>';
+    if (U && U.rol === 'admin') eq += '<div style="margin-top:10px"><button type="button" class="nk-btn nk-btn-outline" id="si-eq-tienda">' + (tiendaEq ? 'Quitar como equipo de la tienda' : 'Activar como equipo de la tienda') + '</button></div>';
     $('si-equipo').innerHTML = eq;
     var bt = $('si-eq-tienda');
     if (bt) bt.addEventListener('click', async function () {
