@@ -15,6 +15,9 @@ create or replace function auth.uid() returns uuid language sql stable as
 create or replace function auth.role() returns text language sql stable as
   $$ select coalesce(auth.jwt() ->> 'role', 'anon') $$;
 grant usage on schema auth, extensions to anon, authenticated, service_role;
+-- Cuentas de Supabase Auth (solo las columnas que usa equipo_accesos)
+create table if not exists auth.users (id uuid primary key default gen_random_uuid(), email text, encrypted_password text);
+create table if not exists auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid, provider text);
 
 -- Multiempresa (esquema saas): en la copia de prueba no limita nada.
 create schema if not exists saas;

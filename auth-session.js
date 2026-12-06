@@ -200,7 +200,7 @@ window.cerrarSesion = function() {
     function todasLasClaves() { var r = []; PERMISOS_ARBOL.forEach(function (g) { g.items.forEach(function (it) { r.push(it[0]); }); }); return r; }
     function sinApp(lista) { return lista; }
     var ROLES = [
-        { id: 'admin', nombre: 'Dueño (acceso total)', permisos: '*' },
+        { id: 'admin', nombre: 'Propietario (acceso total)', permisos: '*' },
         // Administración de oficina: todo menos equipo/permisos, crear tiendas y configuración fiscal
         { id: 'administrador', nombre: 'Administrador', permisos: todasLasClaves().filter(function (k) { return ['gestion.permisos', 'gestion.suspender', 'gestion.crear', 'gestion.invitar', 'gestion.cancelar', 'tienda.gestionar', 'fiscal.gestionar'].indexOf(k) < 0; }) },
         { id: 'almacenista', nombre: 'Almacenista', permisos: ['productos.ver', 'productos.datos', 'productos.importar', 'productos.empaques', 'inventario.ver', 'inventario.ajustar', 'inventario.contar',
