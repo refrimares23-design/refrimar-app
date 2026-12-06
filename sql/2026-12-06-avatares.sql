@@ -24,3 +24,6 @@ end $$;
 insert into public.migraciones_aplicadas (nombre, descripcion, version_app)
 values ('2026-12-06-avatares', 'Avatares 3D de los usuarios; Google no los reemplaza', 'v3.9.41')
 on conflict (nombre) do nothing;
+
+-- Ya no trabajan en la tienda (o no usan el sistema): se desactivan, NO se borran (su historial queda)
+update public.usuarios set activo = false where nombre in ('Fran', 'Javier', 'Damián');
