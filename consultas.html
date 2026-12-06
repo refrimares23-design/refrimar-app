@@ -50,7 +50,16 @@
     .mr-inicio { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; overflow: auto; }
     .mr-hola { margin: 18px 0 4px; font: 700 32px/1.15 Poppins, sans-serif; background: linear-gradient(90deg, #0A2540, #0A6FE0 55%, #00AAFF); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .mr-sub { color: #71717A; font-size: 15px; margin-bottom: 22px; }
-    .mr-caja { position: relative; width: 100%; max-width: 640px; background: #fff; border-radius: 20px; box-shadow: 0 0 0 1px rgba(0,120,220,.10), 0 14px 40px -14px rgba(0,120,220,.35); padding: 14px 14px 10px; text-align: left; }
+    .mr-zona { position: relative; isolation: isolate; width: 100%; max-width: 640px; }
+    .mr-inicio .mr-zona { margin-top: 64px; }
+    .mr-caja { position: relative; width: 100%; background: #fff; border-radius: 20px; box-shadow: 0 0 0 1px rgba(0,120,220,.10), 0 14px 40px -14px rgba(0,120,220,.35); padding: 14px 14px 10px; text-align: left; }
+    /* Resplandor de colores debajo de la caja (azules de Refrimar), se mueve muy lento */
+    .mr-zona::before { content: ''; position: absolute; inset: -18px -26px -30px; z-index: -1; border-radius: 40px; pointer-events: none;
+        background: radial-gradient(55% 75% at 18% 65%, rgba(0,170,255,.42), transparent 70%), radial-gradient(50% 70% at 82% 45%, rgba(111,233,255,.45), transparent 70%), radial-gradient(45% 65% at 50% 105%, rgba(10,79,214,.30), transparent 70%);
+        filter: blur(22px); opacity: .75; animation: mrResplandor 9s ease-in-out infinite alternate; }
+    .mr-zona:focus-within::before { opacity: 1; }
+    @keyframes mrResplandor { 0% { transform: translateX(-10px) scale(.98); } 50% { transform: translateX(8px) scale(1.03); } 100% { transform: translateX(-4px) scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .mr-zona::before { animation: none; } }
     .mr-caja textarea { width: 100%; border: 0; outline: none; resize: none; font: inherit; font-size: 15px; min-height: 48px; max-height: 160px; color: #0B1220; background: transparent; }
     .mr-caja textarea:focus, .mr-caja textarea:focus-visible { outline: none !important; box-shadow: none !important; border: 0 !important; }
     .mr-caja:focus-within { box-shadow: 0 0 0 2px rgba(0,170,255,.45), 0 14px 40px -14px rgba(0,120,220,.35); }
@@ -67,10 +76,25 @@
     .mr-tj:active { transform: scale(.98); }
     .mr-tj .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: #E6F6FF; color: #0A6FE0; flex: none; }
     .mr-tj .ic .material-symbols-outlined { font-size: 18px; }
-    .mr-menu-sug { position: absolute; left: 14px; bottom: 56px; z-index: 5; width: min(420px, calc(100% - 28px)); max-height: 300px; overflow: auto; background: #fff; border-radius: 16px; padding: 6px; box-shadow: 0 0 0 1px rgba(10,37,64,.06), 0 18px 40px -12px rgba(10,37,64,.35); }
+    .mr-menu-sug { position: absolute; left: 10px; bottom: 58px; z-index: 6; width: min(440px, calc(100% - 20px)); max-height: 360px; overflow: auto; background: #fff; border-radius: 18px; padding: 10px; box-shadow: 0 0 0 1px rgba(10,37,64,.06), 0 22px 48px -14px rgba(10,37,64,.38); transform-origin: 12% 100%; animation: mrMenuIn .16s cubic-bezier(.23,1,.32,1); }
+    @keyframes mrMenuIn { from { opacity: 0; transform: scale(.97) translateY(4px); } }
     .mr-menu-sug[hidden] { display: none; }
-    .mr-menu-sug button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 10px; font: inherit; font-size: 14px; color: #27272A; cursor: pointer; }
-    .mr-menu-sug button:hover { background: #F0F9FF; }
+    .mr-menu-sug .cat { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #A1A1AA; margin: 12px 6px 6px; }
+    .mr-menu-sug button { display: block; width: 100%; text-align: left; border: 1px solid #EEF0F3; background: #fff; padding: 10px 12px; border-radius: 12px; font: inherit; font-size: 14px; color: #27272A; cursor: pointer; margin-bottom: 6px; }
+    .mr-menu-sug button:hover { border-color: #7DD3FC; background: #F5FBFF; }
+    .mr-menu-sug button.top { border-color: #BAE6FD; background: linear-gradient(90deg, #F0F9FF, #E6F6FF); color: #0A4C8C; font-weight: 600; }
+    /* Tuerca, la mascota: se asoma sobre la caja y cambia según lo que pasa */
+    .tu { position: absolute; right: 18px; bottom: calc(100% - 14px); z-index: 2; width: 104px; height: 112px; pointer-events: none; }
+    .tu[hidden] { display: none; }
+    .tu img { position: absolute; right: 0; bottom: 0; height: 100%; width: auto; max-width: 140px; object-fit: contain; animation: tuMece 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+    .tu img.entra { animation: tuEntra .26s cubic-bezier(.23,1,.32,1), tuMece 3.6s ease-in-out .26s infinite; }
+    .tu-globo { position: absolute; right: 84%; bottom: 62%; white-space: nowrap; background: #fff; color: #0A4C8C; font: 600 13px Poppins, sans-serif; padding: 7px 12px; border-radius: 14px 14px 4px 14px; box-shadow: 0 6px 18px -6px rgba(10,37,64,.25), 0 0 0 1px rgba(10,37,64,.05); }
+    .tu-globo:empty { display: none; }
+    @keyframes tuMece { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(-1.5deg); } }
+    @keyframes tuEntra { from { opacity: 0; transform: translateY(8px) scale(.92); } }
+    @media (prefers-reduced-motion: reduce) { .tu img, .tu img.entra { animation: none; } }
+    .mr-ocultar { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #E4E4E7; background: #fff; color: #71717A; font: 500 12px Poppins, sans-serif; cursor: pointer; }
+    .mr-ocultar:hover { color: #0A4C8C; border-color: #7DD3FC; }
     .mr-chat { position: relative; flex: 1; overflow: auto; padding: 24px 22px 8px; display: flex; flex-direction: column; gap: 16px; }
     .mr-fila { display: flex; gap: 10px; align-items: flex-start; max-width: 820px; width: 100%; margin: 0 auto; }
     .mr-fila.yo { justify-content: flex-end; }
@@ -81,7 +105,8 @@
     .mr-burbuja ul, .mr-burbuja ol { margin: 4px 0 8px 22px; padding: 0; } .mr-burbuja ul { list-style: disc; } .mr-burbuja ol { list-style: decimal; } .mr-burbuja li { margin: 2px 0; }
     .mr-pensando { color: #71717A; font-size: 14px; padding-top: 8px; }
     .mr-pie { position: relative; padding: 10px 22px 18px; }
-    .mr-pie .mr-caja { margin: 0 auto; max-width: 820px; }
+    .mr-pie .mr-zona { margin: 0 auto; max-width: 820px; }
+    .mr-chat { padding-bottom: 60px; }
     .mr-aviso { text-align: center; font-size: 11.5px; color: #A1A1AA; margin-top: 8px; }
     @media (max-width: 900px) { .mr { grid-template-columns: 1fr; height: auto; } .mr-lado { display: none; } .mr-main { min-height: calc(100vh - 120px); } .mr-tarjetas { grid-template-columns: 1fr; } .mr-hola { font-size: 26px; } }
     @media (max-width: 1023px) { .sidebar-desktop { transform: translateX(-100%); transition: transform 0.3s ease; } .sidebar-desktop.open { transform: translateX(0); } .main-content { margin-left: 0 !important; } .overlay { display: none; } .overlay.active { display: block; } }
@@ -136,9 +161,17 @@ var TARJETAS = [
     ['account_balance_wallet', '¿Quién nos debe más?'],
     ['inventory', '¿Qué mercancía tiene 90 días sin venderse?']
 ];
-var SUGERENCIAS = ['¿Cuánto vendimos hoy?', '¿Cuánto vendimos esta semana en cada tienda?', '¿Cuál fue la utilidad de este mes?', '¿Qué productos se vendieron más esta semana?',
-    '¿Cuánto vale el inventario a costo y a precio de venta?', '¿A qué proveedores les debemos y cuándo vence?', '¿Cuánto gastamos este mes y en qué?',
-    '¿Cuántas unidades quedan de un producto? (escribe el nombre)', '¿Qué clientes tienen deudas vencidas?'];
+var PREGUNTAS = [
+    ['', ['¿Cómo va mi negocio hoy?']],
+    ['VENTAS', ['¿Cuánto vendimos hoy?', '¿Cuánto vendimos este mes en cada tienda?', '¿Cuál fue la utilidad de este mes?', 'Top 10 productos más vendidos del mes', '¿Cómo van las ventas por forma de pago esta semana?']],
+    ['INVENTARIO', ['¿Cuánto vale el inventario a costo y a precio de venta?', '¿Qué mercancía tiene 90 días sin venderse?', '¿Cuántas unidades quedan de… (escribe el producto)']],
+    ['CUENTAS', ['¿Quién nos debe más?', '¿Qué clientes tienen deudas vencidas?', '¿A qué proveedores les debemos y cuándo vence?']],
+    ['GASTOS', ['¿Cuánto gastamos este mes y en qué?']],
+    ['USO DEL SISTEMA', ['¿Cómo hago una cotización y la mando por WhatsApp?', '¿Cómo cargo una factura de proveedor con IA?', '¿Cómo agrego un empleado nuevo?']]
+];
+var TU_KEY = 'refrimar_tuerca_oculto';
+var TU = { estado: '', t: null, sueno: null };
+var TU_POSES = { saluda: '¡Hola! ¿Qué necesitas?', lee: 'Dale, te leo…', busca: 'Buscando en tus datos…', piensa: 'Pensando…', celebra: '¡Listo!', senala: 'Mira esto 👇', duerme: 'Zzz…', error: 'Uy, algo falló' };
 var K = 'refrimar_marina_' + ((U && U.id) || 'x');
 var CONVS = [], ACT = null, OCUPADO = false;
 try { CONVS = JSON.parse(localStorage.getItem(K) || '[]') || []; } catch (e) { CONVS = []; }
@@ -163,11 +196,37 @@ function formato(t) {
     return h;
 }
 function cajaHtml(ph) {
-    return '<div class="mr-caja"><textarea id="mr-txt" rows="2" placeholder="' + nk.esc(ph) + '"></textarea>' +
-        '<div class="mr-caja-pie"><button type="button" class="mr-chip" id="mr-sug-btn" aria-expanded="false"><span class="material-symbols-outlined">tune</span>Sugerencias</button>' +
-        '<button type="button" class="mr-enviar" id="mr-enviar" aria-label="Enviar" disabled><span class="material-symbols-outlined">arrow_upward</span></button></div>' +
-        '<div class="mr-menu-sug" id="mr-menu-sug" hidden>' + SUGERENCIAS.map(function (x) { return '<button type="button">' + nk.esc(x) + '</button>'; }).join('') + '</div></div>';
+    var oculto = false; try { oculto = localStorage.getItem(TU_KEY) === '1'; } catch (e) {}
+    return '<div class="mr-zona"><div class="tu" id="tu"' + (oculto ? ' hidden' : '') + '><span class="tu-globo" id="tu-globo"></span><img id="tu-img" alt=""/></div>' +
+        '<div class="mr-caja"><textarea id="mr-txt" rows="2" placeholder="' + nk.esc(ph) + '"></textarea>' +
+        '<div class="mr-caja-pie"><button type="button" class="mr-chip" id="mr-sug-btn" aria-expanded="false"><span class="material-symbols-outlined">list</span>Preguntas</button>' +
+        '<button type="button" class="mr-ocultar" id="mr-ocultar" style="margin-left:auto">' + (oculto ? 'Mostrar a Tuerca' : 'Ocultar a Tuerca') + '</button>' +
+        '<button type="button" class="mr-enviar" id="mr-enviar" aria-label="Enviar" disabled style="margin-left:0"><span class="material-symbols-outlined">arrow_upward</span></button></div>' +
+        '<div class="mr-menu-sug" id="mr-menu-sug" hidden>' + PREGUNTAS.map(function (g) {
+            return (g[0] ? '<div class="cat">' + g[0] + '</div>' : '') + g[1].map(function (x) { return '<button type="button"' + (g[0] ? '' : ' class="top"') + '>' + (g[0] ? '' : '✦ ') + nk.esc(x) + '</button>'; }).join('');
+        }).join('') + '</div></div></div>';
 }
+// Tuerca cambia de pose con un cruce suave; si nadie hace nada en 60 s se duerme
+function tuerca(pose, texto, ms) {
+    var img = $('tu-img'), g = $('tu-globo'); if (!img) return;
+    clearTimeout(TU.t);
+    var archivo = pose === 'error' ? 'piensa' : pose;
+    if (TU.estado !== pose) {
+        TU.estado = pose;
+        img.src = 'img/tuerca/tuerca-' + archivo + '.webp';
+        img.classList.remove('entra'); void img.offsetWidth; img.classList.add('entra');
+    }
+    g.textContent = texto != null ? texto : (TU_POSES[pose] || '');
+    if (ms) TU.t = setTimeout(function () { tuerca('saluda', ''); }, ms);
+    despierto();
+}
+function despierto() {
+    clearTimeout(TU.sueno);
+    TU.sueno = setTimeout(function () { if (!OCUPADO) tuerca('duerme'); }, 60000);
+}
+['mousemove', 'keydown', 'touchstart'].forEach(function (ev) {
+    document.addEventListener(ev, function () { if (TU.estado === 'duerme') tuerca('saluda', '¡Ya desperté!', 2500); else if (!TU.sueno) despierto(); }, { passive: true });
+});
 function pintarLista() {
     $('mr-convs').innerHTML = CONVS.length ? CONVS.map(function (c) {
         return '<div class="mr-conv' + (ACT && ACT.id === c.id ? ' on' : '') + '" data-id="' + c.id + '"><span class="material-symbols-outlined">chat_bubble</span><span class="t">' + nk.esc(c.titulo) + '</span>' +
@@ -202,11 +261,21 @@ function burbuja(r, t, pensando) {
 function conectarCaja() {
     var tx = $('mr-txt'), bt = $('mr-enviar'), sb = $('mr-sug-btn'), menu = $('mr-menu-sug');
     var ajustar = function () { tx.style.height = 'auto'; tx.style.height = Math.min(tx.scrollHeight, 160) + 'px'; bt.disabled = OCUPADO || !tx.value.trim(); };
-    tx.addEventListener('input', ajustar);
+    tx.addEventListener('input', function () { ajustar(); if (!OCUPADO) { if (tx.value.trim()) tuerca('lee'); else tuerca('saluda'); } });
+    $('mr-ocultar').addEventListener('click', function () {
+        var t = $('tu'), oc = !t.hidden; t.hidden = oc;
+        this.textContent = oc ? 'Mostrar a Tuerca' : 'Ocultar a Tuerca';
+        try { localStorage.setItem(TU_KEY, oc ? '1' : '0'); } catch (e) {}
+    });
+    TU.estado = ''; tuerca(OCUPADO ? 'busca' : 'saluda', ACT ? '' : null);
     tx.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!bt.disabled) enviar(tx.value); } });
     bt.addEventListener('click', function () { enviar(tx.value); });
     sb.addEventListener('click', function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; sb.setAttribute('aria-expanded', String(!menu.hidden)); });
-    menu.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { menu.hidden = true; tx.value = b.textContent.replace(/\s*\(escribe el nombre\)$/, ' '); ajustar(); tx.focus(); }); });
+    menu.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () {
+        menu.hidden = true; var q = b.textContent.replace(/^✦\s*/, '');
+        if (/…/.test(q)) { tx.value = q.replace(/…\s*\(.*\)$/, '').trim() + ' '; ajustar(); tx.focus(); tuerca('lee'); return; }
+        enviar(q);
+    }); });
     document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; sb.setAttribute('aria-expanded', 'false'); } });
     setTimeout(function () { tx.focus(); }, 30);
 }
@@ -220,17 +289,22 @@ async function enviar(q) {
     burbuja('yo', q);
     $('mr-txt').value = ''; $('mr-txt').style.height = 'auto';
     OCUPADO = true; $('mr-enviar').disabled = true;
-    var p = burbuja('ia', '', true), resp;
+    var p = burbuja('ia', '', true), resp, bien = false;
+    tuerca('busca');
+    var tPiensa = setTimeout(function () { if (OCUPADO) tuerca('piensa', 'Ordenando los números…'); }, 3500);
     var hist = ACT.msgs.slice(0, -1).slice(-6).map(function (m) { return { role: m.r === 'yo' ? 'user' : 'assistant', content: m.t }; });
     try {
         var res = await fetch('/api/consulta', { method: 'POST', headers: window.refCabecerasApi(), body: JSON.stringify({ pregunta: q, historial: hist }) });
         var j = await res.json().catch(function () { return {}; });
         resp = (res.ok && j.respuesta) ? j.respuesta : (window.refTextoUsuario ? window.refTextoUsuario(j.error || '') : j.error) || 'No pude responder ahora. Intenta de nuevo en un momento.';
-        if (res.ok && j.respuesta) { ACT.msgs.push({ r: 'ia', t: resp }); guardar(); }
+        if (res.ok && j.respuesta) { ACT.msgs.push({ r: 'ia', t: resp }); guardar(); bien = true; }
     } catch (e) { resp = 'Sin conexión. Revisa el internet e intenta de nuevo.'; }
+    clearTimeout(tPiensa);
     p.querySelector('.mr-orbe').classList.remove('pensando');
     p.querySelector('.mr-burbuja').innerHTML = formato(resp);
     OCUPADO = false;
+    if (bien) { tuerca('celebra', '¡Listo!', 2600); setTimeout(function () { if (!OCUPADO && TU.estado === 'saluda') tuerca('senala', '¿Algo más?', 0); }, 2700); }
+    else tuerca('error', 'Uy, algo falló', 4000);
     var tx = $('mr-txt'); if (tx) { $('mr-enviar').disabled = !tx.value.trim(); tx.focus(); }
     $('mr-chat').scrollTop = 1e9;
 }
