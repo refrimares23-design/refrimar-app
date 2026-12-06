@@ -144,6 +144,14 @@ async function mostrarLogin(msg) {
     $('l-tienda').textContent = tiendaTxt();
     $('l-msg').textContent = msg || '';
     LOGIN.pin = ''; pintarPin();
+    // Equipo que no es de la tienda: sin PIN ni lista de usuarios, solo Google
+    if (!window.refEquipoTienda()) {
+        var bp = document.querySelector('.lop[data-lm="pin"]'), bg = document.querySelector('.lop[data-lm="google"]');
+        if (bp) bp.hidden = true;
+        if (bg) bg.click();
+        $('l-msg').textContent = msg || 'Este equipo no está activado como caja. Entra con tu cuenta, o pide a un propietario que lo active en Estado del sistema.';
+        return;
+    }
     // Lista corta pública (nombre, rol, tiendas y foto): sin sesión la tabla usuarios no se puede leer
     var r = await supabaseClient.rpc('login_usuarios_lista');
     if (r.error) r = await supabaseClient.from('usuarios').select('id,nombre,rol,sucursales,sucursal_id,activo').eq('activo', true).order('nombre');
