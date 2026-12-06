@@ -30,6 +30,7 @@
     .toast-info { background: linear-gradient(135deg, #0284c7, #00AAFF); }
     @media (max-width: 1023px) { .sidebar-desktop { transform: translateX(-100%); transition: transform 0.3s ease; } .sidebar-desktop.open { transform: translateX(0); } .main-content { margin-left: 0 !important; } .overlay { display: none; } .overlay.active { display: block; } }
 
+.eq-acc { font-size: 12px !important; color: #A1A1AA !important; white-space: normal !important; }
 </style>
 </head>
 <body class="bg-background text-on-background min-h-screen">
@@ -86,7 +87,7 @@
 <script>
 var U = nk.boot();
 var $ = function (id) { return document.getElementById(id); };
-var TODOS = [], TIENDAS = {}, OWNER = null, TAB = 'activo';
+var TODOS = [], TIENDAS = {}, OWNER = null, TAB = 'activo', ACC = {};
 var t0 = new URLSearchParams(location.search).get('tab'); if (t0) TAB = t0;
 
 function iniciales(n) { return String(n || '?').trim().split(/\s+/).map(function (p) { return p.charAt(0); }).join('').slice(0, 2).toUpperCase(); }
@@ -103,6 +104,8 @@ async function cargar() {
     if (r.error) { $('eq-lista').innerHTML = '<div class="nt-empty">' + nk.esc(nk.errMsg(r.error)) + '</div>'; return; }
     (await nk.cargarTiendas()).forEach(function (t) { TIENDAS[t.id] = t.nombre; });
     TODOS = (r.data || []).map(function (u) { delete u.pin; return u; });
+    // Con qué entra cada quien y su último acceso (solo quien puede ver el equipo)
+    if (window.can('ver_equipo')) { var ra = await supabaseClient.rpc('equipo_accesos'); ACC = (!ra.error && ra.data) || {}; }
     var cfg = await supabaseClient.from('configuracion').select('email').limit(1).maybeSingle();
     var correo = cfg && cfg.data && String(cfg.data.email || '').toLowerCase();
     var admins = TODOS.filter(function (u) { return u.rol === 'admin' && estadoDe(u) === 'activo'; });
@@ -111,10 +114,32 @@ async function cargar() {
     pintarOwner();
     pintar();
 }
+function haceCuanto(f) {
+    if (!f) return 'Nunca ha entrado';
+    var m = Math.round((Date.now() - new Date(f).getTime()) / 60000);
+    if (m < 2) return 'Activo ahora';
+    if (m < 60) return 'Hace ' + m + ' min';
+    if (m < 1440) return 'Hace ' + Math.round(m / 60) + ' h';
+    if (m < 2880) return 'Ayer';
+    if (m < 43200) return 'Hace ' + Math.round(m / 1440) + ' días';
+    return new Date(f).toLocaleDateString('es-VE', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+// Línea de acceso: con qué entra (Google, contraseña, PIN) y cuándo entró por última vez
+function accesoDe(u) {
+    var a = ACC[u.id]; if (!a) return '';
+    var f = [];
+    if (a.google) f.push('Google'); if (a.clave) f.push('Contraseña'); if (a.pin) f.push('PIN');
+    return '<span class="eq-acc">' + (f.length ? 'Entra con ' + f.join(' · ') : 'Sin forma de entrar') + ' — ' + nk.esc(haceCuanto(a.ultimo)) + '</span>';
+}
+function btnCerrar(u) {
+    var a = ACC[u.id];
+    if (!a || !a.activas || !window.can('suspender_usuario') || (U && U.id === u.id)) return '';
+    return '<button type="button" class="nk-btn nk-btn-outline nk-btn-sm" data-cerrar="' + u.id + '" title="Cierra su sesión en todos los equipos">Cerrar sesiones (' + a.activas + ')<span class="material-symbols-outlined">logout</span></button>';
+}
 function pintarOwner() {
     if (!OWNER) { $('eq-owner').innerHTML = '<div style="color:#71717A">Sin administrador registrado</div>'; return; }
     $('eq-owner').innerHTML = av(OWNER) + '<div style="min-width:0"><div style="font-size:18px;text-transform:capitalize;color:#18181B">' + nk.esc(OWNER.nombre) + '</div>' +
-        '<div style="color:#52525B;font-size:14px">' + nk.esc(OWNER.email || 'Sin correo de Google — agrégalo para entrar con Google') + '</div></div>' +
+        '<div style="color:#52525B;font-size:14px">' + nk.esc(OWNER.email || 'Sin correo — agrégalo para entrar con Google o contraseña') + '</div>' + accesoDe(OWNER) + '</div>' +
         '<a class="nk-btn nk-btn-ghost nk-btn-sm" style="margin-left:auto" href="colaborador-form.html?id=' + OWNER.id + '">Editar</a>';
 }
 function pintar() {
@@ -139,9 +164,10 @@ function pintar() {
     }
     $('eq-lista').innerHTML = vis.map(function (u) {
         var acc = '';
+        if (TAB === 'activo') acc = btnCerrar(u);
         if (TAB === 'pendiente' && window.can('invitar_usuario')) acc = '<button type="button" class="nk-btn nk-btn-outline nk-btn-sm" data-inv="' + u.id + '">Enviar invitación<span class="material-symbols-outlined">send</span></button>';
         return '<div class="eq-row" data-id="' + u.id + '">' + av(u, 'sm') +
-            '<div class="eq-main"><b>' + nk.esc(u.nombre) + '</b><span>' + nk.esc(u.email || 'Sin correo · entra con PIN') + '</span></div>' +
+            '<div class="eq-main"><b>' + nk.esc(u.nombre) + '</b><span>' + nk.esc(u.email || 'Sin correo · entra con PIN') + '</span>' + (TAB === 'activo' ? accesoDe(u) : '') + '</div>' +
             '<span class="eq-tag eq-hide-sm">' + nk.esc(window.nombreRol(u.rol)) + '</span>' +
             '<span class="eq-tag eq-hide-sm" title="Acceso a tiendas">' + nk.esc(tiendasDe(u)) + '</span>' +
             '<div class="eq-act">' + acc + '</div>' +
@@ -149,6 +175,20 @@ function pintar() {
     }).join('');
 }
 $('eq-lista').addEventListener('click', async function (e) {
+    var cer = e.target.closest('[data-cerrar]');
+    if (cer) {
+        e.stopPropagation();
+        var p = TODOS.find(function (x) { return x.id === cer.dataset.cerrar; });
+        if (!(await window.refConfirm('¿Cerrar la sesión de ' + p.nombre + ' en todos los equipos? Tendrá que volver a entrar con su PIN, Google o contraseña.', { titulo: 'Cerrar sesiones', si: 'Cerrar sesiones', peligro: true }))) return;
+        await nk.busy(cer, async function () {
+            var r = await supabaseClient.rpc('equipo_cerrar_sesiones', { p_id: p.id });
+            if (r.error) { nk.toast(nk.errMsg(r.error), 'error'); return; }
+            nk.toast('Se cerraron las sesiones de ' + p.nombre, 'success');
+            if (ACC[p.id]) ACC[p.id].activas = 0;
+            pintar();
+        });
+        return;
+    }
     var inv = e.target.closest('[data-inv]');
     if (inv) {
         e.stopPropagation();
