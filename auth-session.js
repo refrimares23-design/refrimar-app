@@ -569,10 +569,38 @@ window.cerrarSesion = function() {
         });
     };
 
+    // ---- 4. Menú "Más": junta las acciones secundarias marcadas con data-mas ----
+    // Se agrupan por contenedor; si solo queda una (por permisos), se deja como botón normal.
+    // Se MUEVEN los mismos elementos, así conservan sus funciones.
+    window.refAgruparMas = function (root) {
+        var grupos = new Map();
+        (root || document).querySelectorAll('[data-mas]').forEach(function (el) {
+            if (el.closest('.rf-mas-menu')) return;
+            var p = el.parentElement; if (!grupos.has(p)) grupos.set(p, []); grupos.get(p).push(el);
+        });
+        grupos.forEach(function (els, padre) {
+            if (els.length < 2) return;
+            var w = document.createElement('div'); w.className = 'rf-mas';
+            w.innerHTML = '<button type="button" class="nk-btn nk-btn-outline rf-mas-btn" aria-haspopup="true" aria-expanded="false">Más<span class="material-symbols-outlined">expand_more</span></button><div class="rf-mas-menu" role="menu"></div>';
+            padre.insertBefore(w, els[0]);
+            var menu = w.lastChild, btn = w.firstChild;
+            els.forEach(function (el) { menu.appendChild(el); el.setAttribute('role', 'menuitem'); });
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                document.querySelectorAll('.rf-mas.open').forEach(function (o) { if (o !== w) o.classList.remove('open'); });
+                var ab = w.classList.toggle('open'); btn.setAttribute('aria-expanded', ab ? 'true' : 'false');
+            });
+            menu.addEventListener('click', function (e) { if (e.target.closest('a, button')) setTimeout(function () { w.classList.remove('open'); }, 0); });
+        });
+    };
+    document.addEventListener('click', function (e) { if (!e.target.closest('.rf-mas')) document.querySelectorAll('.rf-mas.open').forEach(function (o) { o.classList.remove('open'); }); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('.rf-mas.open').forEach(function (o) { o.classList.remove('open'); }); });
+
     function aplicarTodo() {
         if (!window.getSesionUsuario()) return;
         window.organizarSidebar();
         window.aplicarPermisosDOM();
+        window.refAgruparMas();
     }
     // El script se carga al final del <body>: el DOM ya existe.
     aplicarTodo();

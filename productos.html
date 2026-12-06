@@ -32,8 +32,11 @@
     .pr-more { position: relative; }
     .pr-menu { position: absolute; right: 0; top: 46px; background: #fff; border-radius: 20px; box-shadow: 0 14px 36px rgba(0,0,0,.15); padding: 8px; min-width: 270px; z-index: 40; display: none; }
     .pr-more.open .pr-menu { display: block; animation: nkPopIn .15s ease-out; }
-    .pr-menu button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px; font-size: 14px; color: #3F3F46; text-align: left; }
-    .pr-menu button:hover { background: var(--nk-orange-soft); color: var(--nk-orange-text); }
+    @media (max-width: 640px) { .pr-menu { right: auto; left: 0; max-width: calc(100vw - 24px); } }
+    .pr-menu .pr-sep { height: 1px; background: #F1F2F4; margin: 4px 8px; }
+    .pr-menu a { text-decoration: none; }
+    .pr-menu :is(button, a) { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px; font-size: 14px; color: #3F3F46; text-align: left; }
+    .pr-menu :is(button, a):hover { background: var(--nk-orange-soft); color: var(--nk-orange-text); }
     .pr-menu .pr-peligro { color: #B91C1C; border-top: 1px solid #F4F4F5; border-radius: 0 0 12px 12px; margin-top: 4px; }
     .pr-menu .pr-peligro:hover { background: #FEF2F2; color: #B91C1C; }
     .el-aviso { background: #FEF2F2; border-radius: 16px; padding: 12px 14px; font-size: 14px; color: #7F1D1D; line-height: 1.5; margin-bottom: 12px; }
@@ -123,12 +126,13 @@
                 <p>Catálogo de la ferretería con precios, categorías y stock de la tienda activa. Importa tu inventario completo desde Excel.</p>
             </div>
             <div class="nk-actions">
-                <button id="btn-importar" class="nk-btn nk-btn-outline" data-can="editar_inventario"><span class="material-symbols-outlined">upload_file</span>Importar</button>
-                <a href="fotos.html" class="nk-btn nk-btn-outline" data-can="editar_inventario"><span class="material-symbols-outlined">add_photo_alternate</span>Fotos</a>
-                <button type="button" class="nk-btn nk-btn-outline" data-can="editar_inventario" data-escaner-foto><span class="material-symbols-outlined">barcode_scanner</span>Escanear y fotografiar</button>
                 <div class="pr-more" id="pr-more">
-                    <button id="btn-mas" class="nk-btn nk-btn-outline" type="button">Más acciones<span class="material-symbols-outlined">expand_more</span></button>
+                    <button id="btn-mas" class="nk-btn nk-btn-outline" type="button">Más<span class="material-symbols-outlined">expand_more</span></button>
                     <div class="pr-menu">
+                        <button id="btn-importar" type="button" data-can="editar_inventario"><span class="material-symbols-outlined">upload_file</span>Importar desde Excel</button>
+                        <a href="fotos.html" data-can="editar_inventario"><span class="material-symbols-outlined">add_photo_alternate</span>Fotos de productos</a>
+                        <button type="button" data-can="editar_inventario" data-escaner-foto><span class="material-symbols-outlined">barcode_scanner</span>Escanear y fotografiar</button>
+                        <div class="pr-sep"></div>
                         <button type="button" data-acc="catalogo"><span class="material-symbols-outlined">menu_book</span>Catálogo de productos</button>
                         <button type="button" data-acc="historico" data-can="editar_inventario"><span class="material-symbols-outlined">history</span>Histórico de importación</button>
                         <button type="button" data-acc="etiquetas"><span class="material-symbols-outlined">sell</span>Imprimir etiqueta de productos</button>

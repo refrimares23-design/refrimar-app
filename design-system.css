@@ -907,12 +907,12 @@ body { color: var(--rf-charcoal); }
 .nk-kpi b { font-weight: 700; letter-spacing: -.02em; color: var(--rf-obsidian); }
 .nk-modal { box-shadow: 0 10px 32px rgba(0,0,0,.15), 0 40px 40px rgba(0,0,0,.04); }
 
-/* Pestañas: control segmentado, la activa rellena en celeste */
+/* Pestañas: control segmentado, la activa en blanco (el celeste es solo para la acción principal) */
 .nk-tabs { display: inline-flex; width: auto; max-width: 100%; overflow-x: auto; gap: 2px; padding: 4px; background: var(--rf-fog); border: 0; border-radius: 999px; margin-bottom: 14px; scrollbar-width: none; }
 .nk-tabs::-webkit-scrollbar { display: none; }
 .nk-tab { border: 0; margin: 0; border-radius: 999px; padding: 7px 14px; font-size: 14px; color: var(--rf-charcoal); white-space: nowrap; transition: background .15s, color .15s; }
 .nk-tab:hover { color: var(--rf-ink); background: rgba(255,255,255,.7); }
-.nk-tab.active { background: var(--rf-volt); color: var(--rf-ink); font-weight: 600; }
+.nk-tab.active { background: #fff; color: var(--rf-ink); font-weight: 600; }
 .nk-tab.active .material-symbols-outlined, .nk-tab.active .nk-tab-count { color: var(--rf-ink); }
 
 /* Chips, etiquetas y campos */
@@ -1030,8 +1030,10 @@ body main button.hover\:opacity-70 { border-radius: 999px; }
     font-family: var(--rf-font) !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--rf-charcoal) !important; background: transparent !important; white-space: nowrap; cursor: pointer;
 }
 .cd-tab:hover, .eq-tabs > button:hover, .tab-btn:hover { background: rgba(255,255,255,.7) !important; color: var(--rf-ink) !important; }
+/* Pestaña o filtro elegido: pastilla blanca sobre el riel gris. El celeste queda SOLO para la acción principal */
 .cd-tab--active, .eq-tabs > button.on, .tab-btn.border-primary, .tab-btn.active, .nk-tab.active {
-    background: var(--rf-volt) !important; color: var(--rf-ink) !important; font-weight: 600 !important; border: 0 !important;
+    background: #fff !important; color: var(--rf-ink) !important; font-weight: 600 !important; border: 0 !important;
+    box-shadow: 0 1px 2px rgba(10, 37, 64, .10), 0 0 0 1px rgba(10, 37, 64, .06) !important;
 }
 .nk-tab.active * { color: var(--rf-ink) !important; }
 
@@ -1242,3 +1244,30 @@ html, body, main, .nk-card, .nk-modal-body, aside, nav { scrollbar-width: thin; 
 .mr-menu > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
 .mr-menu .mr-tag { flex: none; margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
 .mr-menu.act { outline: 2px solid #00AAFF; outline-offset: 2px; }
+
+
+/* =====================================================================
+   MENÚ "MÁS" (Ley de Hick): las acciones secundarias de un encabezado
+   marcadas con data-mas se agrupan solas en un botón "Más". Así cada
+   pantalla muestra una sola acción protagonista. Ver refAgruparMas().
+   ===================================================================== */
+.rf-mas { position: relative; display: inline-flex; }
+.rf-mas-btn .material-symbols-outlined { font-size: 18px; }
+.rf-mas-menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 230px; max-width: min(320px, 92vw); padding: 6px; background: #fff; border-radius: 14px;
+    box-shadow: 0 0 0 1px rgba(10, 37, 64, .07), 0 18px 40px -12px rgba(10, 37, 64, .35); transform-origin: top right; }
+.rf-mas.open .rf-mas-menu { display: block; animation: rfMasIn .14s cubic-bezier(.23, 1, .32, 1); }
+@keyframes rfMasIn { from { opacity: 0; transform: scale(.97) translateY(-3px); } }
+body .rf-mas .rf-mas-menu > :is(a, button, label, div) {
+    display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 10px !important; width: 100% !important; min-height: 38px !important; margin: 0 !important;
+    padding: 8px 12px !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; color: var(--rf-ink) !important;
+    font: 500 14px var(--rf-font) !important; text-align: left !important; white-space: nowrap; cursor: pointer; text-decoration: none !important; transform: none !important;
+}
+body .rf-mas .rf-mas-menu > :is(a, button, label, div):hover { background: var(--rf-fog) !important; }
+body .rf-mas .rf-mas-menu > * .material-symbols-outlined { order: -1; font-size: 19px !important; color: #64748B !important; }
+body .rf-mas .rf-mas-menu > [hidden], body .rf-mas .rf-mas-menu > .hidden { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .rf-mas.open .rf-mas-menu { animation: none; } }
+@media (max-width: 640px) { .rf-mas-menu { right: auto; left: 0; transform-origin: top left; } }
+
+/* Pestañas propias de algunas páginas (role=tablist): la elegida también en blanco, no en celeste */
+body [role=tablist] > :is(button, a).on, body [role=tablist] > :is(button, a)[aria-selected=true] {
+    background: #fff !important; color: var(--rf-ink) !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(10, 37, 64, .10), 0 0 0 1px rgba(10, 37, 64, .06) !important; }
