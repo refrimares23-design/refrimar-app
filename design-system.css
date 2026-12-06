@@ -1195,3 +1195,32 @@ html, body, main, .nk-card, .nk-modal-body, aside, nav { scrollbar-width: thin; 
 .txt-tarde { color: #DC2626; font-weight: 500; }
 /* Foco visible solo al usar el teclado (Tab), sin afectar los clics con el mouse */
 :where(button, a, [role="button"], .btn, summary):focus-visible { outline: 2px solid #00AAFF; outline-offset: 2px; }
+
+/* ============================================================
+   MARINA · asistente con IA de Refrimar
+   El orbe: una esfera de luz azul con remolino interno lento, reflejo de vidrio
+   y una flotación suave. Solo se animan transform y opacity (no pesa).
+   Uso: window.refOrbe(72) → html del orbe; clase .pensando acelera el remolino.
+   ============================================================ */
+.mr-orbe { --t: 64px; width: var(--t); height: var(--t); position: relative; display: inline-block; flex: none; border-radius: 50%; isolation: isolate; animation: mrFlota 7s ease-in-out infinite; }
+.mr-orbe::before { content: ''; position: absolute; inset: -22%; border-radius: 50%; z-index: -1; background: radial-gradient(circle, rgba(0, 170, 255, .42) 0%, rgba(0, 170, 255, .12) 45%, rgba(0, 170, 255, 0) 68%); animation: mrHalo 7s ease-in-out infinite; }
+.mr-orbe-cuerpo { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: #0A6FE0; box-shadow: inset calc(var(--t) * -.09) calc(var(--t) * -.12) calc(var(--t) * .22) rgba(6, 26, 64, .55), inset calc(var(--t) * .06) calc(var(--t) * .06) calc(var(--t) * .16) rgba(255, 255, 255, .35); }
+.mr-orbe-cuerpo::before { content: ''; position: absolute; inset: -40%; background: conic-gradient(from 30deg, #00AAFF, #8AF3FF, #0A3FC2, #00D4FF, #A9C4FF, #0066E0, #3FE0FF, #00AAFF); filter: blur(calc(var(--t) * .13)); animation: mrGira 16s linear infinite; }
+.mr-orbe-cuerpo::after { content: ''; position: absolute; inset: -25%; background: radial-gradient(circle at 28% 72%, rgba(255, 255, 255, .6), transparent 38%), radial-gradient(circle at 76% 30%, rgba(4, 30, 90, .5), transparent 42%), radial-gradient(circle at 60% 85%, rgba(120, 240, 255, .55), transparent 35%); filter: blur(calc(var(--t) * .09)); animation: mrGira 11s linear infinite reverse; }
+.mr-orbe-brillo { position: absolute; left: 17%; top: 11%; width: 40%; height: 27%; border-radius: 50%; background: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .95), rgba(255, 255, 255, .35) 45%, rgba(255, 255, 255, 0) 72%); transform: rotate(-24deg); pointer-events: none; }
+.mr-orbe-brillo::after { content: ''; position: absolute; left: 150%; top: 250%; width: 22%; height: 22%; border-radius: 50%; background: rgba(255, 255, 255, .45); filter: blur(1px); }
+.mr-orbe.pensando .mr-orbe-cuerpo::before { animation-duration: 3.2s; }
+.mr-orbe.pensando .mr-orbe-cuerpo::after { animation-duration: 2.4s; }
+.mr-orbe.pensando, .mr-orbe.pensando::before { animation-duration: 1.8s; }
+@keyframes mrFlota { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(calc(var(--t) * -.06)) scale(1.025); } }
+@keyframes mrHalo { 0%, 100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes mrGira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mr-orbe, .mr-orbe::before, .mr-orbe-cuerpo::before, .mr-orbe-cuerpo::after { animation: none !important; } }
+
+/* Botón "Preguntar a Marina" fijo arriba del menú */
+.mr-menu { display: flex; align-items: center; gap: 10px; margin: 0 4px 10px; padding: 9px 12px 9px 9px; border-radius: 16px; text-decoration: none; color: #fff !important; font-family: Poppins, sans-serif; font-weight: 600; font-size: 14px;
+    background: linear-gradient(120deg, #0A2540 0%, #0A4C8C 55%, #00AAFF 130%); box-shadow: 0 6px 18px -8px rgba(0, 120, 220, .65); transition: transform 160ms cubic-bezier(.23, 1, .32, 1), box-shadow .15s; }
+.mr-menu:hover { box-shadow: 0 8px 22px -8px rgba(0, 150, 255, .8); }
+.mr-menu:active { transform: scale(.97); }
+.mr-menu .mr-tag { margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
+.mr-menu.act { outline: 2px solid #00AAFF; outline-offset: 2px; }
