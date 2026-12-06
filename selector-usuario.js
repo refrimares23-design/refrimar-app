@@ -23,7 +23,8 @@
             '.su-btn .su-txt.vacio{color:#71717A;padding-left:8px}' +
             '.su-btn .su-flecha{font-size:22px;color:#52525B;transition:transform .2s}' +
             '.su.abierto .su-flecha{transform:rotate(180deg)}' +
-            '.su-av{width:36px;height:36px;flex:none;border-radius:999px;background:var(--rubro-suave,#E6F6FF);color:#0A2540;display:inline-flex;align-items:center;justify-content:center;font-family:Poppins,sans-serif;font-weight:600;font-size:13px}' +
+            '.su-av{width:36px;height:36px;flex:none;border-radius:999px;background:var(--rubro-suave,#E6F6FF);color:#0A2540;display:inline-flex;align-items:center;justify-content:center;font-family:Poppins,sans-serif;font-weight:600;font-size:13px;overflow:hidden}' +
+            '.su-av img{width:100%;height:100%;object-fit:cover;display:block}' +
             '.su-lista{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:#fff;border-radius:20px;padding:6px;box-shadow:0 0 0 1px rgba(10,37,64,.06),0 18px 40px -12px rgba(10,37,64,.35);max-height:290px;overflow:auto;animation:suIn .14s ease-out}' +
             '@keyframes suIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}' +
             '.su-op{width:100%;display:flex;align-items:center;gap:10px;padding:7px 10px 7px 7px;border:0;background:none;border-radius:14px;cursor:pointer;text-align:left;color:#0B1220;font-family:Roboto,Arial,sans-serif}' +
@@ -44,6 +45,8 @@
         if (!r) { var m = /\(([^)]+)\)\s*$/.exec(op.textContent || ''); r = m ? m[1] : ''; }
         return r ? (window.nombreRol ? window.nombreRol(r) : r) : '';
     }
+    // Foto de perfil (data-av en la opción) o, si no tiene, sus iniciales
+    function avHtml(op) { var a = op && op.dataset && op.dataset.av; return a ? '<img src="' + esc(a) + '" alt="" referrerpolicy="no-referrer"/>' : esc(ini(nombreDe(op))); }
     function nombreDe(op) { return String(op.textContent || '').replace(/\s*\([^)]*\)\s*$/, '').trim(); }
 
     function mejorar(sel) {
@@ -64,7 +67,7 @@
         function opciones() { return Array.prototype.filter.call(sel.options, function (o) { return o.value; }); }
         function pintarBoton() {
             var o = sel.options[sel.selectedIndex];
-            if (o && o.value) btn.innerHTML = '<span class="su-av">' + esc(ini(nombreDe(o))) + '</span><span class="su-txt" style="text-transform:capitalize">' + esc(nombreDe(o)) + '</span><span class="material-symbols-outlined su-flecha">expand_more</span>';
+            if (o && o.value) btn.innerHTML = '<span class="su-av">' + avHtml(o) + '</span><span class="su-txt" style="text-transform:capitalize">' + esc(nombreDe(o)) + '</span><span class="material-symbols-outlined su-flecha">expand_more</span>';
             else btn.innerHTML = '<span class="su-txt vacio">' + esc((sel.options[0] && sel.options[0].textContent) || 'Selecciona usuario…') + '</span><span class="material-symbols-outlined su-flecha">expand_more</span>';
         }
         function cerrar(foco) {
@@ -90,7 +93,7 @@
             var buscar = ops.length > 7 ? '<input class="su-buscar" type="text" placeholder="Buscar nombre…" autocomplete="off"/>' : '';
             lista.innerHTML = buscar + (ops.length ? ops.map(function (o, i) {
                 var rol = rolDe(o);
-                return '<button type="button" class="su-op" role="option" data-i="' + i + '" aria-selected="' + (o.value === sel.value) + '"><span class="su-av">' + esc(ini(nombreDe(o))) + '</span><span style="min-width:0"><b>' + esc(nombreDe(o)) + '</b>' + (rol ? '<small>' + esc(rol) + '</small>' : '') + '</span><span class="material-symbols-outlined su-ok">check</span></button>';
+                return '<button type="button" class="su-op" role="option" data-i="' + i + '" aria-selected="' + (o.value === sel.value) + '"><span class="su-av">' + avHtml(o) + '</span><span style="min-width:0"><b>' + esc(nombreDe(o)) + '</b>' + (rol ? '<small>' + esc(rol) + '</small>' : '') + '</span><span class="material-symbols-outlined su-ok">check</span></button>';
             }).join('') : '<div class="su-vacio">No hay usuarios activos en esta tienda.</div>');
             caja.appendChild(lista); caja.classList.add('abierto'); btn.setAttribute('aria-expanded', 'true');
             lista.addEventListener('click', function (e) { var b = e.target.closest('.su-op'); if (b) elegir(ops[+b.dataset.i]); });
