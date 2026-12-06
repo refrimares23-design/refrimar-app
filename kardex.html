@@ -352,7 +352,7 @@ async function verKardex(codigo) {
     var rVentas = await supabaseClient.from('detalle_venta').select('cantidad,costo_unitario,ventas!inner(numero,created_at,estado,sucursal_id)').eq('producto_codigo', codigo).order('created_at');
 
     if (rMov.error || rVentas.error) {
-        loading.textContent = 'Error al conectar con Supabase.';
+        loading.textContent = 'No se pudo conectar. Revisa tu internet y presiona Actualizar.';
         showToast('Error cargando kardex', 'error');
         return;
     }

@@ -62,7 +62,19 @@ window.refFaltaEnBase = function (msg) {
     else if ((m = msg.match(/column "?([a-z0-9_.]+)"? (?:of relation "?([a-z0-9_]+)"? )?does not exist/i))) que = 'la columna ' + m[1] + (m[2] ? ' en ' + m[2] : '');
     else if ((m = msg.match(/relation "?([a-z0-9_.]+)"? does not exist/i))) que = 'la tabla ' + m[1];
     try { var l = JSON.parse(localStorage.getItem('refrimar_faltan_base') || '[]'); if (que && l.indexOf(que) < 0) { l.push(que); localStorage.setItem('refrimar_faltan_base', JSON.stringify(l.slice(-20))); } } catch (e) {}
-    return 'Falta actualizar la base de datos' + (que ? ' (' + que + ')' : '') + '. Corre en Supabase el último archivo SQL; si sigue, manda foto de este mensaje.';
+    try { console.warn('[Refrimar] Falta en la base de datos:', que || msg); } catch (e) {}
+    return 'Esta opción todavía no está lista en el sistema. Avísale al administrador.';
+};
+// Ningún aviso al usuario debe mostrar detalles internos (Supabase, archivos SQL, códigos de error).
+// Si un texto los trae, se muestra uno claro y el detalle queda en la consola para el equipo técnico.
+window.refTextoUsuario = function (msg) {
+    var t = String(msg == null ? '' : msg);
+    if (/conectar con supabase|failed to fetch|networkerror|load failed/i.test(t)) { try { console.warn('[Refrimar]', t); } catch (e) {} return 'No se pudo conectar. Revisa tu internet e intenta de nuevo.'; }
+    if (/supabase|\.sql\b|migraci[oó]n|schema cache|PGRST\d|could not find the|does not exist|corre (en|el|primero)|falta correr/i.test(t)) {
+        try { console.warn('[Refrimar] Detalle técnico:', t); } catch (e) {}
+        return 'Esta opción todavía no está lista en el sistema. Avísale al administrador.';
+    }
+    return t;
 };
 function refErroresAmigables(r) {
     try {

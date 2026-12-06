@@ -1128,6 +1128,7 @@ window.REF_ESTADOS = ['vacio', 'busqueda', 'error', 'exito', 'cargando', 'notifi
 window.refEstado = function (tipo, titulo, texto, accion, tam) {
     if (window.REF_ESTADOS.indexOf(tipo) < 0) tipo = 'vacio';
     var e = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    if (window.refTextoUsuario) { titulo = window.refTextoUsuario(titulo); texto = window.refTextoUsuario(texto); }
     return '<div class="ref-estado' + (tam ? ' ref-estado-' + tam : '') + '" data-estado="' + tipo + '"><img src="img/estados/' + tipo + '.svg" alt="" draggable="false"/>' +
         (titulo ? '<b>' + e(titulo) + '</b>' : '') + (texto ? '<span>' + e(texto) + '</span>' : '') + (accion ? '<div class="ref-estado-acc">' + accion + '</div>' : '') + '</div>';
 };
@@ -1291,4 +1292,17 @@ window.refExito = function (titulo, texto, ms) {
         try { sessionStorage.setItem('refrimar_expirada', '1'); } catch (e) {}
         location.replace('login.html');
     }, 30000);
+})();
+
+// Avisos (toasts) sin detalles técnicos: se limpia el texto de cualquier showToast de las páginas
+(function () {
+    function envolver() {
+        var f = window.showToast;
+        if (typeof f !== 'function' || f.__limpio || !window.refTextoUsuario) return;
+        var g = function (msg) { var a = Array.prototype.slice.call(arguments); a[0] = window.refTextoUsuario(msg); return f.apply(this, a); };
+        g.__limpio = true; window.showToast = g;
+    }
+    envolver();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', envolver); else setTimeout(envolver, 0);
+    window.addEventListener('load', envolver);
 })();

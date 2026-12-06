@@ -137,6 +137,14 @@
 .ses-exp img { width: 84px; height: auto; flex: none; }
 .ses-exp b { display: block; font-size: 14px; font-weight: 600; color: #9A3412; }
 .ses-exp span { display: block; font-size: 12px; color: #9A3412; }
+.em-form { display: grid; gap: 8px; margin-top: 10px; }
+.em-form[hidden] { display: none; }
+.em-form input { height: 44px; border-radius: 999px; border: 1px solid #D4D4D8; padding: 0 16px; font-size: 15px; color: var(--ink, #0B1220); background: #fff; width: 100%; }
+.em-form input:focus { outline: 3px solid rgba(0,170,255,.35); border-color: var(--rubro-acento, #00AAFF); }
+.em-form .em-ver { position: relative; }
+.em-form .em-ver button { position: absolute; right: 6px; top: 6px; height: 32px; width: 32px; border: 0; background: none; color: #71717A; cursor: pointer; border-radius: 999px; }
+.em-form .em-ver input { padding-right: 44px; }
+.em-form .rf-btn-pri { height: 44px; }
 .g-hint { font-size: 12px; color: #71717A; text-align: center; margin-top: 8px; line-height: 1.4; }
 .g-link { display: block; margin: 6px auto 0; font-size: 12px; color: var(--rubro-oscuro, #0090D9); background: none; border: 0; cursor: pointer; }
 .tg-quien { display: inline-flex; align-items: center; gap: 10px; border: 1px solid #E4E4E7; border-radius: 999px; padding: 5px 14px 5px 5px; max-width: 100%; }
@@ -331,12 +339,23 @@ body.rf-login #bg-canvas, body.rf-login .orb, body.rf-login .scan-line { display
                 <div class="rf-card-head">
                     <img src="img/logo-refrimar-azul.png" alt="REFRIMAR" class="rf-logo"/>
                     <h2>Entrar</h2>
-                    <p>Usa tu cuenta de Google o tu PIN de 4 dígitos.</p>
+                    <p>Usa tu cuenta de Google, tu correo o tu PIN de 4 dígitos.</p>
                     <div class="rf-empresa" id="rf-empresa" hidden><span>Empresa:</span><b id="rf-empresa-n"></b><button type="button" id="rf-empresa-cambiar">Cambiar</button></div>
                 </div>
                 <div id="sesion-expirada" class="ses-exp" hidden><img src="img/estados/error.svg" alt=""/><div><b>Tu sesión expiró</b><span>Por seguridad cerramos tu sesión. Vuelve a entrar.</span></div></div>
                 <button id="google-btn" type="button" class="g-btn"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continuar con Google</span></button>
                 <div id="google-msg" class="g-msg"></div>
+                <button type="button" class="g-link" id="em-abrir">Entrar con correo y contraseña</button>
+                <form id="em-form" class="em-form" hidden novalidate>
+                    <label class="sr-only" for="em-correo">Correo</label>
+                    <input id="em-correo" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="Tu correo"/>
+                    <div class="em-ver"><label class="sr-only" for="em-clave">Contraseña</label>
+                        <input id="em-clave" type="password" autocomplete="current-password" placeholder="Contraseña"/>
+                        <button type="button" data-ver="em-clave" aria-label="Mostrar contraseña"><span class="material-symbols-outlined" style="font-size:20px">visibility</span></button></div>
+                    <button type="submit" class="rf-btn-pri" id="em-entrar">Entrar</button>
+                    <button type="button" class="g-link" id="em-olvido">¿Olvidaste tu contraseña?</button>
+                    <div id="em-msg" class="g-msg" aria-live="polite"></div>
+                </form>
                 <div class="g-sep"><span>o entra con PIN</span></div>
                 <p class="rf-paso"><em>1</em>Selecciona tu tienda</p>
                 <div id="location-list" class="space-y-2 mb-4 max-h-[260px] overflow-y-auto pr-1"></div>
@@ -348,6 +367,23 @@ body.rf-login #bg-canvas, body.rf-login .orb, body.rf-login .scan-line { display
                     <button type="submit">Buscar</button>
                 </form>
                 <div id="rf-codigo-msg" class="g-msg"></div>
+            </div>
+
+            <!-- PASO C: crear contraseña nueva (enlace de "Olvidé mi contraseña") -->
+            <div id="step-clave" class="hidden">
+                <div class="rf-card-head">
+                    <img src="img/logo-refrimar-azul.png" alt="REFRIMAR" class="rf-logo"/>
+                    <h2>Crea tu contraseña nueva</h2>
+                    <p id="ck-correo">Usa al menos 8 caracteres.</p>
+                </div>
+                <form id="ck-form" class="em-form" novalidate>
+                    <div class="em-ver"><label class="sr-only" for="ck-1">Contraseña nueva</label><input id="ck-1" type="password" autocomplete="new-password" placeholder="Contraseña nueva"/>
+                        <button type="button" data-ver="ck-1" aria-label="Mostrar contraseña"><span class="material-symbols-outlined" style="font-size:20px">visibility</span></button></div>
+                    <label class="sr-only" for="ck-2">Repite la contraseña</label><input id="ck-2" type="password" autocomplete="new-password" placeholder="Repite la contraseña"/>
+                    <button type="submit" class="rf-btn-pri">Guardar y entrar</button>
+                    <div id="ck-msg" class="g-msg" aria-live="polite"></div>
+                </form>
+                <button type="button" class="g-link" onclick="cancelarGoogle()">Volver</button>
             </div>
 
             <!-- PASO E: varias empresas con el mismo correo de Google -->
@@ -704,17 +740,101 @@ document.getElementById('google-btn').addEventListener('click', async function()
     if(r.error){
         this.disabled = false;
         try { localStorage.removeItem('refrimar_google_pending'); } catch(e) {}
-        msg.textContent = /provider is not enabled|Unsupported provider/i.test(r.error.message || '') ? 'El acceso con Google aún no está activado en Supabase.' : ('No se pudo abrir Google: ' + (r.error.message || ''));
+        console.warn('[acceso] Google', r.error);
+        msg.textContent = /provider is not enabled|Unsupported provider/i.test(r.error.message || '') ? 'La entrada con Google no está disponible por ahora. Usa tu correo o tu PIN.' : 'No pudimos abrir Google. Revisa el internet e intenta de nuevo.';
     }
+});
+// ===== Entrar con correo y contraseña (Supabase Auth, la misma cuenta que usa Google) =====
+// Después de entrar se sigue el mismo camino que Google: el sistema busca el correo en Gestión de equipo
+// y solo deja pasar a quien el administrador agregó y está activo.
+function mensajeAcceso(e){
+    var t = ((e && (e.message || e.error_description)) || '') + ' ' + ((e && (e.code || e.status)) || '');
+    try { console.warn('[acceso]', e); } catch(x) {}
+    if (/invalid login credentials|invalid_credentials|invalid_grant/i.test(t)) return 'Correo o contraseña incorrectos.';
+    if (/email not confirmed|email_not_confirmed/i.test(t)) return 'Todavía no confirmas tu correo. Abre el enlace que te enviamos (revisa también Spam).';
+    if (/rate limit|too many|over_request|security purposes|429/i.test(t)) return 'Hubo muchos intentos seguidos. Espera unos minutos y vuelve a intentar.';
+    if (/weak|password should|at least|pwned|characters/i.test(t)) return 'Esa contraseña es muy débil. Usa al menos 8 caracteres, mezclando letras y números.';
+    if (/same.*password|different from the old/i.test(t)) return 'La contraseña nueva debe ser distinta a la anterior.';
+    if (/fetch|network|load failed/i.test(t)) return 'Sin conexión. Revisa el internet e intenta de nuevo.';
+    if (/provider|disabled|not enabled|signups? not allowed/i.test(t)) return 'Esta forma de entrar no está disponible por ahora. Usa Google o tu PIN.';
+    if (/smtp|sending|email.*(send|deliver)|unexpected_failure/i.test(t)) return 'No pudimos enviar el correo en este momento. Intenta más tarde o entra con Google.';
+    return 'No pudimos completar la entrada. Intenta de nuevo.';
+}
+document.querySelectorAll('[data-ver]').forEach(function(b){
+    b.addEventListener('click', function(){
+        var i = document.getElementById(b.dataset.ver), ver = i.type === 'password';
+        i.type = ver ? 'text' : 'password';
+        b.querySelector('span').textContent = ver ? 'visibility_off' : 'visibility';
+        b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    });
+});
+document.getElementById('em-abrir').addEventListener('click', function(){
+    var f = document.getElementById('em-form'); f.hidden = !f.hidden;
+    this.textContent = f.hidden ? 'Entrar con correo y contraseña' : 'Ocultar entrada con correo';
+    if (!f.hidden) document.getElementById('em-correo').focus();
+});
+document.getElementById('em-form').addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var correo = document.getElementById('em-correo').value.trim().toLowerCase(), clave = document.getElementById('em-clave').value, msg = document.getElementById('em-msg'), b = document.getElementById('em-entrar');
+    msg.className = 'g-msg';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { msg.textContent = 'Escribe un correo válido.'; document.getElementById('em-correo').focus(); return; }
+    if (!clave) { msg.textContent = 'Escribe tu contraseña.'; document.getElementById('em-clave').focus(); return; }
+    b.disabled = true; msg.className = 'g-msg ok'; msg.textContent = 'Entrando…';
+    var r = await supabaseClient.auth.signInWithPassword({ email: correo, password: clave });
+    b.disabled = false;
+    if (r.error) { msg.className = 'g-msg'; msg.textContent = mensajeAcceso(r.error); return; }
+    msg.textContent = '';
+    try { localStorage.setItem('refrimar_google_pending', '1'); } catch(e) {}
+    terminarGoogle();
+});
+document.getElementById('em-olvido').addEventListener('click', async function(){
+    var correo = document.getElementById('em-correo').value.trim().toLowerCase(), msg = document.getElementById('em-msg');
+    msg.className = 'g-msg';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { msg.textContent = 'Escribe tu correo arriba y vuelve a tocar "¿Olvidaste tu contraseña?".'; document.getElementById('em-correo').focus(); return; }
+    this.disabled = true;
+    var r = await supabaseClient.auth.resetPasswordForEmail(correo, { redirectTo: location.origin + location.pathname + '?clave=nueva' });
+    this.disabled = false;
+    if (r.error) { msg.textContent = mensajeAcceso(r.error); return; }
+    // Mismo mensaje exista o no el correo: así nadie puede averiguar qué correos tienen cuenta
+    msg.className = 'g-msg ok'; msg.textContent = 'Si ese correo tiene acceso, te llegó un enlace para crear una contraseña nueva. Revisa también Spam.';
+});
+async function revisarClaveNueva(){
+    var q = new URLSearchParams(location.search);
+    if (q.get('clave') !== 'nueva' && !/type=recovery/.test(location.hash)) return false;
+    var s = await supabaseClient.auth.getSession();
+    try { history.replaceState(null, '', location.pathname + (/[?&]app=pos/.test(location.search) ? '?app=pos' : '')); } catch(e) {}
+    var gm = document.getElementById('google-msg');
+    if (!s || !s.data || !s.data.session) { gm.className = 'g-msg'; gm.textContent = 'El enlace para cambiar la contraseña venció o ya se usó. Pide uno nuevo con "¿Olvidaste tu contraseña?".'; return true; }
+    var u = s.data.session.user || {};
+    document.getElementById('ck-correo').textContent = 'Para ' + (u.email || 'tu cuenta') + '. Usa al menos 8 caracteres.';
+    document.getElementById('step-location').classList.add('hidden');
+    document.getElementById('step-clave').classList.remove('hidden');
+    document.getElementById('ck-1').focus();
+    return true;
+}
+document.getElementById('ck-form').addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var a = document.getElementById('ck-1').value, b = document.getElementById('ck-2').value, msg = document.getElementById('ck-msg');
+    msg.className = 'g-msg';
+    if (a.length < 8) { msg.textContent = 'Usa al menos 8 caracteres.'; return; }
+    if (a !== b) { msg.textContent = 'Las dos contraseñas no coinciden.'; return; }
+    msg.className = 'g-msg ok'; msg.textContent = 'Guardando…';
+    var r = await supabaseClient.auth.updateUser({ password: a });
+    if (r.error) { msg.className = 'g-msg'; msg.textContent = mensajeAcceso(r.error); return; }
+    msg.textContent = 'Listo. Entrando…';
+    document.getElementById('step-clave').classList.add('hidden');
+    document.getElementById('step-location').classList.remove('hidden');
+    try { localStorage.setItem('refrimar_google_pending', '1'); } catch(e) {}
+    terminarGoogle();
 });
 async function terminarGoogle(){
     var pend = null; try { pend = localStorage.getItem('refrimar_google_pending'); } catch(e) {}
     if(!pend || !supabaseClient.auth) return;
     var msg = document.getElementById('google-msg');
-    msg.className = 'g-msg ok'; msg.textContent = 'Verificando tu cuenta de Google…';
+    msg.className = 'g-msg ok'; msg.textContent = 'Verificando tu cuenta…';
     var s = await supabaseClient.auth.getSession();
     try { localStorage.removeItem('refrimar_google_pending'); } catch(e) {}
-    if(!s || !s.data || !s.data.session){ msg.className = 'g-msg'; msg.textContent = 'No se completó el acceso con Google. Intenta de nuevo.'; return; }
+    if(!s || !s.data || !s.data.session){ msg.className = 'g-msg'; msg.textContent = 'No se completó la entrada. Intenta de nuevo.'; return; }
     // ¿En qué empresas está este correo?
     try {
         var me = await window.refPlataforma().rpc('saas_mis_empresas');
@@ -751,7 +871,8 @@ async function terminarGoogle(){
     if(r.error || !r.data || !r.data.success){
         var correo = s.data.session.user && s.data.session.user.email;
         msg.className = 'g-msg';
-        msg.textContent = (r.data && r.data.error) || (r.error ? 'Falta correr las migraciones de Supabase (equipo).' : 'Tu correo ' + (correo || '') + ' no está registrado.');
+        if (r.error) console.warn('[acceso]', r.error);
+        msg.textContent = (r.data && r.data.error) || (r.error ? 'No pudimos verificar tu cuenta. Intenta de nuevo en un momento.' : 'El correo ' + (correo || '') + ' no tiene acceso. Pídele al administrador que te agregue en Gestión de equipo.');
         await supabaseClient.auth.signOut();
         return;
     }
@@ -792,6 +913,7 @@ async function cancelarGoogle(){
     try { await supabaseClient.auth.signOut(); } catch(e) {}
     document.getElementById('step-tienda-g').classList.add('hidden');
     document.getElementById('step-empresa-g').classList.add('hidden');
+    document.getElementById('step-clave').classList.add('hidden');
     document.getElementById('step-location').classList.remove('hidden');
 }
 // Tiendas a las que puede entrar el colaborador (vacío = sin restricción)
@@ -919,7 +1041,7 @@ document.getElementById('rf-empresa-cambiar').addEventListener('click', function
 })();
 
 try { if (sessionStorage.getItem('refrimar_expirada')) { sessionStorage.removeItem('refrimar_expirada'); document.getElementById('sesion-expirada').hidden = false; } } catch (e) {}
-loadLocations().then(terminarGoogle);
+loadLocations().then(async function(){ if (!(await revisarClaveNueva())) terminarGoogle(); });
 </script>
 <script src="js/ui-animations.js"></script>
 </body>

@@ -272,7 +272,7 @@
             res = d.error ? { ok: false, error: d.error.message } : d.data;
         }
         if (window.RefAntiSpam) window.RefAntiSpam.reiniciar();
-        if (!res || !res.ok) { btn.disabled = false; btn.innerHTML = txt; $('msg').textContent = (res && res.error) || 'No se pudo crear la empresa. Intenta de nuevo.'; return; }
+        if (!res || !res.ok) { btn.disabled = false; btn.innerHTML = txt; $('msg').textContent = (res && res.error && window.refTextoUsuario ? window.refTextoUsuario(res.error) : (res && res.error)) || 'No se pudo crear la empresa. Intenta de nuevo.'; return; }
 
         // Empresa creada: queda elegida en este equipo y entramos con el PIN
         window.RefEmpresa.fijar({ esquema: res.esquema, slug: res.slug, nombre: datos.nombre });
