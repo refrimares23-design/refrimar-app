@@ -57,7 +57,7 @@ select 'STG-' || lpad(i::text, 4, '0'),
          || ' ' || (array['3/8"','1/2"','3/4"','1"','2"','#8','#10','GRANDE','MEDIANO','PEQUEÑO'])[1 + (i % 10)] || ' PRUEBA ' || i,
        (array['TORNILLERÍA','HERRAMIENTAS','PLOMERÍA','ELECTRICIDAD','PINTURA'])[1 + (i % 5)],
        (array['GENÉRICA','MARCA A','MARCA B','MARCA C'])[1 + (i % 4)],
-       case when i in (299, 300) then 'kg' else 'unidad' end,
+       case when i in (299, 300) then 'kg' else 'uds' end,
        round((0.5 + (i % 37) * 0.75)::numeric, 2),
        round((0.5 + (i % 37) * 0.75)::numeric * 1.35, 2),
        0, (i % 5) + 1,
@@ -83,7 +83,7 @@ where p.codigo like 'STG-%';
 insert into clientes (id, nombre, rif, telefono, email, tipo, limite_credito, activo, sucursal_id, credito_habilitado)
 select ('00000000-0000-0000-0000-0000000c' || lpad(i::text, 4, '0'))::uuid,
        'CLIENTE PRUEBA ' || i, 'V-' || lpad((10000000 + i)::text, 8, '0') || '-0', '0000-00000' || lpad(i::text, 2, '0'),
-       'cliente' || i || '@example.com', case when i % 10 = 0 then 'empresa' else 'persona' end,
+       'cliente' || i || '@example.com', case when i % 10 = 0 then 'juridico' when i <= 5 then 'credito' else 'final' end,
        case when i <= 5 then 500 else 0 end, true, '00000000-0000-0000-0000-000000000001', i <= 5
 from generate_series(1, 50) i
 on conflict (id) do update set nombre = excluded.nombre;
