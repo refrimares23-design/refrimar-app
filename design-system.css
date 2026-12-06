@@ -1204,18 +1204,22 @@ html, body, main, .nk-card, .nk-modal-body, aside, nav { scrollbar-width: thin; 
    ============================================================ */
 .mr-orbe { --t: 64px; width: var(--t); height: var(--t); position: relative; display: inline-block; flex: none; border-radius: 50%; isolation: isolate; animation: mrFlota 7s ease-in-out infinite; }
 .mr-orbe::before { content: ''; position: absolute; inset: -22%; border-radius: 50%; z-index: -1; background: radial-gradient(circle, rgba(0, 170, 255, .42) 0%, rgba(0, 170, 255, .12) 45%, rgba(0, 170, 255, 0) 68%); animation: mrHalo 7s ease-in-out infinite; }
-.mr-orbe-cuerpo { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: #0A6FE0; box-shadow: inset calc(var(--t) * -.09) calc(var(--t) * -.12) calc(var(--t) * .22) rgba(6, 26, 64, .55), inset calc(var(--t) * .06) calc(var(--t) * .06) calc(var(--t) * .16) rgba(255, 255, 255, .35); }
+.mr-orbe-masa { position: absolute; inset: 0; animation: mrEstira 6.5s ease-in-out infinite; transform-origin: 50% 60%; }
+.mr-orbe-cuerpo { position: absolute; inset: 0; border-radius: 50%; filter: saturate(1.25) brightness(1.06); overflow: hidden; background: #0A6FE0; box-shadow: inset calc(var(--t) * -.09) calc(var(--t) * -.12) calc(var(--t) * .22) rgba(6, 26, 64, .55), inset calc(var(--t) * .06) calc(var(--t) * .06) calc(var(--t) * .16) rgba(255, 255, 255, .35); }
 .mr-orbe-cuerpo::before { content: ''; position: absolute; inset: -40%; background: conic-gradient(from 30deg, #00AAFF, #8AF3FF, #0A3FC2, #00D4FF, #A9C4FF, #0066E0, #3FE0FF, #00AAFF); filter: blur(calc(var(--t) * .13)); animation: mrGira 16s linear infinite; }
 .mr-orbe-cuerpo::after { content: ''; position: absolute; inset: -25%; background: radial-gradient(circle at 28% 72%, rgba(255, 255, 255, .6), transparent 38%), radial-gradient(circle at 76% 30%, rgba(4, 30, 90, .5), transparent 42%), radial-gradient(circle at 60% 85%, rgba(120, 240, 255, .55), transparent 35%); filter: blur(calc(var(--t) * .09)); animation: mrGira 11s linear infinite reverse; }
 .mr-orbe-brillo { position: absolute; left: 17%; top: 11%; width: 40%; height: 27%; border-radius: 50%; background: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .95), rgba(255, 255, 255, .35) 45%, rgba(255, 255, 255, 0) 72%); transform: rotate(-24deg); pointer-events: none; }
 .mr-orbe-brillo::after { content: ''; position: absolute; left: 150%; top: 250%; width: 22%; height: 22%; border-radius: 50%; background: rgba(255, 255, 255, .45); filter: blur(1px); }
 .mr-orbe.pensando .mr-orbe-cuerpo::before { animation-duration: 3.2s; }
+.mr-orbe.pensando .mr-orbe-masa { animation-duration: 2.2s; }
 .mr-orbe.pensando .mr-orbe-cuerpo::after { animation-duration: 2.4s; }
 .mr-orbe.pensando, .mr-orbe.pensando::before { animation-duration: 1.8s; }
 @keyframes mrFlota { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(calc(var(--t) * -.06)) scale(1.025); } }
+/* Se estira un poquito a los lados y luego hacia arriba, como una gota de agua viva */
+@keyframes mrEstira { 0%, 100% { transform: scale(1, 1); } 22% { transform: scale(1.065, .94); } 48% { transform: scale(.955, 1.05); } 72% { transform: scale(1.035, .965); } }
 @keyframes mrHalo { 0%, 100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.06); } }
 @keyframes mrGira { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .mr-orbe, .mr-orbe::before, .mr-orbe-cuerpo::before, .mr-orbe-cuerpo::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mr-orbe, .mr-orbe::before, .mr-orbe-masa, .mr-orbe-cuerpo::before, .mr-orbe-cuerpo::after { animation: none !important; } }
 
 /* Botón "Preguntar a Marina" fijo arriba del menú */
 .mr-menu { display: flex; align-items: center; gap: 10px; margin: 0 4px 10px; padding: 9px 12px 9px 9px; border-radius: 16px; text-decoration: none; color: #fff !important; font-family: Poppins, sans-serif; font-weight: 600; font-size: 14px;

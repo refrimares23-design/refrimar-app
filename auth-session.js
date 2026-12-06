@@ -1,6 +1,6 @@
 // Orbe de Marina (asistente con IA). tam = tamaño en px; pensando = remolino rápido
 window.refOrbe = function (tam, pensando) {
-    return '<span class="mr-orbe' + (pensando ? ' pensando' : '') + '" style="--t:' + (tam || 64) + 'px" aria-hidden="true"><span class="mr-orbe-cuerpo"></span><span class="mr-orbe-brillo"></span></span>';
+    return '<span class="mr-orbe' + (pensando ? ' pensando' : '') + '" style="--t:' + (tam || 64) + 'px" aria-hidden="true"><span class="mr-orbe-masa"><span class="mr-orbe-cuerpo"></span><span class="mr-orbe-brillo"></span></span></span>';
 };
 window.REF_IA_NOMBRE = 'Marina';
 // ============================================================
