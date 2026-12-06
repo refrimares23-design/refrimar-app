@@ -33,6 +33,11 @@ function refFetchConSesion(input, init) {
             init = Object.assign({}, init || {});
             var h = new Headers((init && init.headers) || (typeof input !== 'string' && input && input.headers) || {});
             h.set('x-refrimar-sesion', tok);
+            // Quien entra con correo o Google queda con una sesión de Supabase; si se manda esa
+            // identidad, la base no reconoce al usuario y devuelve listas vacías (productos,
+            // inventario, fotos…). Los datos se piden siempre como el sistema (clave pública) + la
+            // sesión de Refrimar. Solo estas funciones necesitan saber qué correo es:
+            if (!/\/rpc\/(login_google|invitacion_aceptar|saas_[a-z_]+)\b/.test(url)) h.set('Authorization', 'Bearer ' + SUPABASE_ANON_KEY);
             init.headers = h;
         }
     } catch (e) {}
