@@ -9,6 +9,8 @@ const OBLIGATORIAS = ['Base de datos (SQL)', 'Pantallas y flujos (Playwright, si
 const LIMITE_MIN = Number(process.env.ESPERA_MAX_MIN || 15);
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Emergencia (solo si GitHub está caído y hay que publicar un arreglo): variable SALTAR_CANDADO=1 en Cloudflare
+if (process.env.SALTAR_CANDADO === '1') { console.warn('ATENCIÓN: candado saltado a propósito (SALTAR_CANDADO=1).'); process.exit(0); }
 if (!SHA) { console.error('No sé qué cambio (commit) revisar: falta WORKERS_CI_COMMIT_SHA. No se publica.'); process.exit(1); }
 console.log('Esperando las pruebas de GitHub para ' + SHA.slice(0, 7) + ': ' + OBLIGATORIAS.join(' · '));
 const fin = Date.now() + LIMITE_MIN * 60_000;
@@ -19,7 +21,7 @@ while (Date.now() < fin) {
     const r = await fetch('https://api.github.com/repos/' + REPO + '/commits/' + SHA + '/check-runs?per_page=100', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'refrimar-candado' } });
     if (r.ok) { runs = (await r.json()).check_runs || []; fallosRed = 0; } else { fallosRed++; console.log('GitHub respondió ' + r.status); }
   } catch (e) { fallosRed++; console.log('Sin respuesta de GitHub: ' + e.message); }
-  if (fallosRed >= 8) { console.error('No se pudo consultar GitHub. Por seguridad NO se publica.'); process.exit(1); }
+  if (fallosRed >= 20) { console.error('No se pudo consultar GitHub. Por seguridad NO se publica.'); process.exit(1); }
   if (runs) {
     const estado = OBLIGATORIAS.map((n) => {
       const c = runs.filter((x) => x.name === n).sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
