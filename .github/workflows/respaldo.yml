@@ -1,0 +1,54 @@
+# Respaldo diario de la base de la TIENDA (plan gratis de Supabase: no trae respaldos restaurables).
+# - Saca estructura + datos con pg_dump, los CIFRA con una clave (AES-256) y los guarda 30 días como artefacto.
+# - El repositorio es público: por eso el archivo va cifrado; sin la clave nadie puede leerlo.
+# - Necesita 2 secretos en GitHub (Settings → Secrets and variables → Actions):
+#     SUPABASE_DB_URL_PROD : cadena de conexión de la base "Inventario" (Supabase → Connect → Session pooler)
+#     RESPALDO_CLAVE       : una clave larga inventada por ti (guárdala; sin ella el respaldo no se abre)
+#   Si faltan, el flujo avisa y no hace nada.
+name: Respaldo diario (base de la tienda)
+on:
+  schedule:
+    - cron: '31 6 * * *'   # 2:31 am hora de Caracas
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  respaldo:
+    name: Respaldo cifrado
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL_PROD }}
+      CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+    steps:
+      - name: ¿Están los secretos?
+        id: s
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$CLAVE" ]; then
+            echo "::warning::Faltan los secretos SUPABASE_DB_URL_PROD y/o RESPALDO_CLAVE. Ver docs/RESPALDOS.md"; echo "ok=no" >> "$GITHUB_OUTPUT"
+          else echo "ok=si" >> "$GITHUB_OUTPUT"; fi
+      - name: Cliente de Postgres 17
+        if: steps.s.outputs.ok == 'si'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq curl ca-certificates gnupg >/dev/null
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+      - name: Respaldo (solo lectura) y cifrado
+        if: steps.s.outputs.ok == 'si'
+        run: |
+          set -euo pipefail
+          F="refrimar-$(date -u +%Y%m%d-%H%M)"
+          # Solo lee: pg_dump no modifica nada. Esquemas propios de la app (public, saas) y usuarios de acceso (auth).
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --no-owner --no-privileges -n public -n saas -n auth -Fc -f "$F.dump"
+          ls -lh "$F.dump"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$CLAVE" --symmetric --cipher-algo AES256 -o "$F.dump.gpg" "$F.dump"
+          rm -f "$F.dump"; echo "ARCHIVO=$F.dump.gpg" >> "$GITHUB_ENV"
+      - name: Guardar 30 días (cifrado)
+        if: steps.s.outputs.ok == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 30
