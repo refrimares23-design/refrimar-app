@@ -237,20 +237,20 @@ for e in reg['escenas']:
     if tv0 is None: continue
     pal = v['palabras'] or [{'t': 0, 'd': v['dur'], 'w': e['texto']}]
     texto = esc[e['id']]['texto']
-    trozos, act = [], []
-    for w0 in pal:
-        act.append(w0)
-        txt = ' '.join(x['w'] for x in act)
-        if (txt.endswith(('.', '?', '!', ':', '…')) and len(txt) > 25) or len(txt) > 78: trozos.append(act); act = []
+    palabras_txt = texto.split()
+    if len(palabras_txt) != len(pal): palabras_txt = [x['w'] for x in pal]   # sin texto alineado: se usa lo que dijo la voz
+    trozos, act, txt = [], [], ''
+    for i, w0 in enumerate(pal):
+        act.append((w0, palabras_txt[i])); txt = ' '.join(x[1] for x in act)
+        fin_frase = txt.endswith(('.', '?', '!', ':', '…')) and len(txt) > 25
+        if fin_frase or (len(txt) > 88 and txt.endswith((',', ';'))) or len(txt) > 118: trozos.append(act); act = []
     if act: trozos.append(act)
-    # el texto de la escena (con su puntuación) se reparte en los trozos por número de palabras
-    palabras_txt = texto.split(); k = 0
     for i, tr in enumerate(trozos):
-        n = len(tr); frase = ' '.join(palabras_txt[k:k + n]) if len(palabras_txt) >= k + n else ' '.join(x['w'] for x in tr); k += n
-        a = tv0 + tr[0]['t']; b = tv0 + tr[-1]['t'] + tr[-1]['d'] + 0.35
-        if i + 1 < len(trozos): b = min(b, tv0 + trozos[i + 1][0]['t'])
+        frase = ' '.join(x[1] for x in tr)
+        a = tv0 + tr[0][0]['t']; b = tv0 + tr[-1][0]['t'] + tr[-1][0]['d'] + 0.35
+        if i + 1 < len(trozos): b = min(b, tv0 + trozos[i + 1][0][0]['t'])
         subs.append([a, b, frase, None])
-    if k < len(palabras_txt) and subs: subs[-1][2] += ' ' + ' '.join(palabras_txt[k:])
+
 for an in (camara, foco, foco_a, cursor, cursor_a): an.preparar()
 
 # ---------------- Recursos pre-dibujados ----------------
@@ -343,7 +343,7 @@ def render(t):
     act = None
     for tp, p in pasos:
         if tp <= t: act = (tp, p)
-    if act:
+    if act and not tar:
         a = suave((t - act[0]) / 0.45)
         pegar(img, PAST[act[1]], 22 - (1 - a) * 24, 18, a)
     # Presentación del paso
@@ -395,7 +395,7 @@ print(f'renderizando {NFR} cuadros ({FIN:.1f} s)…', flush=True)
 ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                        '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', wav_path,
                        '-c:v', 'libx264', '-preset', 'veryfast' if PRUEBA else 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-tune', 'stillimage',
-                       '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-movflags', '+faststart', '-shortest', salida], stdin=subprocess.PIPE)
+                       '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-movflags', '+faststart', '-shortest', salida], stdin=subprocess.PIPE)
 for n in range(NFR):
     ff.stdin.write(render(n / FPS).tobytes())
     if n % (FPS * 30) == 0: print(f'  {n / FPS:.0f} s', flush=True)

@@ -96,14 +96,20 @@ test('grabar video de capacitación', async ({ context, page }) => {
   fs.mkdirSync(SAL + 'cuadros', { recursive: true });
   const cuadros = fs.createWriteStream(SAL + 'cuadros.jsonl');
   const cdp = await context.newCDPSession(page);
-  let n = 0, ultimo = 0;
-  cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
-    if (metadata.timestamp - ultimo < 1 / 30) { try { await cdp.send('Page.screencastFrameAck', { sessionId }); } catch (e) {} return; }
-    ultimo = metadata.timestamp;
+  // Máximo 30 cuadros por segundo, pero el ÚLTIMO cuadro de cada cambio siempre se guarda (si no, la pantalla
+  // quedaría congelada en un estado intermedio, como "Calculando…").
+  let n = 0, ultimo = 0, pendiente = null, reloj = null;
+  const guardar = (data, t) => {
     const nombre = String(n++).padStart(6, '0') + '.jpg';
     fs.writeFileSync(SAL + 'cuadros/' + nombre, Buffer.from(data, 'base64'));
-    cuadros.write(JSON.stringify({ f: nombre, t: metadata.timestamp }) + '\n');
+    cuadros.write(JSON.stringify({ f: nombre, t }) + '\n'); ultimo = t;
+  };
+  const vaciar = () => { if (pendiente) { const p = pendiente; pendiente = null; guardar(p.data, p.t); } };
+  cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
     try { await cdp.send('Page.screencastFrameAck', { sessionId }); } catch (e) {}
+    clearTimeout(reloj);
+    if (metadata.timestamp - ultimo < 1 / 30) { pendiente = { data, t: metadata.timestamp }; reloj = setTimeout(vaciar, 60); return; }
+    pendiente = null; guardar(data, metadata.timestamp);
   });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: 2732, maxHeight: 1536, everyNthFrame: 1 });
   await dormir(0.8);
@@ -146,7 +152,7 @@ test('grabar video de capacitación', async ({ context, page }) => {
   await dormir(0.5);
   registro.fin = ahora();
   await cdp.send('Page.stopScreencast');
-  await dormir(0.5);
+  await dormir(0.5); vaciar();
   cuadros.end();
   fs.writeFileSync(SAL + 'registro.json', JSON.stringify(registro, null, 1));
   console.log('cuadros', n, 'duración', (registro.fin - registro.inicio).toFixed(1) + 's');

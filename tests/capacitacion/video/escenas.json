@@ -312,7 +312,6 @@
    "foco": [
     ".mbox"
    ],
-   "zoom": false,
    "texto": "Si no está registrado, el sistema te avisa. Escribe su nombre y su teléfono.",
    "accion": {
     "t": "escribir",
@@ -463,7 +462,6 @@
    "foco": [
     ".mov .mbox"
    ],
-   "zoom": false,
    "antes": {
     "esperar": {
      "sel": ".mov",
@@ -631,7 +629,6 @@
    "foco": [
     ".mbox"
    ],
-   "zoom": false,
    "texto": "Escribe su teléfono y toca Guardar y abrir WhatsApp. El mensaje sale listo para enviar. No es una venta, y vale siete días.",
    "accion": {
     "t": "escribir",
@@ -668,7 +665,10 @@
    "foco": [
     "#cj-filas"
    ],
-   "texto": "Este es el arqueo de tu turno. Para cada forma de pago ves lo que dice el sistema."
+   "texto": "Este es el arqueo de tu turno. Para cada forma de pago ves lo que dice el sistema.",
+   "antes": {
+    "esperar": "#cj-filas .ap"
+   }
   },
   {
    "id": "e50",
@@ -713,7 +713,6 @@
    "foco": [
     ".ref-dlg"
    ],
-   "zoom": false,
    "texto": "Y confirma con Cerrar turno.",
    "accion": {
     "t": "click",
