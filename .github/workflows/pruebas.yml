@@ -31,10 +31,25 @@ jobs:
       PGPASSWORD: pruebas
     steps:
       - uses: actions/checkout@v4
-      - name: Cliente de Postgres
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Cliente de Postgres 17 (igual que la base)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq curl ca-certificates gnupg >/dev/null
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
       - name: Estructura + migraciones de sql/ + pruebas
         run: bash tools/tests/correr.sh
+      - name: El procedimiento de respaldo cifrado se puede restaurar (con la base de prueba)
+        run: |
+          set -euo pipefail
+          pg_dump -d refrimar_prueba --no-owner --no-privileges -n public -n auth -Fc -f /tmp/r.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase prueba-ci --symmetric --cipher-algo AES256 -o /tmp/r.dump.gpg /tmp/r.dump
+          rm /tmp/r.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase prueba-ci --decrypt -o /tmp/r2.dump /tmp/r.dump.gpg
+          psql -X -q -d postgres -c "drop database if exists restauracion_prueba" -c "create database restauracion_prueba"
+          bash tools/respaldo/verificar_restauracion.sh /tmp/r2.dump "dbname=restauracion_prueba"
 
   humo:
     name: Pantallas y flujos (Playwright, simulado)

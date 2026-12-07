@@ -1,10 +1,13 @@
 # Respaldo diario de la base de la TIENDA (plan gratis de Supabase: no trae respaldos restaurables).
-# - Saca estructura + datos con pg_dump, los CIFRA con una clave (AES-256) y los guarda 30 días como artefacto.
-# - El repositorio es público: por eso el archivo va cifrado; sin la clave nadie puede leerlo.
-# - Necesita 2 secretos en GitHub (Settings → Secrets and variables → Actions):
-#     SUPABASE_DB_URL_PROD : cadena de conexión de la base "Inventario" (Supabase → Connect → Session pooler)
-#     RESPALDO_CLAVE       : una clave larga inventada por ti (guárdala; sin ella el respaldo no se abre)
-#   Si faltan, el flujo avisa y no hace nada.
+# 1. Saca estructura + datos con pg_dump (solo LEE la base de la tienda).
+# 2. Lo CIFRA con tu clave (AES-256): el repositorio es público y sin la clave nadie puede abrirlo.
+# 3. Comprueba que SE PUEDE RESTAURAR: lo restaura en una base vacía y desechable de esta misma ejecución
+#    (nunca en la tienda ni en staging) y cuenta filas de tablas clave. Si falla, la ejecución sale en rojo.
+# 4. Guarda el archivo cifrado 30 días como artefacto.
+# Necesita 2 secretos en GitHub (Settings → Secrets and variables → Actions). Ver docs/RESPALDOS.md:
+#     SUPABASE_DB_URL_PROD   cadena de conexión de la base "Inventario"
+#     RESPALDO_CLAVE         frase larga inventada por ti
+# Si faltan, el flujo avisa y no hace nada (no queda ningún respaldo).
 name: Respaldo diario (base de la tienda)
 on:
   schedule:
@@ -14,18 +17,30 @@ permissions:
   contents: read
 jobs:
   respaldo:
-    name: Respaldo cifrado
+    name: Respaldo cifrado y verificado
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    services:
+      # Base vacía y desechable SOLO para comprobar que el respaldo se restaura (se borra al terminar)
+      desechable:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: solo-para-esta-prueba
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DB_URL: ${{ secrets.SUPABASE_DB_URL_PROD }}
       CLAVE: ${{ secrets.RESPALDO_CLAVE }}
     steps:
+      - uses: actions/checkout@v4
       - name: ¿Están los secretos?
         id: s
         run: |
           if [ -z "$DB_URL" ] || [ -z "$CLAVE" ]; then
-            echo "::warning::Faltan los secretos SUPABASE_DB_URL_PROD y/o RESPALDO_CLAVE. Ver docs/RESPALDOS.md"; echo "ok=no" >> "$GITHUB_OUTPUT"
+            echo "::warning::Faltan los secretos SUPABASE_DB_URL_PROD y/o RESPALDO_CLAVE: NO se hizo ningún respaldo. Ver docs/RESPALDOS.md"
+            echo "### ⚠️ No se hizo respaldo: faltan los secretos (ver docs/RESPALDOS.md)" >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=no" >> "$GITHUB_OUTPUT"
           else echo "ok=si" >> "$GITHUB_OUTPUT"; fi
       - name: Cliente de Postgres 17
         if: steps.s.outputs.ok == 'si'
@@ -35,20 +50,36 @@ jobs:
           sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
-      - name: Respaldo (solo lectura) y cifrado
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: 1. Respaldo (solo lectura)
         if: steps.s.outputs.ok == 'si'
         run: |
           set -euo pipefail
           F="refrimar-$(date -u +%Y%m%d-%H%M)"
-          # Solo lee: pg_dump no modifica nada. Esquemas propios de la app (public, saas) y usuarios de acceso (auth).
-          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --no-owner --no-privileges -n public -n saas -n auth -Fc -f "$F.dump"
-          ls -lh "$F.dump"
+          # Esquemas de la app (public, saas) y cuentas de acceso (auth). pg_dump no modifica nada.
+          pg_dump "$DB_URL" --no-owner --no-privileges -n public -n saas -n auth -Fc -f "$F.dump"
+          echo "F=$F" >> "$GITHUB_ENV"
+          echo "Tamaño: $(du -h "$F.dump" | cut -f1)"
+      - name: 2. Cifrar (AES-256) y borrar la copia sin cifrar
+        if: steps.s.outputs.ok == 'si'
+        run: |
+          set -euo pipefail
           gpg --batch --yes --pinentry-mode loopback --passphrase "$CLAVE" --symmetric --cipher-algo AES256 -o "$F.dump.gpg" "$F.dump"
-          rm -f "$F.dump"; echo "ARCHIVO=$F.dump.gpg" >> "$GITHUB_ENV"
-      - name: Guardar 30 días (cifrado)
+          rm -f "$F.dump"
+      - name: 3. Comprobar que se puede restaurar (en la base desechable)
+        if: steps.s.outputs.ok == 'si'
+        run: |
+          set -euo pipefail
+          # Se descifra el archivo YA cifrado: así se prueba también que la clave lo abre
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$CLAVE" --decrypt -o /tmp/prueba.dump "$F.dump.gpg"
+          bash tools/respaldo/verificar_restauracion.sh /tmp/prueba.dump "postgresql://postgres:solo-para-esta-prueba@localhost:5432/postgres" | tee /tmp/verif.txt
+          rm -f /tmp/prueba.dump
+          { echo "### ✅ Respaldo $F.dump.gpg — restauración verificada"; echo '```'; cat /tmp/verif.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: 4. Guardar 30 días (cifrado)
         if: steps.s.outputs.ok == 'si'
         uses: actions/upload-artifact@v4
         with:
-          name: respaldo-${{ github.run_id }}
-          path: ${{ env.ARCHIVO }}
+          name: respaldo-${{ env.F }}
+          path: ${{ env.F }}.dump.gpg
           retention-days: 30
+          if-no-files-found: error
