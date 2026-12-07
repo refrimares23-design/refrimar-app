@@ -8,18 +8,18 @@ on:
   workflow_dispatch:
     inputs:
       nivel:
-        description: 'suave (5 usuarios) · escalonado (5→200) · pico (150 de golpe)'
+        description: 'suave (5 usuarios) · escalonado (5→200) · pico (150 de golpe) · estres (200→600)'
         required: true
         default: suave
         type: choice
-        options: [suave, escalonado, pico]
+        options: [suave, escalonado, pico, estres]
 permissions:
   contents: read
 jobs:
   carga:
     name: Carga k6 (${{ inputs.nivel || 'suave' }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: grafana/setup-k6-action@v1

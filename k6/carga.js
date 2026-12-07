@@ -8,7 +8,7 @@
 //   - vender un servicio de prueba (escribe en la base de PRUEBAS: pos_facturar)
 // La carga sube por escalones hasta encontrar el límite; se corta sola si los errores pasan del 5 %.
 //
-// Uso:   k6 run -e NIVEL=suave k6/carga.js     (NIVEL: suave | escalonado | pico)
+// Uso:   k6 run -e NIVEL=suave k6/carga.js     (NIVEL: suave | escalonado | pico | estres)
 // ============================================================
 import http from 'k6/http';
 import { check, sleep, group } from 'k6';
@@ -34,6 +34,13 @@ const NIVELES = {
     { duration: '30s', target: 50 }, { duration: '1m', target: 50 },
     { duration: '30s', target: 100 }, { duration: '1m', target: 100 },
     { duration: '30s', target: 200 }, { duration: '1m', target: 200 },
+    { duration: '30s', target: 0 },
+  ],
+  // Estrés: sigue subiendo (200 → 400 → 600) para encontrar el límite; se corta solo si fallan más del 5 %
+  estres: [
+    { duration: '30s', target: 200 }, { duration: '1m', target: 200 },
+    { duration: '30s', target: 400 }, { duration: '1m', target: 400 },
+    { duration: '30s', target: 600 }, { duration: '1m', target: 600 },
     { duration: '30s', target: 0 },
   ],
   // Pico: de golpe a 150 (como una apertura de tienda con muchas cajas)
