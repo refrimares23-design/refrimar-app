@@ -1,0 +1,55 @@
+# Video de capacitación de la cajera: voz (español), grabación de la caja en STAGING (datos ficticios) y montaje.
+# Vive en la rama capacitacion-cajera (no se une a main): no cambia el sistema.
+name: Video de capacitación (staging)
+on:
+  push:
+    branches: [capacitacion-cajera]
+    paths:
+      - 'tests/capacitacion/video/*.json'
+      - 'tests/capacitacion/video/*.mjs'
+      - 'tests/capacitacion/video/*.py'
+      - '.github/workflows/video-capacitacion.yml'
+concurrency:
+  group: staging-e2e          # no corre al mismo tiempo que las pruebas de staging
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  video:
+    name: Video de capacitación
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: tests
+    env:
+      STAGING_URL: https://refrimar-app-staging.refrimar-es23.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Herramientas de video
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install --quiet edge-tts opencv-python-headless numpy pillow fonttools brotli
+      - name: 1. Narración (voz en español)
+        run: python3 capacitacion/video/voz.py
+      - name: 2. Grabar la caja en staging
+        run: npx playwright test -c capacitacion/video/video.config.mjs
+      - name: 3. Montaje
+        run: python3 capacitacion/video/montar.py
+      - name: Guardar el video en la rama
+        if: always()
+        run: |
+          cd capacitacion/video/salida
+          ls -la; du -sh cuadros 2>/dev/null || true
+          mkdir -p ../final && cp -f registro.json voz.json ../final/ 2>/dev/null || true
+          [ -f video.mp4 ] && cp -f video.mp4 ../final/ || true
+          cd ../../..
+          git config user.name "video-capacitacion"; git config user.email "video@users.noreply.github.com"
+          git add -f capacitacion/video/final
+          git commit -q -m "Video de capacitación (staging, datos ficticios)" || echo "sin cambios"
+          git push -q origin HEAD:capacitacion-cajera

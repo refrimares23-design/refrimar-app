@@ -1,0 +1,775 @@
+{
+ "voz": "es-VE-PaolaNeural",
+ "escenas": [
+  {
+   "id": "intro",
+   "tarjeta": "intro",
+   "texto": "Hola. En este video vas a aprender a usar la caja de Refrimar, paso a paso: entrar, abrir tu turno, vender, cobrar, emitir la factura y cerrar tu turno. Fíjate en la parte de la pantalla que se ilumina: ahí es donde tienes que mirar y tocar."
+  },
+  {
+   "id": "e1",
+   "paso": "Paso 1 · Entrar",
+   "cap": true,
+   "foco": [
+    "#l-tienda"
+   ],
+   "texto": "Esta es la pantalla de entrada de la caja. Arriba dice el nombre de tu tienda."
+  },
+  {
+   "id": "e2",
+   "paso": "Paso 1 · Entrar",
+   "foco": [
+    ".su-btn"
+   ],
+   "texto": "Toca Selecciona tu usuario.",
+   "accion": {
+    "t": "click",
+    "sel": ".su-btn"
+   },
+   "esperar": ".su-lista",
+   "volver": false
+  },
+  {
+   "id": "e3",
+   "paso": "Paso 1 · Entrar",
+   "foco": [
+    ".su-lista"
+   ],
+   "texto": "Y busca tu nombre en la lista.",
+   "accion": {
+    "t": "click",
+    "sel": ".su-op",
+    "txt": "ajero"
+   },
+   "volver": false
+  },
+  {
+   "id": "e4",
+   "paso": "Paso 1 · Entrar",
+   "foco": [
+    "#l-dots",
+    "#l-pad"
+   ],
+   "texto": "Ahora escribe tu PIN de cuatro números. Es solo tuyo: no se lo digas a nadie. Al tocar el cuarto número, entras sola.",
+   "accion": {
+    "t": "pin",
+    "digitos": "2222"
+   },
+   "momento": "fin",
+   "esperar": "#f-grid .pc:not(.pc-esq)",
+   "despues": 1.2
+  },
+  {
+   "id": "e5",
+   "paso": "Paso 2 · Conoce tu caja",
+   "cap": true,
+   "texto": "Ya estás en tu caja. Antes de vender, mira dónde está cada cosa."
+  },
+  {
+   "id": "e6",
+   "paso": "Paso 2 · Conoce tu caja",
+   "foco": [
+    ".rail [data-v=\"factura\"]",
+    ".rail [data-v=\"facturas\"]",
+    ".rail [data-v=\"caja\"]"
+   ],
+   "texto": "A la izquierda está el menú. Facturar, para vender. Facturas, para ver las ventas ya hechas. Y Caja, para cerrar tu turno al final del día."
+  },
+  {
+   "id": "e7",
+   "paso": "Paso 2 · Conoce tu caja",
+   "foco": [
+    "#t-tasa",
+    "#t-tienda",
+    "#t-turno"
+   ],
+   "texto": "Arriba ves la tasa de cambio del día, el nombre de tu tienda y el estado de tu turno."
+  },
+  {
+   "id": "e8",
+   "paso": "Paso 2 · Conoce tu caja",
+   "foco": [
+    ".busca",
+    ".cat-bar"
+   ],
+   "texto": "En el centro buscas los productos."
+  },
+  {
+   "id": "e9",
+   "paso": "Paso 2 · Conoce tu caja",
+   "foco": [
+    ".fac-der"
+   ],
+   "zoom": false,
+   "texto": "Y a la derecha se va armando la factura."
+  },
+  {
+   "id": "e10",
+   "paso": "Paso 3 · Abrir turno",
+   "cap": true,
+   "foco": [
+    "#t-turno"
+   ],
+   "texto": "Fíjate aquí: dice Sin turno, en amarillo. Sin un turno abierto no puedes cobrar."
+  },
+  {
+   "id": "e11",
+   "paso": "Paso 3 · Abrir turno",
+   "foco": [
+    "#f-abrir-turno"
+   ],
+   "texto": "Cuenta el efectivo que hay en la gaveta y toca Abrir turno.",
+   "accion": {
+    "t": "click",
+    "sel": "#f-abrir-turno"
+   },
+   "esperar": "#at-u",
+   "volver": false
+  },
+  {
+   "id": "e12",
+   "paso": "Paso 3 · Abrir turno",
+   "foco": [
+    "#at-u"
+   ],
+   "texto": "Escribe cuántos dólares hay en efectivo. En este ejemplo, veinte.",
+   "accion": {
+    "t": "escribir",
+    "sel": "#at-u",
+    "texto": "20",
+    "limpiar": true
+   },
+   "momento": "medio",
+   "volver": false
+  },
+  {
+   "id": "e13",
+   "paso": "Paso 3 · Abrir turno",
+   "foco": [
+    "#at-b"
+   ],
+   "texto": "Y cuántos bolívares. Si no hay, deja el cero."
+  },
+  {
+   "id": "e14",
+   "paso": "Paso 3 · Abrir turno",
+   "foco": [
+    ".mov [data-ok]"
+   ],
+   "texto": "Toca Abrir turno.",
+   "accion": {
+    "t": "click",
+    "sel": ".mov [data-ok]"
+   },
+   "esperar": "#t-turno.ok",
+   "despues": 0.8
+  },
+  {
+   "id": "e15",
+   "paso": "Paso 3 · Abrir turno",
+   "foco": [
+    "#t-turno"
+   ],
+   "texto": "Listo. Ahora dice Turno, en verde. Ya puedes vender."
+  },
+  {
+   "id": "e16",
+   "paso": "Paso 4 · Buscar producto",
+   "cap": true,
+   "foco": [
+    ".busca"
+   ],
+   "texto": "Para buscar un producto, escribe parte del nombre. También puedes pasar el lector de código de barras.",
+   "accion": {
+    "t": "escribir",
+    "sel": "#f-buscar",
+    "texto": "destornillador"
+   },
+   "momento": "medio",
+   "esperar": "#f-res button",
+   "volver": false
+  },
+  {
+   "id": "e17",
+   "paso": "Paso 4 · Buscar producto",
+   "foco": [
+    "#f-res"
+   ],
+   "texto": "En la lista ves el código, cuántos hay en tu tienda y el precio, en bolívares y en dólares."
+  },
+  {
+   "id": "e18",
+   "paso": "Paso 5 · Agregar al carrito",
+   "cap": true,
+   "foco": [
+    "#f-res button"
+   ],
+   "texto": "Toca el producto, o presiona Enter, y entra a la factura.",
+   "accion": {
+    "t": "click",
+    "sel": "#f-res button"
+   },
+   "despues": 1.4
+  },
+  {
+   "id": "e19",
+   "paso": "Paso 5 · Agregar al carrito",
+   "foco": [
+    "#f-carro .li"
+   ],
+   "texto": "Aquí está, a la derecha, con su precio."
+  },
+  {
+   "id": "e20",
+   "paso": "Paso 5 · Agregar al carrito",
+   "foco": [
+    "#f-cat"
+   ],
+   "texto": "También puedes elegir una categoría del catálogo.",
+   "accion": {
+    "t": "elegir",
+    "sel": "#f-cat",
+    "valor": "HERRAMIENTAS"
+   },
+   "despues": 1.0,
+   "volver": false
+  },
+  {
+   "id": "e21",
+   "paso": "Paso 5 · Agregar al carrito",
+   "foco": [
+    {
+     "sel": "#f-grid .pc:not(.agotado):not(.pc-esq)"
+    }
+   ],
+   "texto": "Y tocar la tarjeta del producto.",
+   "accion": {
+    "t": "click",
+    "sel": "#f-grid .pc:not(.agotado):not(.pc-esq)"
+   },
+   "despues": 1.4
+  },
+  {
+   "id": "e22",
+   "paso": "Paso 5 · Agregar al carrito",
+   "foco": [
+    ".busca"
+   ],
+   "texto": "Un truco: escribe el código, un asterisco y la cantidad, y presiona Enter. Así agregas tres de una vez.",
+   "accion": {
+    "t": "escribir",
+    "sel": "#f-buscar",
+    "texto": "STG-0010*3",
+    "enter": true
+   },
+   "momento": "medio",
+   "despues": 1.6
+  },
+  {
+   "id": "e23",
+   "paso": "Paso 5 · Agregar al carrito",
+   "foco": [
+    {
+     "sel": "#f-carro .li .lc",
+     "i": -1
+    },
+    {
+     "sel": "#f-carro .li [data-a=\"quitar\"]",
+     "i": -1
+    }
+   ],
+   "texto": "Con los botones más y menos cambias la cantidad, y con la papelera quitas el producto."
+  },
+  {
+   "id": "e24",
+   "paso": "Paso 6 · Cliente",
+   "cap": true,
+   "foco": [
+    ".cli"
+   ],
+   "texto": "Si el cliente quiere la factura a su nombre, escribe su cédula o su RIF. Si no, la factura sale a consumidor final."
+  },
+  {
+   "id": "e25",
+   "paso": "Paso 6 · Cliente",
+   "foco": [
+    ".cli"
+   ],
+   "texto": "Escribe el número, sin puntos, y toca la lupa.",
+   "accion": {
+    "t": "escribir",
+    "sel": "#c-doc",
+    "texto": "@DOC",
+    "luego": "#c-buscar"
+   },
+   "momento": "fin",
+   "esperar": "#rc-n",
+   "volver": false
+  },
+  {
+   "id": "e26",
+   "paso": "Paso 6 · Cliente",
+   "foco": [
+    ".mbox"
+   ],
+   "zoom": false,
+   "texto": "Si no está registrado, el sistema te avisa. Escribe su nombre y su teléfono.",
+   "accion": {
+    "t": "escribir",
+    "sel": "#rc-n",
+    "texto": "CLIENTE DEMO",
+    "luego_escribir": [
+     "#rc-t",
+     "0000-0000000"
+    ]
+   },
+   "momento": "medio",
+   "volver": false
+  },
+  {
+   "id": "e27",
+   "paso": "Paso 6 · Cliente",
+   "foco": [
+    ".mov [data-ok]"
+   ],
+   "texto": "Toca Registrar, y queda guardado para la próxima vez.",
+   "accion": {
+    "t": "click",
+    "sel": ".mov [data-ok]"
+   },
+   "esperar": "#c-quitar",
+   "despues": 0.8
+  },
+  {
+   "id": "e28",
+   "paso": "Paso 6 · Cliente",
+   "foco": [
+    "#c-info"
+   ],
+   "texto": "Ahora la factura tiene el nombre del cliente."
+  },
+  {
+   "id": "e29",
+   "paso": "Paso 7 · Revisar el total",
+   "cap": true,
+   "foco": [
+    ".fd-pie"
+   ],
+   "texto": "Antes de cobrar, revisa el total con el cliente. En Detalle ves el subtotal, el IVA y la tasa.",
+   "accion": {
+    "t": "click",
+    "sel": "#f-det-btn"
+   },
+   "momento": "medio",
+   "despues": 1.2,
+   "volver": false
+  },
+  {
+   "id": "e30",
+   "paso": "Paso 7 · Revisar el total",
+   "foco": [
+    "#f-siguiente"
+   ],
+   "texto": "Dile el total, pregúntale cómo va a pagar, y toca Siguiente.",
+   "accion": {
+    "t": "click",
+    "sel": "#f-siguiente"
+   },
+   "esperar": "#pf-monto",
+   "despues": 1.0
+  },
+  {
+   "id": "e31",
+   "paso": "Paso 8 · Cobrar",
+   "cap": true,
+   "foco": [
+    "#r-tot"
+   ],
+   "texto": "Esta es la pantalla de cobro. A la izquierda ves el total y lo que falta por cobrar."
+  },
+  {
+   "id": "e32",
+   "paso": "Paso 8 · Cobrar",
+   "foco": [
+    "#p-tabs"
+   ],
+   "texto": "Aquí eliges cómo paga: efectivo, pago móvil, débito, transferencia y otros."
+  },
+  {
+   "id": "e33",
+   "paso": "Paso 8 · Cobrar",
+   "foco": [
+    "#p-tabs",
+    "#p-form"
+   ],
+   "texto": "Con pago móvil escribes el monto, el banco y la referencia. Sin la referencia, el sistema no te deja seguir.",
+   "accion": {
+    "t": "click",
+    "sel": "#p-tabs [data-p=\"pago_movil\"]"
+   },
+   "momento": "medio",
+   "despues": 0.6,
+   "volver": false
+  },
+  {
+   "id": "e34",
+   "paso": "Paso 8 · Cobrar",
+   "foco": [
+    "#p-tabs",
+    "#p-form"
+   ],
+   "texto": "En este ejemplo, el cliente paga en efectivo, en bolívares. El monto ya viene escrito con el total.",
+   "accion": {
+    "t": "click",
+    "sel": "#p-tabs [data-p=\"efectivo\"]"
+   },
+   "momento": "medio",
+   "despues": 0.6,
+   "volver": false
+  },
+  {
+   "id": "e35",
+   "paso": "Paso 8 · Cobrar",
+   "foco": [
+    "#p-emitir"
+   ],
+   "texto": "Si paga exacto, toca Emitir factura. Tócalo una sola vez y espera.",
+   "accion": {
+    "t": "click",
+    "sel": "#p-emitir"
+   },
+   "esperar": {
+    "sel": "#toasts .toast",
+    "txt": "xito"
+   },
+   "despues": 0.3,
+   "volver": false
+  },
+  {
+   "id": "e36",
+   "paso": "Paso 8 · Cobrar",
+   "foco": [
+    {
+     "sel": "#toasts .toast",
+     "txt": "xito"
+    }
+   ],
+   "fijarAviso": true,
+   "texto": "¡Listo! La factura se generó."
+  },
+  {
+   "id": "e37",
+   "paso": "Paso 9 · Emitir la factura",
+   "foco": [
+    ".mov .mbox"
+   ],
+   "zoom": false,
+   "antes": {
+    "esperar": {
+     "sel": ".mov",
+     "txt": "copia de control"
+    }
+   },
+   "texto": "La factura sale por la impresora de la caja. Si te pregunta por la copia de control, normalmente es No.",
+   "accion": {
+    "t": "click",
+    "sel": ".mov [data-no]"
+   },
+   "despues": 1.0,
+   "cap": true
+  },
+  {
+   "id": "e38",
+   "paso": "Paso 9 · Emitir la factura",
+   "foco": [
+    ".rail [data-v=\"facturas\"]"
+   ],
+   "texto": "Para reimprimir una factura, toca Facturas.",
+   "accion": {
+    "t": "click",
+    "sel": ".rail [data-v=\"facturas\"]"
+   },
+   "esperar": "#h-lista tbody tr",
+   "despues": 1.2,
+   "volver": false
+  },
+  {
+   "id": "e39",
+   "paso": "Paso 9 · Emitir la factura",
+   "foco": [
+    {
+     "sel": "#h-lista tbody tr"
+    }
+   ],
+   "texto": "Aquí están las ventas. Toca los tres puntos de la factura.",
+   "accion": {
+    "t": "click",
+    "sel": "#h-lista .dots"
+   },
+   "esperar": ".pop",
+   "despues": 0.6,
+   "volver": false
+  },
+  {
+   "id": "e40",
+   "paso": "Paso 9 · Emitir la factura",
+   "foco": [
+    ".pop"
+   ],
+   "texto": "Y elige Reimprimir. La nota de crédito sale en gris: las devoluciones las hace el encargado.",
+   "accion": {
+    "t": "click",
+    "sel": ".pop button",
+    "txt": "Reimprimir"
+   },
+   "despues": 1.2
+  },
+  {
+   "id": "e41",
+   "paso": "Paso 10 · Consultar inventario",
+   "cap": true,
+   "foco": [
+    ".rail [data-v=\"factura\"]"
+   ],
+   "texto": "Vuelve a Facturar.",
+   "accion": {
+    "t": "click",
+    "sel": ".rail [data-v=\"factura\"]"
+   },
+   "despues": 0.8,
+   "volver": false
+  },
+  {
+   "id": "e42",
+   "paso": "Paso 10 · Consultar inventario",
+   "foco": [
+    ".busca"
+   ],
+   "texto": "Para saber cuánto hay de un producto, búscalo. Stock es lo que hay en tu tienda.",
+   "accion": {
+    "t": "escribir",
+    "sel": "#f-buscar",
+    "texto": "prueba 13"
+   },
+   "momento": "medio",
+   "esperar": "#f-res button",
+   "volver": false
+  },
+  {
+   "id": "e43",
+   "paso": "Paso 10 · Consultar inventario",
+   "foco": [
+    "#f-res button"
+   ],
+   "texto": "Este producto tiene cero. Si intentas venderlo, el sistema te avisa.",
+   "accion": {
+    "t": "escribir",
+    "sel": "#f-buscar",
+    "texto": "STG-0013",
+    "limpiar": true,
+    "enter": true
+   },
+   "esperar": {
+    "sel": "#toasts .toast",
+    "txt": "stock"
+   },
+   "despues": 0.4,
+   "volver": false
+  },
+  {
+   "id": "e44",
+   "paso": "Paso 10 · Consultar inventario",
+   "foco": [
+    {
+     "sel": "#toasts .toast",
+     "txt": "stock"
+    }
+   ],
+   "fijarAviso": true,
+   "texto": "Cuando veas este aviso, no lo vendas y llama al encargado. Cierra el aviso con la equis.",
+   "accion": {
+    "t": "click",
+    "sel": "#toasts .toast .toast-x"
+   },
+   "despues": 0.8
+  },
+  {
+   "id": "e45",
+   "paso": "Paso 11 · Cotización",
+   "cap": true,
+   "foco": [
+    ".busca"
+   ],
+   "texto": "Si el cliente solo quiere un presupuesto, agrega los productos.",
+   "accion": {
+    "t": "escribir",
+    "sel": "#f-buscar",
+    "texto": "STG-0007",
+    "enter": true
+   },
+   "momento": "medio",
+   "despues": 1.2,
+   "volver": false
+  },
+  {
+   "id": "e46",
+   "paso": "Paso 11 · Cotización",
+   "foco": [
+    "#f-cotizar"
+   ],
+   "texto": "Y toca Cotizar.",
+   "accion": {
+    "t": "click",
+    "sel": "#f-cotizar"
+   },
+   "esperar": "#ct-tel",
+   "volver": false
+  },
+  {
+   "id": "e47",
+   "paso": "Paso 11 · Cotización",
+   "foco": [
+    ".mbox"
+   ],
+   "zoom": false,
+   "texto": "Escribe su teléfono y toca Guardar y abrir WhatsApp. El mensaje sale listo para enviar. No es una venta, y vale siete días.",
+   "accion": {
+    "t": "escribir",
+    "sel": "#ct-tel",
+    "texto": "0414-0000000",
+    "luego": ".mov [data-si]"
+   },
+   "momento": "fin",
+   "esperar": {
+    "sel": "#toasts .toast",
+    "txt": "Cotizaci"
+   },
+   "despues": 1.6
+  },
+  {
+   "id": "e48",
+   "paso": "Paso 12 · Cerrar turno",
+   "cap": true,
+   "foco": [
+    ".rail [data-v=\"caja\"]"
+   ],
+   "texto": "Al final del día, toca Caja.",
+   "accion": {
+    "t": "click",
+    "sel": ".rail [data-v=\"caja\"]"
+   },
+   "esperar": "#cj-filas .ap",
+   "despues": 1.4,
+   "volver": false
+  },
+  {
+   "id": "e49",
+   "paso": "Paso 12 · Cerrar turno",
+   "foco": [
+    "#cj-filas"
+   ],
+   "texto": "Este es el arqueo de tu turno. Para cada forma de pago ves lo que dice el sistema."
+  },
+  {
+   "id": "e50",
+   "paso": "Paso 12 · Cerrar turno",
+   "foco": [
+    "#cj-filas"
+   ],
+   "texto": "Cuenta los bolívares y los dólares por separado, y escribe cada total en Conteo.",
+   "accion": {
+    "t": "conteo"
+   },
+   "momento": "medio",
+   "despues": 0.8,
+   "volver": false
+  },
+  {
+   "id": "e51",
+   "paso": "Paso 12 · Cerrar turno",
+   "foco": [
+    "#cj-rec"
+   ],
+   "texto": "Si la diferencia queda en cero y en verde, todo cuadra. Si sale en rojo, vuelve a contar y explícalo en Observaciones."
+  },
+  {
+   "id": "e52",
+   "paso": "Paso 12 · Cerrar turno",
+   "foco": [
+    "#cj-cerrar"
+   ],
+   "texto": "Toca Guardar y cerrar turno.",
+   "accion": {
+    "t": "click",
+    "sel": "#cj-cerrar"
+   },
+   "esperar": ".ref-dlg",
+   "despues": 0.6,
+   "volver": false
+  },
+  {
+   "id": "e53",
+   "paso": "Paso 12 · Cerrar turno",
+   "foco": [
+    ".ref-dlg"
+   ],
+   "zoom": false,
+   "texto": "Y confirma con Cerrar turno.",
+   "accion": {
+    "t": "click",
+    "sel": ".ref-dlg-si"
+   },
+   "esperar": {
+    "sel": "#toasts .toast",
+    "txt": "Turno cerrado"
+   },
+   "despues": 0.3,
+   "volver": false
+  },
+  {
+   "id": "e54",
+   "paso": "Paso 12 · Cerrar turno",
+   "foco": [
+    {
+     "sel": "#toasts .toast",
+     "txt": "Turno cerrado"
+    }
+   ],
+   "fijarAviso": true,
+   "texto": "Tu turno quedó cerrado, y el cierre le llega al encargado."
+  },
+  {
+   "id": "e55",
+   "paso": "Paso 12 · Cerrar turno",
+   "foco": [
+    "#t-user"
+   ],
+   "texto": "Por último, toca tu nombre…",
+   "accion": {
+    "t": "click",
+    "sel": "#t-user"
+   },
+   "esperar": "#t-menu:not(.hide)",
+   "volver": false
+  },
+  {
+   "id": "e56",
+   "paso": "Paso 12 · Cerrar turno",
+   "foco": [
+    "#t-menu"
+   ],
+   "texto": "…y Cerrar sesión. Hazlo siempre al irte.",
+   "accion": {
+    "t": "click",
+    "sel": "#t-menu [data-m=\"salir\"]"
+   },
+   "esperar": "#login:not(.hide)",
+   "despues": 1.2
+  },
+  {
+   "id": "outro",
+   "tarjeta": "outro",
+   "texto": "¡Listo! Ya sabes entrar, abrir tu turno, vender, cobrar, facturar y cerrar tu caja. Ten la hoja rápida junto a la caja. Y si algo sale mal: lee el aviso, no repitas la venta, y llama al encargado. ¡Mucho éxito!"
+  }
+ ]
+}
