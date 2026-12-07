@@ -1,0 +1,26 @@
+# Pruebas de carga con k6 — SOLO contra staging. Se corren a mano desde la pestaña Actions.
+name: Carga (k6, solo staging)
+on:
+  workflow_dispatch:
+    inputs:
+      nivel:
+        description: 'suave (5 usuarios) · escalonado (5→200) · pico (150 de golpe)'
+        required: true
+        default: suave
+        type: choice
+        options: [suave, escalonado, pico]
+permissions:
+  contents: read
+jobs:
+  carga:
+    name: Carga k6 (${{ inputs.nivel }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Prueba de carga contra STAGING
+        run: k6 run -e NIVEL=${{ inputs.nivel }} k6/carga.js
+      - name: Resumen
+        if: always()
+        run: test -f resumen.md && cat resumen.md >> "$GITHUB_STEP_SUMMARY" || true
