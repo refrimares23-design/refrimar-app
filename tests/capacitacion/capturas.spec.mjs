@@ -132,15 +132,20 @@ test('01 ingresar al sistema', async ({ context, page }) => {
   await expect(page.locator('#login')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#l-user option', { hasText: CAJERA })).toHaveCount(1, { timeout: 20_000 });
   await pausa(page, 1200);
-  await cap(page, '01-login', [{ sel: '#l-tienda', n: 1, lado: 'izq' }, { sel: '#l-user', n: 2, lado: 'izq' }, { sel: '#l-pad', n: 3, lado: 'izq' }]);
-  await page.locator('#l-user').selectOption(CAJERA);
+  const L = { zona: '.lbox', margen: 50 };
+  await cap(page, '01-login', [{ sel: '#l-tienda', n: 1, lado: 'izq' }, { sel: '.lop[data-lm="pin"]', n: 2, lado: 'izq' }, { sel: '.su-btn', n: 3, lado: 'izq' }, { sel: '#l-pad', n: 4, lado: 'izq' }], L);
+  await page.locator('.su-btn').click();
+  await expect(page.locator('.su-lista')).toBeVisible();
+  await pausa(page);
+  await cap(page, '01b-login-lista', [{ sel: '.su-op', txt: 'ajero', n: 1, lado: 'izq' }], L);
+  await page.locator('.su-op').filter({ hasText: /cajero prueba/i }).click();
   await pausa(page);
   await tocarPin(page, '22');
-  await cap(page, '02-login-pin', [{ sel: '#l-user', n: 1, lado: 'izq' }, { sel: '#l-dots', n: 2, lado: 'izq' }, { sel: '#l-pad [data-k="borrar"]', n: 3, lado: 'izq' }]);
+  await cap(page, '02-login-pin', [{ sel: '.su-btn', n: 1, lado: 'izq' }, { sel: '#l-dots', n: 2, lado: 'izq' }, { sel: '#l-pad [data-k="borrar"]', n: 3, lado: 'izq' }], L);
   await page.locator('#l-pad [data-k="borrar"]').click();
   await tocarPin(page, '0000');
   await expect(page.locator('#l-msg')).toContainText('PIN incorrecto', { timeout: 20_000 });
-  await cap(page, '03-login-error', [{ sel: '#l-msg', n: 1, lado: 'izq', pad: 8 }]);
+  await cap(page, '03-login-error', [{ sel: '#l-msg', n: 1, lado: 'izq', pad: 8 }], L);
   await pausa(page);
   await tocarPin(page, PIN[CAJERA]);
   await expect(page.locator('#app')).toBeVisible({ timeout: 30_000 });
@@ -172,7 +177,7 @@ test('02 abrir turno', async ({ context, page }) => {
   await page.locator('#at-u').fill('20');
   await page.locator('#at-b').fill('0');
   await pausa(page);
-  await cap(page, '08-abrir-turno', [{ sel: '#at-u', n: 1 }, { sel: '#at-b', n: 2 }, { sel: '.mov [data-ok]', n: 3 }], { zona: '.mbox' });
+  await cap(page, '08-abrir-turno', [{ sel: '#at-u', n: 1, lado: 'izq' }, { sel: '#at-b', n: 2, lado: 'der' }, { sel: '.mov [data-ok]', n: 3, lado: 'der' }], { zona: '.mbox', margen: 52 });
   await page.locator('.mov [data-ok]').click();
   await expect(page.locator('#t-turno-v')).toContainText('Turno ', { timeout: 20_000 });
   await expect(page.locator('#toasts .toast').first()).toBeVisible();
@@ -215,23 +220,24 @@ test('03 venta completa', async ({ context, page }) => {
   await quitarAvisos(page);
   await cap(page, '14-carrito', [
     { sel: '#f-carro .li [data-a="menos"]', i: -1, n: 1, lado: 'arr' }, { sel: '#f-carro .li [data-a="cant"]', i: -1, n: 2, lado: 'aba' },
-    { sel: '#f-carro .li [data-a="mas"]', i: -1, n: 3, lado: 'arr' }, { sel: '#f-carro .li [data-a="quitar"]', i: -1, n: 4, lado: 'der' }]);
+    { sel: '#f-carro .li [data-a="mas"]', i: -1, n: 3, lado: 'arr' }, { sel: '#f-carro .li [data-a="quitar"]', i: -1, n: 4, lado: 'der' }], { zona: '.fac-der', margen: 46 });
   // Cliente nuevo (documento ficticio que cambia en cada corrida)
   const doc = '9' + String(Date.now()).slice(-7);
   await page.locator('#c-tipo').selectOption('V');
   await page.locator('#c-doc').fill(doc);
   await pausa(page);
-  await cap(page, '15-cliente-documento', [{ sel: '#c-tipo', n: 1, lado: 'izq' }, { sel: '#c-doc', n: 2, lado: 'arr' }, { sel: '#c-buscar', n: 3, lado: 'der' }]);
+  await cap(page, '15-cliente-documento', [{ sel: '#c-tipo', n: 1, lado: 'izq' }, { sel: '#c-doc', n: 2, lado: 'arr' }, { sel: '#c-buscar', n: 3, lado: 'der' }], { zona: '.fac-der', margen: 46 });
   await page.locator('#c-buscar').click();
   await expect(page.locator('#rc-n')).toBeVisible();
   await page.locator('#rc-n').pressSequentially('CLIENTE DEMO CAPACITACION', { delay: 30 });
   await page.locator('#rc-t').fill('0000-0000000');
   await pausa(page);
-  await cap(page, '16-cliente-registrar', [{ sel: '#rc-n', n: 1 }, { sel: '#rc-t', n: 2 }, { sel: '.mov [data-sin]', n: 3 }, { sel: '.mov [data-ok]', n: 4 }], { zona: '.mbox' });
+  await cap(page, '16-cliente-registrar', [{ sel: '#rc-n', n: 1, lado: 'izq' }, { sel: '#rc-t', n: 2, lado: 'izq' }, { sel: '.mov [data-sin]', n: 3, lado: 'izq' }, { sel: '.mov [data-ok]', n: 4, lado: 'der' }], { zona: '.mbox', margen: 52 });
   await page.locator('.mov [data-ok]').click();
   await expect(page.locator('#c-info')).toContainText('CLIENTE DEMO', { timeout: 20_000 });
   await pausa(page);
-  await cap(page, '17-cliente-listo', [{ sel: '#c-info', n: 1, lado: 'izq' }, { sel: '#toasts .toast', i: -1, n: 2 }]);
+  await cap(page, '17-cliente-listo', [{ sel: '#c-info', n: 1, lado: 'izq' }]);
+  await cap(page, '17b-cliente-aviso', [{ sel: '#toasts .toast', i: -1, n: 1, lado: 'izq' }]);
   // Buscar un cliente que ya existe (el mismo): como no tiene correo, el sistema lo pide
   await page.locator('#c-quitar').click();
   await page.locator('#c-doc').fill(doc);
@@ -239,7 +245,7 @@ test('03 venta completa', async ({ context, page }) => {
   const correo = page.locator('#dc-email');
   if (await correo.waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false)) {
     await pausa(page);
-    await cap(page, '18-cliente-correo', [{ sel: '#dc-email', n: 1 }, { sel: '.mov [data-c]', n: 2 }, { sel: '.mov [data-ok]', n: 3 }], { zona: '.mbox' });
+    await cap(page, '18-cliente-correo', [{ sel: '#dc-email', n: 1, lado: 'izq' }, { sel: '.mov [data-c]', n: 2, lado: 'izq' }, { sel: '.mov [data-ok]', n: 3, lado: 'der' }], { zona: '.mbox', margen: 52 });
     await page.locator('.mov [data-c]').click();
   } else log({ captura: '18-cliente-correo', nota: 'no pidió correo' });
   await expect(page.locator('#c-info')).toContainText('CLIENTE DEMO');
@@ -247,22 +253,22 @@ test('03 venta completa', async ({ context, page }) => {
   // Totales
   await page.locator('#f-det-btn').click();
   await pausa(page);
-  await cap(page, '19-totales', [{ sel: '#f-cant', n: 1, lado: 'izq' }, { sel: '#f-total', n: 2, lado: 'izq' }, { sel: '#f-detalle', n: 3, lado: 'izq' }, { sel: '#f-siguiente', n: 4, lado: 'izq' }]);
+  await cap(page, '19-totales', [{ sel: '#f-cant', n: 1, lado: 'izq' }, { sel: '#f-total', n: 2, lado: 'izq' }, { sel: '#f-detalle', n: 3, lado: 'izq' }, { sel: '#f-siguiente', n: 4, lado: 'izq' }], { zona: '.fac-der', margen: 46 });
   // Cobrar
   await page.locator('#f-siguiente').click();
   await expect(page.locator('#v-cobro')).toBeVisible();
   await expect(page.locator('#pf-monto')).toBeVisible();
   await pausa(page, 900);
   await cap(page, '20-cobro', [{ sel: '#r-cli', n: 1 }, { sel: '#r-tot', n: 2 }, { sel: '#p-tabs', n: 3 }, { sel: '#p-form', n: 4 }, { sel: '#p-lista', n: 5 }, { sel: '#p-emitir', n: 6 }]);
-  await cap(page, '21-efectivo', [{ sel: '#pf-mon', n: 1, lado: 'arr' }, { sel: '#pf-monto', n: 2, lado: 'arr' }, { sel: '#pf-add', n: 3, lado: 'arr' }, { sel: '#p-emitir', n: 4, lado: 'arr' }]);
+  await cap(page, '21-efectivo', [{ sel: '#pf-mon', n: 1, lado: 'arr' }, { sel: '#pf-monto', n: 2, lado: 'arr' }, { sel: '#pf-add', n: 3, lado: 'arr' }, { sel: '#p-emitir', n: 4, lado: 'arr' }], { zona: '.cob-der', margen: 46 });
   await page.locator('#p-emitir').click();
   await expect(page.locator('#toasts .toast', { hasText: 'Factura' })).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(250);
-  await cap(page, '22-factura-emitida', [{ sel: '#toasts .toast', txt: 'Factura', n: 1, lado: 'izq' }]);
+  await cap(page, '22-factura-emitida', [{ sel: '#toasts .toast', txt: 'xito', n: 1, lado: 'izq' }]);
   const control = page.locator('.mov', { hasText: 'copia de control' });
   await expect(control).toBeVisible({ timeout: 30_000 });
   await pausa(page);
-  await cap(page, '23-copia-control', [{ sel: '.mov [data-no]', n: 1 }, { sel: '.mov [data-si]', n: 2 }], { zona: '.mbox' });
+  await cap(page, '23-copia-control', [{ sel: '.mov [data-no]', n: 1, lado: 'izq' }, { sel: '.mov [data-si]', n: 2, lado: 'der' }], { zona: '.mbox', margen: 52 });
   await page.locator('.mov [data-no]').click();
   await expect(page.locator('#f-carro .li')).toHaveCount(0);
   await pausa(page, 900);
@@ -280,7 +286,7 @@ test('04 pago en dolares con vuelto', async ({ context, page }) => {
   // Pago móvil sin referencia: el sistema avisa
   await page.locator('#p-tabs [data-p="pago_movil"]').click();
   await pausa(page);
-  await cap(page, '24-pago-movil', [{ sel: '#p-tabs [data-p="pago_movil"]', n: 1 }, { sel: '#pf-monto', n: 2, lado: 'arr' }, { sel: '#pf-banco', n: 3, lado: 'arr' }, { sel: '#pf-ref', n: 4, lado: 'arr' }]);
+  await cap(page, '24-pago-movil', [{ sel: '#p-tabs [data-p="pago_movil"]', n: 1 }, { sel: '#pf-monto', n: 2, lado: 'arr' }, { sel: '#pf-banco', n: 3, lado: 'arr' }, { sel: '#pf-ref', n: 4, lado: 'arr' }], { zona: '.cob-der', margen: 46 });
   await page.locator('#pf-add').click();
   await expect(page.locator('#toasts .toast', { hasText: 'referencia' })).toBeVisible();
   await cap(page, '25-pago-movil-sin-referencia', [{ sel: '#pf-ref', n: 1, lado: 'arr' }, { sel: '#toasts .toast', txt: 'referencia', n: 2, lado: 'izq' }]);
@@ -297,7 +303,7 @@ test('04 pago en dolares con vuelto', async ({ context, page }) => {
   await page.locator('#p-emitir').click();
   await expect(page.locator('#vt-sin')).toBeVisible();
   await pausa(page);
-  await cap(page, '27-vuelto', [{ sel: '.mov [data-v="1"]', n: 1, lado: 'der' }, { sel: '#vt-rest', n: 2, lado: 'izq' }, { sel: '#vt-sin', n: 3 }, { sel: '.mov [data-ok]', n: 4 }], { zona: '.mbox' });
+  await cap(page, '27-vuelto', [{ sel: '.mov [data-v="1"]', n: 1, lado: 'der' }, { sel: '#vt-rest', n: 2, lado: 'der' }, { sel: '#vt-sin', n: 3, lado: 'izq' }, { sel: '.mov [data-ok]', n: 4, lado: 'der' }], { zona: '.mbox', margen: 52 });
   await page.locator('.mov [data-ok]').click();
   await expect(page.locator('#toasts .toast', { hasText: 'Factura' })).toBeVisible({ timeout: 30_000 });
   const control = page.locator('.mov', { hasText: 'copia de control' });
@@ -317,7 +323,7 @@ test('05 facturas y reimprimir', async ({ context, page }) => {
   await page.locator('#h-lista .dots').first().click();
   await expect(page.locator('.pop')).toBeVisible();
   await pausa(page);
-  await cap(page, '29-facturas-menu', [{ sel: '.pop button', txt: 'Reimprimir', n: 1, lado: 'izq' }, { sel: '.pop button', txt: 'Nota de crédito', n: 2, lado: 'izq' }, { sel: '.pop button', txt: 'Ver detalle', n: 3, lado: 'izq' }]);
+  await cap(page, '29-facturas-menu', [{ sel: '.pop button', txt: 'Ver detalle', n: 1, lado: 'izq' }, { sel: '.pop button', txt: 'Reimprimir', n: 2, lado: 'izq' }, { sel: '.pop button', txt: 'Nota de crédito', n: 3, lado: 'izq' }, { sel: '.pop button', txt: 'Copia de control', n: 4, lado: 'izq' }]);
   const nc = page.locator('.pop button', { hasText: 'Nota de crédito' });
   log({ dato: 'nota_credito_deshabilitada_para_cajera', valor: await nc.isDisabled().catch(() => null) });
   await page.locator('.pop button', { hasText: 'Reimprimir' }).click();
@@ -366,7 +372,7 @@ test('07 cotizacion', async ({ context, page }) => {
   await page.locator('#ct-tel').pressSequentially('0414-0000000', { delay: 40 });
   await page.locator('#ct-nom').fill('CLIENTE DEMO');
   await pausa(page);
-  await cap(page, '36-cotizar', [{ sel: '#ct-tel', n: 1 }, { sel: '#ct-nom', n: 2 }, { sel: '.mov [data-si]', n: 3 }], { zona: '.mbox' });
+  await cap(page, '36-cotizar', [{ sel: '#ct-tel', n: 1, lado: 'izq' }, { sel: '#ct-nom', n: 2, lado: 'izq' }, { sel: '.mov [data-si]', n: 3, lado: 'der' }], { zona: '.mbox', margen: 52 });
   await page.locator('.mov [data-si]').click();
   await expect(page.locator('#toasts .toast', { hasText: 'Cotización' })).toBeVisible({ timeout: 30_000 });
   await cap(page, '37-cotizacion-guardada', [{ sel: '#toasts .toast', txt: 'Cotización', n: 1, lado: 'izq' }]);
@@ -425,16 +431,18 @@ test('09 cerrar turno', async ({ context, page }) => {
   await page.locator('#cj-cerrar').click();
   await expect(page.locator('.ref-dlg')).toBeVisible();
   await pausa(page);
-  await cap(page, '43-cerrar-confirmar', [{ sel: '.ref-dlg-si', n: 1 }], { zona: '.ref-dlg' });
+  await cap(page, '43-cerrar-confirmar', [{ sel: '.ref-dlg-no', n: 1, lado: 'izq' }, { sel: '.ref-dlg-si', n: 2, lado: 'der' }], { zona: '.ref-dlg', margen: 52 });
   await page.locator('.ref-dlg-si').click();
   await expect(page.locator('#toasts .toast', { hasText: 'Turno cerrado' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#t-turno-v')).toHaveText('Sin turno', { timeout: 20_000 });
   await page.waitForTimeout(300);
   await cap(page, '44-turno-cerrado', [{ sel: '#toasts .toast', txt: 'Turno cerrado', n: 1, lado: 'izq' }, { sel: '#t-turno', n: 2 }]);
   // Cerrar sesión
+  await quitarAvisos(page);
   await page.locator('#t-user').click();
   await expect(page.locator('#t-menu')).toBeVisible();
   await pausa(page);
-  await cap(page, '45-menu-usuario', [{ sel: '#t-menu [data-m="cambiar"]', n: 1, lado: 'izq' }, { sel: '#t-menu [data-m="salir"]', n: 2, lado: 'izq' }]);
+  await cap(page, '45-menu-usuario', [{ sel: '#t-menu .mh', n: 1, lado: 'izq' }, { sel: '#t-menu [data-m="cambiar"]', n: 2, lado: 'izq' }, { sel: '#t-menu [data-m="salir"]', n: 3, lado: 'izq' }]);
   log({ dato: 'ir_al_sistema_administrativo_visible_para_cajera', valor: await page.locator('#m-admin').isVisible() });
   await page.locator('#t-menu [data-m="salir"]').click();
   await expect(page.locator('#login')).toBeVisible();
@@ -448,7 +456,7 @@ test('10 sin internet', async ({ context, page }) => {
   await context.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await pausa(page, 900);
-  await cap(page, '46-sin-internet', [{ sel: '#r-sync', n: 1 }]);
+  await cap(page, '46-sin-internet', [{ sel: '#ref-netbar', n: 1, lado: 'aba' }, { sel: '#r-sync', n: 2 }]);
   await context.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await pausa(page, 900);
