@@ -48,3 +48,19 @@ Resultados en el resumen de la ejecución.
 - No unir directo a `main` sin pasar por `staging`.
 - No poner claves de producción en staging (ni al revés).
 - No correr pruebas de carga ni la semilla contra la base de la tienda.
+
+## Protección de main (hacerlo una vez, desde tu cuenta de GitHub)
+1. Repositorio → **Settings** → **Rules** → **Rulesets** → **New branch ruleset**.
+2. Nombre: `Proteger main` · Enforcement: **Active** · Target branches: **Include default branch** (main).
+3. Marca **Restrict deletions**, **Block force pushes**, **Require a pull request before merging** (0 aprobaciones)
+   y **Require status checks to pass** con:
+   - `Base de datos (SQL)`
+   - `Pantallas y flujos (Playwright, simulado)`
+   - `Worker y configuración (wrangler, sin publicar)`
+   - `Staging de punta a punta`
+4. **Save changes**.
+
+Aunque no esté activada, el **candado de Cloudflare** ya impide publicar en la tienda si las pruebas obligatorias fallan.
+
+## Respaldos
+Ver `docs/RESPALDOS.md`.
