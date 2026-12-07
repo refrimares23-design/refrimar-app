@@ -1,0 +1,44 @@
+# Capturas y videos para el manual de la cajera. Corre SOLO contra STAGING (datos ficticios).
+# Vive en la rama capacitacion-cajera (no se une a main): no cambia el sistema.
+name: Capturas de capacitación (staging)
+on:
+  push:
+    branches: [capacitacion-cajera]
+    paths:
+      - 'tests/capacitacion/*.mjs'
+      - '.github/workflows/capturas-capacitacion.yml'
+concurrency:
+  group: staging-e2e          # no corre al mismo tiempo que las pruebas de staging
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  capturas:
+    name: Capturas de capacitación
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tests
+    env:
+      STAGING_URL: https://refrimar-app-staging.refrimar-es23.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y -qq fonts-noto-color-emoji >/dev/null || true
+      - name: Recorrer la caja en staging
+        run: npx playwright test -c capacitacion/playwright.config.mjs
+        continue-on-error: true
+      - name: Resumen
+        run: cat capacitacion/salida/registro.jsonl || true
+      - name: Guardar capturas en la rama
+        run: |
+          git config user.name "capturas-capacitacion"
+          git config user.email "capturas@users.noreply.github.com"
+          git add -f capacitacion/salida
+          git commit -q -m "Capturas de capacitación (staging, datos ficticios)" || echo "sin cambios"
+          git push -q origin HEAD:capacitacion-cajera
