@@ -8,7 +8,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : 3,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'informe' }]],
+  reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never', outputFolder: 'informe' }]] : [['list'], ['html', { open: 'never', outputFolder: 'informe' }]],
   use: { trace: 'retain-on-failure', screenshot: 'only-on-failure', locale: 'es-VE', timezoneId: 'America/Caracas', ...navegador },
   projects: [
     { name: 'humo', testDir: './humo', use: { baseURL: 'http://127.0.0.1:8787', viewport: { width: 1366, height: 800 } } },

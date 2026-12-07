@@ -14,7 +14,7 @@ permissions:
 jobs:
   base-de-datos:
     name: Base de datos (SQL)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
       postgres:
@@ -38,7 +38,7 @@ jobs:
 
   humo:
     name: Pantallas y flujos (Playwright, simulado)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:
@@ -64,7 +64,7 @@ jobs:
 
   worker:
     name: Worker y configuración (wrangler, sin publicar)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
