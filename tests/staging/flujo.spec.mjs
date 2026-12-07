@@ -13,6 +13,16 @@ test('staging apunta a la base de pruebas, nunca a la de la tienda', async ({ pa
 
 test('el cajero entra con PIN, vende y baja la existencia', async ({ context, page }) => {
   await prepararCaja(context);
+  // Diagnóstico: si algo falla, en el registro de GitHub queda qué respondió la base y qué dijo la pantalla
+  const diag = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') diag.push('consola: ' + m.text().slice(0, 300)); });
+  page.on('pageerror', (e) => diag.push('error: ' + String(e.message || e).slice(0, 300)));
+  page.on('response', async (r) => { if (/\/rpc\/(pos_|turno|sesion)/.test(r.url())) { let b = ''; try { b = (await r.text()).slice(0, 300); } catch (e) {} diag.push(r.status() + ' ' + r.url().split('/rpc/')[1] + ' → ' + b); } });
+  test.info().setTimeout(90_000);
+  const mostrar = async () => {
+    const pantalla = await page.evaluate(() => [...document.querySelectorAll('.nk-toast, .toast, [role=alert], .ref-dlg, .pq-ov, .pc-ov, #p-lista, #v-cobro .err, #l-msg')].map((e) => e.innerText.trim()).filter(Boolean).join(' | ').slice(0, 800));
+    console.log('--- DIAGNÓSTICO VENTA ---\n' + diag.join('\n') + '\nPantalla: ' + pantalla);
+  };
   await entrarPos(page, 'CAJERO PRUEBA');
   await expect(page.locator('#app')).toBeVisible({ timeout: 20_000 });
   const codigo = 'STG-0007';
@@ -26,7 +36,9 @@ test('el cajero entra con PIN, vende y baja la existencia', async ({ context, pa
   await page.locator('#f-siguiente').click();
   await expect(page.locator('#v-cobro')).toBeVisible();
   await page.locator('#p-emitir').click();
-  await expect.poll(() => existencia(page, codigo), { timeout: 30_000, message: 'La existencia debe bajar 1 después de la venta' }).toBe(antes - 1);
+  try {
+    await expect.poll(() => existencia(page, codigo), { timeout: 30_000, message: 'La existencia debe bajar 1 después de la venta' }).toBe(antes - 1);
+  } catch (e) { await mostrar(); throw e; }
 });
 
 test('PIN equivocado no deja entrar', async ({ context, page }) => {
