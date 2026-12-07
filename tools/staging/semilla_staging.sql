@@ -36,7 +36,7 @@ insert into usuarios (id, nombre, pin, rol, activo, estado, permisos, sucursal_i
   '["facturacion","caja","inventario","cotizaciones","clientes","reportes","devoluciones"]'::jsonb,
   '00000000-0000-0000-0000-000000000001', '{00000000-0000-0000-0000-000000000001}'),
  ('00000000-0000-0000-0000-00000000ee01', 'VENDEDOR PRUEBA', '318aee3fed8c9d040d35a7fc1fa776fb31303833aa2de885354ddf3d44d8fb69' /* sha256 de 3333 */, 'vendedor', true, 'activo',
-  '["cotizaciones","clientes"]'::jsonb,
+  '["v2","clientes","registrar_clientes","cotizaciones","cotizar"]'::jsonb,
   '00000000-0000-0000-0000-0000000000a2', '{00000000-0000-0000-0000-0000000000a2}')
 on conflict (id) do update set nombre = excluded.nombre, pin = excluded.pin, rol = excluded.rol, activo = true, estado = 'activo',
     permisos = excluded.permisos, sucursal_id = excluded.sucursal_id, sucursales = excluded.sucursales;
@@ -87,6 +87,12 @@ select ('00000000-0000-0000-0000-0000000c' || lpad(i::text, 4, '0'))::uuid,
        case when i <= 5 then 500 else 0 end, true, '00000000-0000-0000-0000-000000000001', i <= 5
 from generate_series(1, 50) i
 on conflict (id) do update set nombre = excluded.nombre;
+
+-- Turno abierto para el cajero de prueba (la caja exige un turno para vender)
+insert into turnos (numero, usuario_id, usuario_nombre, sucursal_id, sucursal_nombre, terminal, estado, fondo_usd, fondo_bs)
+select 'T-STG-' || to_char(now(), 'YYMMDDHH24MI'), '00000000-0000-0000-0000-00000000ca01', 'CAJERO PRUEBA',
+       '00000000-0000-0000-0000-000000000001', 'Casa Matriz (prueba)', 'CAJA PRUEBA', 'activo', 20, 0
+where not exists (select 1 from turnos where usuario_nombre = 'CAJERO PRUEBA' and estado = 'activo');
 
 select 'Semilla de STAGING lista' as resultado,
        (select count(*) from productos) productos, (select count(*) from sucursal_stock) existencias,
