@@ -30,10 +30,13 @@ export async function entrarPos(page, usuario) {
   await page.keyboard.type(PIN[usuario]);
 }
 
-// Lee las existencias con la misma conexión (y la misma sesión) que usa la app
-export async function existencia(page, codigo) {
-  return page.evaluate(async ([c, s]) => {
-    const r = await window.supabaseClient.from('sucursal_stock').select('stock').eq('producto_codigo', c).eq('sucursal_id', s).maybeSingle();
+// Lee las existencias con la misma conexión (y la misma sesión) que usa la app.
+// La Casa Matriz guarda su existencia en productos.stock; las demás tiendas en sucursal_stock.
+export async function existencia(page, codigo, tienda = TIENDA) {
+  return page.evaluate(async ([c, s, casa]) => {
+    const r = casa
+      ? await window.supabaseClient.from('productos').select('stock').eq('codigo', c).maybeSingle()
+      : await window.supabaseClient.from('sucursal_stock').select('stock').eq('producto_codigo', c).eq('sucursal_id', s).maybeSingle();
     return r.data ? Number(r.data.stock) : null;
-  }, [codigo, TIENDA.id]);
+  }, [codigo, tienda.id, tienda.id === TIENDA.id]);
 }
