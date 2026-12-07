@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
+  checks: read
 jobs:
   e2e-staging:
     name: Staging de punta a punta
@@ -32,14 +33,19 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - name: Esperar a que staging tenga la versión nueva
+      - name: Esperar a que Cloudflare publique este cambio en staging
         if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # Cloudflare tarda ~1-2 min en publicar después del push
-          for i in $(seq 1 30); do
-            if curl -fsS "$STAGING_URL/sw.js" | grep -q "$(grep -o "refrimar-v[0-9.]*" ../sw.js | head -1)"; then sleep 60; break; fi
-            sleep 10
+          # Cloudflare publica staging solo después de que pasan las pruebas obligatorias (candado)
+          for i in $(seq 1 60); do
+            c=$(gh api repos/${{ github.repository }}/commits/${{ github.sha }}/check-runs --jq '[.check_runs[] | select(.name=="Workers Builds: refrimar-app-staging")][0] | (.status + ":" + (.conclusion // ""))' 2>/dev/null || true)
+            echo "Publicación en staging: ${c:-esperando}"
+            case "$c" in completed:success) sleep 20; exit 0;; completed:*) echo "::error::La publicación en staging falló"; exit 1;; esac
+            sleep 15
           done
+          echo "::error::Staging no se publicó a tiempo"; exit 1
       - name: Pruebas contra staging
         run: npx playwright test --project=staging
       - name: Informe
