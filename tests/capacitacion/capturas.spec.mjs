@@ -146,7 +146,7 @@ test('01 ingresar al sistema', async ({ context, page }) => {
   await expect(page.locator('#app')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#f-n')).toContainText(/\d+ productos/, { timeout: 30_000 });
   const guia = page.locator('.gg-raiz');
-  if (await guia.isVisible({ timeout: 8000 }).catch(() => false)) {
+  if (await guia.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false)) {
     await pausa(page, 900);
     await cap(page, '04-guia', [{ sel: '.gg-card [data-g="sig"]', n: 1 }, { sel: '.gg-card [data-g="saltar"]', n: 2 }]);
     await page.locator('.gg-card [data-g="saltar"]').click();
@@ -181,6 +181,7 @@ test('02 abrir turno', async ({ context, page }) => {
 
 // ---------- 03. Venta completa: buscar, agregar, cliente, totales, cobrar, factura ----------
 test('03 venta completa', async ({ context, page }) => {
+  test.setTimeout(240_000);
   await prepararCaja(context); await sinGuia(context);
   await entrar(page);
   await abrirTurnoSiFalta(page);
@@ -236,7 +237,7 @@ test('03 venta completa', async ({ context, page }) => {
   await page.locator('#c-doc').fill(doc);
   await page.locator('#c-buscar').click();
   const correo = page.locator('#dc-email');
-  if (await correo.isVisible({ timeout: 8000 }).catch(() => false)) {
+  if (await correo.waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false)) {
     await pausa(page);
     await cap(page, '18-cliente-correo', [{ sel: '#dc-email', n: 1 }, { sel: '.mov [data-c]', n: 2 }, { sel: '.mov [data-ok]', n: 3 }], { zona: '.mbox' });
     await page.locator('.mov [data-c]').click();
