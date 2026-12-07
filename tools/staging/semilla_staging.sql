@@ -68,16 +68,17 @@ select 'STG-' || lpad(i::text, 4, '0'),
 from generate_series(1, 300) i
 on conflict (codigo) do update set descripcion = excluded.descripcion, costo = excluded.costo, precio = excluded.precio, activo = true;
 
--- Existencias por tienda (algunos en cero para probar "sin stock")
+-- Existencias: la Casa Matriz usa productos.stock; las demás tiendas, sucursal_stock (igual que la app)
+-- Algunos en cero para probar "sin stock"
+update productos set stock = case when right(codigo, 2)::int % 13 = 0 then 0 else 20 + (right(codigo, 3)::int % 80) end
+where codigo like 'STG-%' and coalesce(tipo_producto, 'producto') <> 'servicio';
+delete from sucursal_stock where sucursal_id = '00000000-0000-0000-0000-000000000001' and producto_codigo like 'STG-%';
 insert into sucursal_stock (sucursal_id, producto_codigo, producto_descripcion, stock, costo)
-select s.id, p.codigo, p.descripcion,
-       case when right(p.codigo, 2)::int % 13 = 0 then 0 else 20 + (right(p.codigo, 3)::int % 80) end,
-       p.costo
-from productos p cross join sucursales s
+select '00000000-0000-0000-0000-0000000000a2', p.codigo, p.descripcion,
+       case when right(p.codigo, 2)::int % 11 = 0 then 0 else 10 + (right(p.codigo, 3)::int % 50) end, p.costo
+from productos p
 where p.codigo like 'STG-%' and coalesce(p.tipo_producto, 'producto') <> 'servicio'
 on conflict do nothing;
-update productos p set stock = coalesce((select sum(stock) from sucursal_stock ss where ss.producto_codigo = p.codigo), 0)
-where p.codigo like 'STG-%';
 
 -- 50 clientes ficticios (5 con crédito)
 insert into clientes (id, nombre, rif, telefono, email, tipo, limite_credito, activo, sucursal_id, credito_habilitado)

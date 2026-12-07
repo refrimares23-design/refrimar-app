@@ -11,3 +11,4 @@ tools/
 .github/
 tests/
 k6/
+docs/
