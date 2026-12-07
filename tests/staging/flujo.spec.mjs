@@ -1,6 +1,6 @@
 // Pruebas de punta a punta contra STAGING: ventas reales en la base de PRUEBAS
 import { test, expect } from '@playwright/test';
-import { guardiaStaging, prepararCaja, entrarPos, existencia } from './ayuda.mjs';
+import { guardiaStaging, prepararCaja, entrarPos, existencia, NORTE } from './ayuda.mjs';
 
 test.beforeEach(async ({ baseURL }) => guardiaStaging(baseURL));
 
@@ -18,7 +18,9 @@ test('el cajero entra con PIN, vende y baja la existencia', async ({ context, pa
   const codigo = 'STG-0007';
   const antes = await existencia(page, codigo);
   expect(antes, 'el producto de prueba tiene existencia').toBeGreaterThan(0);
+  await expect(page.locator('#f-n')).toContainText(/[1-9]/, { timeout: 20_000 });   // catálogo cargado
   await page.locator('#f-buscar').fill(codigo);
+  await expect(page.locator('#f-res button').first()).toBeVisible();
   await page.locator('#f-buscar').press('Enter');
   await expect(page.locator('#f-carro')).toContainText('PRUEBA 7');
   await page.locator('#f-siguiente').click();
@@ -36,7 +38,7 @@ test('PIN equivocado no deja entrar', async ({ context, page }) => {
 });
 
 test('el vendedor (sin facturar) no puede usar la caja', async ({ context, page }) => {
-  await prepararCaja(context);
+  await prepararCaja(context, NORTE);   // el vendedor de prueba trabaja en la Sucursal Norte
   await entrarPos(page, 'VENDEDOR PRUEBA');
   await expect(page.locator('#l-msg')).toContainText('no tiene permiso');
 });
