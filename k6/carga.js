@@ -96,17 +96,22 @@ export default function (s) {
   // 1 de cada 3 vueltas vende un servicio de prueba (no gasta existencias)
   if (__ITER % 3 === 0) {
     group('vender', () => {
-      const precio = 5, tasa = 40;
+      // Mismo formato que arma la caja (pos-cobro.js → emitir)
+      const tasa = 40, precio = 5, iva = 0.8, total = 5.8;
       const venta = {
-        sucursal_id: '00000000-0000-0000-0000-000000000001', usuario_nombre: s.usuario, cliente_nombre: 'CLIENTE PRUEBA K6', cliente_rif: 'V-00000000-0',
-        tasa_bcv: tasa, subtotal: precio, iva: 0.8, total_usd: 5.8, total_bs: 5.8 * tasa, metodo_pago: 'efectivo',
-        items: [{ codigo: 'STG-0298', descripcion: 'SERVICIO PRUEBA', cantidad: 1, precio: precio, iva: 16, descuento: 0 }],
-        pagos: [{ metodo: 'efectivo', monto_usd: 5.8, monto_bs: 5.8 * tasa }], vuelto: null, terminal: 'K6-' + __VU,
+        numero: 'K6-' + __VU + '-' + __ITER + '-' + Date.now().toString().slice(-6),
+        cliente: { nombre: 'CLIENTE PRUEBA K6', rif: null, email: null },
+        subtotal: precio, iva: iva, total_usd: total, total_bs: total * tasa, tasa: tasa,
+        sucursal_id: '00000000-0000-0000-0000-000000000001', sucursal_nombre: 'Casa Matriz (prueba)', usuario: s.usuario, turno_id: null, terminal: 'K6-' + __VU,
+        estado_fiscal: null,
+        items: [{ codigo: 'STG-0298', descripcion: 'SERVICIO PRUEBA', cantidad: 1, precio: precio, costo: 0, descuento: 0, total: precio, iva: 16, unidad: 'uds' }],
+        pagos: [{ metodo: 'efectivo', moneda: 'USD', monto_usd: total, monto_bs: total * tasa }], vuelto: [], igtf_usd: 0, igtf_bs: 0,
       };
       const r = http.post(SUPABASE_URL + '/rest/v1/rpc/pos_facturar', JSON.stringify({ p_venta: venta }), Object.assign({ tags: { tipo: 'venta' } }, h));
       tVenta.add(r.timings.duration);
       const ok = r.status === 200 && (r.json() || {}).ok === true;
       ventasOk.add(ok); if (ok) ventas.add(1);
+      if (!ok && __ITER < 3) console.error('Venta rechazada (' + r.status + '): ' + String(r.body).slice(0, 300));
       check(r, { 'venta registrada': () => ok });
     });
   }
