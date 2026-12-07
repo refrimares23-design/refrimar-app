@@ -1,6 +1,10 @@
 # Pruebas de carga con k6 — SOLO contra staging. Se corren a mano desde la pestaña Actions.
 name: Carga (k6, solo staging)
 on:
+  # Al cambiar los scripts de carga en una rama de trabajo, corre el nivel suave para comprobarlos
+  push:
+    branches-ignore: [main, staging]
+    paths: ['k6/**']
   workflow_dispatch:
     inputs:
       nivel:
@@ -13,14 +17,14 @@ permissions:
   contents: read
 jobs:
   carga:
-    name: Carga k6 (${{ inputs.nivel }})
+    name: Carga k6 (${{ inputs.nivel || 'suave' }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: grafana/setup-k6-action@v1
       - name: Prueba de carga contra STAGING
-        run: k6 run -e NIVEL=${{ inputs.nivel }} k6/carga.js
+        run: k6 run -e NIVEL=${{ inputs.nivel || 'suave' }} k6/carga.js
       - name: Resumen
         if: always()
         run: test -f resumen.md && cat resumen.md >> "$GITHUB_STEP_SUMMARY" || true

@@ -8,7 +8,7 @@
 //   - vender un servicio de prueba (escribe en la base de PRUEBAS: pos_facturar)
 // La carga sube por escalones hasta encontrar el límite; se corta sola si los errores pasan del 5 %.
 //
-// Uso:  k6 run -e NIVEL=suave k6/carga.js     (NIVEL: suave | escalonado | pico)
+// Uso:   k6 run -e NIVEL=suave k6/carga.js     (NIVEL: suave | escalonado | pico)
 // ============================================================
 import http from 'k6/http';
 import { check, sleep, group } from 'k6';
