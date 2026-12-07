@@ -1,0 +1,27 @@
+# Prueba de voz para el video de capacitación (rama aparte; no toca el sistema)
+name: Prueba de voz (video de capacitación)
+on:
+  push:
+    branches: [capacitacion-cajera]
+    paths: ['.github/workflows/tts-prueba.yml']
+permissions:
+  contents: write
+jobs:
+  voz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet edge-tts
+      - run: edge-tts --list-voices | grep -E "^es-(VE|CO|MX|US)" || true
+      - run: |
+          mkdir -p tests/capacitacion/video/prueba
+          for v in es-VE-PaolaNeural es-VE-SebastianNeural es-CO-SalomeNeural; do
+            edge-tts --voice $v --rate=-5% --text "Hola. En este video vas a aprender a usar la caja de Refrimar, paso a paso. Toca Abrir turno y escribe cuánto efectivo hay en la gaveta." --write-media tests/capacitacion/video/prueba/$v.mp3 && echo "ok $v" || echo "falló $v"
+          done
+          which ffmpeg && ffmpeg -version | head -1 || echo "sin ffmpeg"
+          python3 -c "import cv2" 2>/dev/null && echo cv2 || echo "sin cv2"
+          nproc
+      - run: |
+          git config user.name "video-capacitacion"; git config user.email "video@users.noreply.github.com"
+          git add -f tests/capacitacion/video/prueba; git commit -q -m "Prueba de voz" || true; git push -q origin HEAD:capacitacion-cajera
