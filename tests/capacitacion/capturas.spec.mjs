@@ -229,7 +229,9 @@ test('03 venta completa', async ({ context, page }) => {
   await cap(page, '15-cliente-documento', [{ sel: '#c-tipo', n: 1, lado: 'izq' }, { sel: '#c-doc', n: 2, lado: 'arr' }, { sel: '#c-buscar', n: 3, lado: 'der' }], { zona: '.fac-der', margen: 46 });
   await page.locator('#c-buscar').click();
   await expect(page.locator('#rc-n')).toBeVisible();
-  await page.locator('#rc-n').pressSequentially('CLIENTE DEMO CAPACITACION', { delay: 30 });
+  await pausa(page, 500);
+  await page.locator('#rc-n').fill('CLIENTE DEMO CAPACITACION');
+  await expect(page.locator('#rc-n')).toHaveValue('CLIENTE DEMO CAPACITACION');
   await page.locator('#rc-t').fill('0000-0000000');
   await pausa(page);
   await cap(page, '16-cliente-registrar', [{ sel: '#rc-n', n: 1, lado: 'izq' }, { sel: '#rc-t', n: 2, lado: 'izq' }, { sel: '.mov [data-sin]', n: 3, lado: 'izq' }, { sel: '.mov [data-ok]', n: 4, lado: 'der' }], { zona: '.mbox', margen: 52 });
