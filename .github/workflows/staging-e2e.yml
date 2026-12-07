@@ -1,0 +1,51 @@
+# Pruebas de punta a punta contra STAGING (base de pruebas con datos ficticios).
+#  - Después de cada publicación en staging.
+#  - En cada solicitud staging → main: es la validación antes de producción (obligatoria).
+name: Staging de punta a punta
+on:
+  push:
+    branches: [staging]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: staging-e2e
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  e2e-staging:
+    name: Staging de punta a punta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tests
+    env:
+      STAGING_URL: https://refrimar-app-staging.refrimar-es23.workers.dev
+      SIN_SERVIDOR: '1'
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Esperar a que staging tenga la versión nueva
+        if: github.event_name == 'push'
+        run: |
+          # Cloudflare tarda ~1-2 min en publicar después del push
+          for i in $(seq 1 30); do
+            if curl -fsS "$STAGING_URL/sw.js" | grep -q "$(grep -o "refrimar-v[0-9.]*" ../sw.js | head -1)"; then sleep 60; break; fi
+            sleep 10
+          done
+      - name: Pruebas contra staging
+        run: npx playwright test --project=staging
+      - name: Informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-staging
+          path: tests/informe
+          retention-days: 14

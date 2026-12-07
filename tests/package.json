@@ -1,0 +1,12 @@
+{
+  "name": "refrimar-pruebas",
+  "private": true,
+  "description": "Pruebas automáticas de Refrimar App (Playwright). No se publica: solo corre en GitHub Actions o en tu computadora.",
+  "scripts": {
+    "humo": "playwright test --project=humo",
+    "staging": "playwright test --project=staging"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
+  }
+}
