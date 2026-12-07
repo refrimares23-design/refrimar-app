@@ -7,3 +7,8 @@ tools/tests/
 sql/
 docs/
 README.md
+tools/
+.github/
+tests/
+k6/
+docs/

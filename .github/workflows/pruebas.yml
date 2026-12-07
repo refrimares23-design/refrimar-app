@@ -1,0 +1,80 @@
+# Pruebas obligatorias: corren en cada cambio. Si fallan, el cambio NO puede llegar a main (producción).
+name: Pruebas
+on:
+  pull_request:
+    branches: [main, staging]
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  base-de-datos:
+    name: Base de datos (SQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: pruebas
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: pruebas
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cliente de Postgres
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Estructura + migraciones de sql/ + pruebas
+        run: bash tools/tests/correr.sh
+
+  humo:
+    name: Pantallas y flujos (Playwright, simulado)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Pruebas humo
+        run: npx playwright test --project=humo
+        env:
+          CI: '1'
+      - name: Informe (si algo falla)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-humo
+          path: tests/informe
+          retention-days: 14
+
+  worker:
+    name: Worker y configuración (wrangler, sin publicar)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Producción arma bien (sin publicar)
+        run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/prod
+      - name: Staging arma bien y NO apunta a la base de la tienda
+        run: |
+          npx --yes wrangler@4 deploy --env staging --dry-run --outdir /tmp/stg | tee /tmp/stg.log
+          if grep -q "hjecifftqidqeswcpvwt" /tmp/stg.log; then echo "::error::Staging apunta a la base de PRODUCCIÓN"; exit 1; fi
+          grep -q 'ENTORNO ("staging")' /tmp/stg.log

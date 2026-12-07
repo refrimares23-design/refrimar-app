@@ -1,0 +1,57 @@
+# Pruebas de punta a punta contra STAGING (base de pruebas con datos ficticios).
+#  - Después de cada publicación en staging.
+#  - En cada solicitud staging → main: es la validación antes de producción (obligatoria).
+name: Staging de punta a punta
+on:
+  push:
+    branches: [staging]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: staging-e2e
+  cancel-in-progress: false
+permissions:
+  contents: read
+  checks: read
+jobs:
+  e2e-staging:
+    name: Staging de punta a punta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tests
+    env:
+      STAGING_URL: https://refrimar-app-staging.refrimar-es23.workers.dev
+      SIN_SERVIDOR: '1'
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Esperar a que Cloudflare publique este cambio en staging
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Cloudflare publica staging solo después de que pasan las pruebas obligatorias (candado)
+          for i in $(seq 1 60); do
+            c=$(gh api repos/${{ github.repository }}/commits/${{ github.sha }}/check-runs --jq '[.check_runs[] | select(.name=="Workers Builds: refrimar-app-staging")][0] | (.status + ":" + (.conclusion // ""))' 2>/dev/null || true)
+            echo "Publicación en staging: ${c:-esperando}"
+            case "$c" in completed:success) sleep 20; exit 0;; completed:*) echo "::error::La publicación en staging falló"; exit 1;; esac
+            sleep 15
+          done
+          echo "::error::Staging no se publicó a tiempo"; exit 1
+      - name: Pruebas contra staging
+        run: npx playwright test --project=staging
+      - name: Informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-staging
+          path: tests/informe
+          retention-days: 14
