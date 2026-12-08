@@ -36,7 +36,8 @@ test('deuda, abonos, turno y cierre de punta a punta', async ({ page }) => {
     turno = await page.evaluate(async (n) => (await window.supabaseClient.from('turnos').select('*').eq('usuario_nombre', n).eq('estado', 'activo').maybeSingle()).data, yo.nombre);
   }
   expect(turno && turno.id, 'hay turno abierto').toBeTruthy();
-  const tasa = await page.evaluate(async () => Number((await window.supabaseClient.from('configuracion').select('tasa_bcv_manual').limit(1)).data[0].tasa_bcv_manual));
+  // La tasa con que la base convierte los abonos viene junto con la lista
+  const tasa = Number((await llamar(page, 'cxc_listar', { p: {} })).data.tasa);
   expect(tasa).toBeGreaterThan(0);
   const resumen0 = (await llamar(page, 'turno_resumen', { p_id: turno.id })).data;
   const ventas0 = resumen0.ventas_count;

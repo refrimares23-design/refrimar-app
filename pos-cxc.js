@@ -6,7 +6,8 @@
 'use strict';
 var P = window.__POS; if (!P) return;
 var S = P.S, H = P.h, $ = H.$, esc = H.esc, f2 = H.f2, bs = H.bs, usd = H.usd, num = H.num, r2 = H.r2, toast = P.toast, modal = P.modal;
-var DX = { estado: 'pendiente', q: '', datos: null };
+var DX = { estado: 'pendiente', q: '', datos: null, tasa: 0 };
+function tasa() { return DX.tasa > 0 ? DX.tasa : (S.tasa || 0); }
 var MET = [['efectivo', 'Efectivo Bs', 'payments', 'VES'], ['divisa', 'Efectivo $', 'attach_money', 'USD'], ['pago_movil', 'Pago móvil', 'smartphone', 'VES'], ['transferencia', 'Transferencia', 'account_balance', 'VES']];
 var MET_NOMBRE = { efectivo: 'Efectivo Bs', divisa: 'Efectivo $', pago_movil: 'Pago móvil', transferencia: 'Transferencia' };
 function clave() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
@@ -84,6 +85,7 @@ async function cargar() {
     var r = await supabaseClient.rpc('cxc_listar', { p: { sucursal_id: S.tienda.id } });
     if (r.error) { var l = $('dx-lista'); if (l) l.innerHTML = window.refEstado('error', 'No se pudieron cargar las deudas', H.faltaFn(r.error) ? 'Falta actualizar la base de datos.' : H.errMsg(r.error), '', 'sm'); return; }
     DX.datos = r.data || { deudas: [], resumen: {} };
+    if (Number(DX.datos.tasa) > 0) DX.tasa = Number(DX.datos.tasa);
     var s = DX.datos.resumen || {}, k = $('dx-kpis');
     if (k) k.innerHTML = '<div class="saldo"><small>Por cobrar en esta tienda</small><b>' + usd(s.saldo_usd || 0) + '</b></div><div><small>Pendientes</small><b>' + (s.pendientes || 0) + '</b></div><div><small>Pagadas</small><b>' + (s.pagadas || 0) + '</b></div>';
     pintarLista();
@@ -111,6 +113,7 @@ async function ficha(id) {
     var r = await supabaseClient.rpc('cxc_detalle', { p_id: id });
     if (r.error) return toast('No se pudo abrir la deuda', H.errMsg(r.error), 'error');
     var d = r.data, h = d.historial || [];
+    if (Number(d.tasa) > 0) DX.tasa = Number(d.tasa);
     var hist = h.length ? h.map(function (a) {
         return '<div class="dx-ab"><div><b>' + (a.moneda === 'USD' ? usd(a.monto_moneda) : bs(a.monto_moneda)) + '</b> · ' + esc(MET_NOMBRE[a.metodo] || a.metodo) + (a.referencia ? ' · Ref. ' + esc(a.referencia) : '') +
             '<small>' + H.fecha(a.fecha) + ' ' + H.hora(a.fecha) + ' · ' + esc(a.usuario_nombre) + (a.en_caja ? ' · turno ' + esc(a.turno || '') : ' · fuera de caja') + '</small></div>' +
@@ -119,8 +122,8 @@ async function ficha(id) {
     var puede = d.estado === 'pendiente' && H.can('deudas_abonar');
     var m = modal({ titulo: d.cliente_nombre, ancho: true,
         cuerpo: '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--tx3);font-size:13px"><span>' + esc(d.numero) + [d.cliente_documento, d.cliente_telefono].filter(Boolean).map(function (x) { return ' · ' + esc(x); }).join('') + '</span>' + pill(d.estado) + '</div>' +
-            '<div class="dx-tres"><div><small>Debía</small><b>' + usd(d.monto_usd) + '</b><span>' + bs(d.monto_usd * S.tasa) + '</span></div><div><small>Ha abonado</small><b>' + usd(d.abonado_usd) + '</b><span>' + h.length + ' abono(s)</span></div>' +
-            '<div class="falta' + (d.saldo_usd <= 0 ? ' cero' : '') + '"><small>Le falta</small><b>' + usd(d.estado === 'anulada' ? 0 : d.saldo_usd) + '</b><span>' + (d.estado === 'pendiente' ? bs(d.saldo_usd * S.tasa) : d.estado === 'pagada' ? 'Pagada' : 'Anulada') + '</span></div></div>' +
+            '<div class="dx-tres"><div><small>Debía</small><b>' + usd(d.monto_usd) + '</b><span>' + bs(d.monto_usd * tasa()) + '</span></div><div><small>Ha abonado</small><b>' + usd(d.abonado_usd) + '</b><span>' + h.length + ' abono(s)</span></div>' +
+            '<div class="falta' + (d.saldo_usd <= 0 ? ' cero' : '') + '"><small>Le falta</small><b>' + usd(d.estado === 'anulada' ? 0 : d.saldo_usd) + '</b><span>' + (d.estado === 'pendiente' ? bs(d.saldo_usd * tasa()) : d.estado === 'pagada' ? 'Pagada' : 'Anulada') + '</span></div></div>' +
             '<div class="dx-dat"><div class="ancho"><small>Lo que se llevó</small>' + esc(d.concepto) + '</div><div><small>Registrada</small>' + H.fecha(d.created_at) + ' ' + H.hora(d.created_at) + '</div><div><small>Registró</small>' + esc(d.creado_por_nombre) + '</div></div>' +
             '<div class="dx-h">Historial de abonos</div>' + hist,
         pie: '<button type="button" class="btn out" data-c>Cerrar</button>' + (puede ? '<button type="button" class="btn" data-ab><span class="material-symbols-outlined">payments</span>Cobrar abono</button>' : '') });
@@ -136,7 +139,7 @@ function nuevaDeuda() {
             '<div class="campo"><span>¿Qué se llevó? *</span><textarea id="nd-con" class="in" maxlength="500" style="min-height:80px" placeholder="Ej: compresor 1/4 HP, filtro y gas R134a"></textarea></div>' +
             '<div class="campo"><span>Monto total en $ *</span><input id="nd-monto" class="in" inputmode="decimal" placeholder="0,00"/></div><div class="dx-prev" id="nd-prev"><span>Equivale a</span><b>—</b></div>',
         pie: '<button type="button" class="btn out" data-c>Cancelar</button><button type="button" class="btn" data-ok>Registrar deuda</button>' });
-    m.q('#nd-monto').addEventListener('input', function () { var v = num(this.value); m.q('#nd-prev').innerHTML = '<span>Equivale a</span><b>' + (v > 0 ? bs(v * S.tasa) : '—') + '</b>'; });
+    m.q('#nd-monto').addEventListener('input', function () { var v = num(this.value); m.q('#nd-prev').innerHTML = '<span>Equivale a</span><b>' + (v > 0 ? bs(v * tasa()) : '—') + '</b>'; });
     m.q('[data-c]').addEventListener('click', m.cerrar);
     var ok = m.q('[data-ok]');
     ok.addEventListener('click', async function () {
@@ -158,7 +161,7 @@ function cobrar(d) {
     if (!S.turno) return toast('Abre tu turno primero', 'El abono entra al arqueo de tu turno.', 'warning');
     var k = clave(), met = 'efectivo';
     var m = modal({ titulo: 'Cobrar abono', texto: esc(d.cliente_nombre) + ' · ' + esc(d.numero),
-        cuerpo: '<div class="dx-prev" style="margin:0 0 12px"><span>Le falta</span><b>' + usd(d.saldo_usd) + ' · ' + bs(d.saldo_usd * S.tasa) + '</b></div>' +
+        cuerpo: '<div class="dx-prev" style="margin:0 0 12px"><span>Le falta</span><b>' + usd(d.saldo_usd) + ' · ' + bs(d.saldo_usd * tasa()) + '</b></div>' +
             '<div class="dx-met" id="cb-met">' + MET.map(function (x) { return '<button type="button" data-m="' + x[0] + '"' + (x[0] === met ? ' class="on"' : '') + '><span class="material-symbols-outlined">' + x[2] + '</span>' + x[1] + '</button>'; }).join('') + '</div>' +
             '<div class="campo"><span id="cb-ml">Monto recibido en Bs *</span><input id="cb-v" class="in" inputmode="decimal" placeholder="0,00"/></div>' +
             '<button type="button" class="dx-mini" id="cb-todo">Paga todo lo que debe</button>' +
@@ -167,21 +170,21 @@ function cobrar(d) {
         pie: '<button type="button" class="btn out" data-c>Cancelar</button><button type="button" class="btn" data-ok disabled>Cobrar</button>' });
     var ok = m.q('[data-ok]');
     function mon() { return met === 'divisa' ? 'USD' : 'VES'; }
-    function usdDe(v) { return mon() === 'USD' ? r2(v) : r2(v / (S.tasa || 1)); }
+    function usdDe(v) { return mon() === 'USD' ? r2(v) : r2(v / (tasa() || 1)); }
     function calc() {
         var v = num(m.q('#cb-v').value), u = usdDe(v), resto = r2(d.saldo_usd - u), p = m.q('#cb-prev');
         m.q('#cb-ml').textContent = 'Monto recibido en ' + (mon() === 'USD' ? '$' : 'Bs') + ' *';
         m.q('#cb-refw').classList.toggle('hide', !(met === 'pago_movil' || met === 'transferencia'));
         var refOk = !(met === 'pago_movil' || met === 'transferencia') || m.q('#cb-ref').value.trim();
         if (!(v > 0)) { p.className = 'dx-prev'; p.innerHTML = '<span>Escribe cuánto recibiste</span>'; ok.disabled = true; return; }
-        if (resto < -0.01) { p.className = 'dx-prev err'; p.innerHTML = '<span>Es más de lo que debe</span><b>Máximo ' + (mon() === 'USD' ? usd(d.saldo_usd) : bs(d.saldo_usd * S.tasa)) + '</b>'; ok.disabled = true; return; }
+        if (resto < -0.01) { p.className = 'dx-prev err'; p.innerHTML = '<span>Es más de lo que debe</span><b>Máximo ' + (mon() === 'USD' ? usd(d.saldo_usd) : bs(d.saldo_usd * tasa())) + '</b>'; ok.disabled = true; return; }
         p.className = 'dx-prev';
         p.innerHTML = '<span>Abona <b>' + usd(u) + '</b></span><span>' + (resto <= 0.01 ? '<b style="color:#15803D">Queda pagada</b>' : 'Le quedará <b>' + usd(resto) + '</b>') + '</span>';
         ok.disabled = !refOk;
     }
     m.q('#cb-met').addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b) return; met = b.dataset.m; m.q('#cb-met').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); calc(); });
     m.q('#cb-v').addEventListener('input', calc); m.q('#cb-ref').addEventListener('input', calc);
-    m.q('#cb-todo').addEventListener('click', function () { m.q('#cb-v').value = mon() === 'USD' ? f2(d.saldo_usd) : f2(r2(d.saldo_usd * S.tasa)); calc(); });
+    m.q('#cb-todo').addEventListener('click', function () { m.q('#cb-v').value = mon() === 'USD' ? f2(d.saldo_usd) : f2(r2(d.saldo_usd * tasa())); calc(); });
     m.q('[data-c]').addEventListener('click', m.cerrar);
     ok.addEventListener('click', async function () {
         var v = r2(num(m.q('#cb-v').value)), ref = m.q('#cb-ref').value.trim();
