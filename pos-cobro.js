@@ -750,7 +750,7 @@ P.abrirCotizacion = async function (id) {
 /* ============================================================
    NOTA DE CRÉDITO
    ============================================================ */
-// Pide nombre y PIN de un supervisor. Devuelve {nombre, pin} o null. La base valida el PIN y el permiso.
+// Pide nombre y PIN de un supervisor. Devuelve {nombre, pin: hash SHA-256} o null. La base valida el PIN y el permiso.
 function pedirSupervisor(titulo, texto) {
     return new Promise(function (listo) {
         var m = P.modal({ titulo: titulo, texto: texto,
@@ -763,7 +763,10 @@ function pedirSupervisor(titulo, texto) {
             var nom = m.q('#sv-n').value.trim(), pin = m.q('#sv-p').value;
             if (!nom) { m.q('#sv-n').classList.add('err'); return; }
             if (!pin) { m.q('#sv-p').classList.add('err'); return; }
-            cerrar({ nombre: nom, pin: pin });
+            // Igual que al entrar con PIN: viaja el hash SHA-256, nunca el PIN escrito
+            crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin)).then(function (b) {
+                cerrar({ nombre: nom, pin: Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('') });
+            });
         });
         m.q('#sv-p').addEventListener('keydown', function (e) { if (e.key === 'Enter') m.q('[data-ok]').click(); });
         setTimeout(function () { m.q('#sv-n').focus(); }, 50);
