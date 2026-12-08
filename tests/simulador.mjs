@@ -28,14 +28,14 @@ function producto(i, extra = {}) {
 }
 export const PRODUCTOS = Array.from({ length: 40 }, (_, i) => producto(i + 1));
 
-export function sesionDe(rol) {
+export function sesionDe(rol, permisos) {
   const u = USUARIOS.find((x) => x.rol === rol);
-  return { id: u.id, nombre: u.nombre, rol: u.rol, permisos: PERMISOS[rol], sucursales: [TIENDA.id], token: 'a'.repeat(40), loginAt: Date.now(), metodo: 'pin' };
+  return { id: u.id, nombre: u.nombre, rol: u.rol, permisos: permisos || PERMISOS[rol], sucursales: [TIENDA.id], token: 'a'.repeat(40), loginAt: Date.now(), metodo: 'pin' };
 }
 
 // Deja la sesión y la caja listas en el navegador (como si alguien ya hubiera entrado)
-export async function conSesion(context, rol) {
-  const s = sesionDe(rol);
+export async function conSesion(context, rol, opc = {}) {
+  const s = sesionDe(rol, opc.permisos);
   await context.addInitScript(([s, t]) => {
     try {
       sessionStorage.setItem('refrimar_user', JSON.stringify(s));
@@ -103,6 +103,8 @@ export async function simularSupabase(context, extra = {}) {
       if (fn === 'sesion_validar') return json(route, { ok: true, modo: 'estricto' });
       if (fn === 'turno_resumen') return json(route, { ventas_count: 0, ventas_usd: 0, esperado_usd: 20, esperado_bs: 0, metodos: [], movimientos: [] });
       if (fn === 'pos_facturar') return json(route, { success: true, ok: true, venta_id: 'v1', numero: 'F-000001', id: 'v1' });
+      // Respuestas a medida que pasa una prueba: { rpc: { nombre_funcion: (cuerpo) => respuesta } }
+      if (extra.rpc && extra.rpc[fn]) { const res = await extra.rpc[fn](cuerpo); return res && res.__error ? json(route, { message: res.__error }, 400) : json(route, res); }
       return json(route, null);
     }
     let filas = tablas[m[2]] || [];

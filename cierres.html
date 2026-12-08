@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html class="light" lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="robots" content="noindex, nofollow"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>REFRIMAR // Historial de cierres</title>
+<meta content="#00AAFF" name="theme-color"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="REFRIMAR" name="apple-mobile-web-app-title"/>
+<link href="manifest.json" rel="manifest"/>
+<link href="icons/icon-180.png" rel="apple-touch-icon"/>
+<link href="img/favicon.png" rel="icon" type="image/png"/>
+<script>window.tailwind = window.tailwind || {};</script>
+<link rel="stylesheet" href="css/tailwind.css"/>
+<link rel="preconnect" href="https://hjecifftqidqeswcpvwt.supabase.co" crossorigin/>
+<script src="supabase-js-2.117.2.js"></script>
+<link href="css/fuentes.css" rel="stylesheet"/>
+<link rel="stylesheet" href="css/design-system.css"/>
+<style>
+    .material-symbols-outlined { font-size: 20px; }
+    .hidden-modal { display: none !important; }
+    .toast-container { position: fixed; top: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast { padding: 12px 20px; border-radius: 14px; color: white; font-size: 13px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.2); pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 380px; }
+    .toast-success { background: linear-gradient(135deg, #15803d, #16a34a); }
+    .toast-error { background: linear-gradient(135deg, #ba1a1a, #d32f2f); }
+    .toast-warning { background: linear-gradient(135deg, #d97706, #f59e0b); }
+    .toast-info { background: linear-gradient(135deg, #0284c7, #00AAFF); }
+    @media (max-width: 1023px) { .sidebar-desktop { transform: translateX(-100%); transition: transform 0.3s ease; } .sidebar-desktop.open { transform: translateX(0); } .main-content { margin-left: 0 !important; } .overlay { display: none; } .overlay.active { display: block; } }
+
+    /* ---------- Cuaderno de cierres ---------- */
+    .cz-cuaderno { background: #FFFDF8; border: 1px solid #EDE7DA; border-radius: 26px; padding: 18px 18px 22px; position: relative;
+        background-image: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(0, 144, 217, .07) 31px 32px); }
+    .cz-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; margin-bottom: 14px; }
+    .cz-dia { display: flex; align-items: center; gap: 6px; }
+    .cz-dia button { width: 38px; height: 38px; border-radius: 12px; border: 1px solid #E7E1D3; background: #fff; display: grid; place-items: center; cursor: pointer; }
+    .cz-dia button:active { transform: scale(.96); }
+    .cz-dia button:disabled { opacity: .35; cursor: default; }
+    .cz-dia .titulo { min-width: 0; padding: 0 6px; }
+    .cz-dia .titulo b { display: block; font-family: Poppins, sans-serif; font-weight: 600; font-size: 20px; letter-spacing: -.01em; text-transform: capitalize; }
+    .cz-dia .titulo small { color: var(--nk-muted); font-size: 12px; }
+    .cz-dia input[type=date] { border: 1px solid #E7E1D3; background: #fff; border-radius: 12px; padding: 7px 10px; font-size: 13px; }
+    .cz-hoy { border: 1px solid #E7E1D3 !important; width: auto !important; padding: 0 12px; font-size: 13px; }
+    .cz-filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .cz-filtros select, .cz-filtros input { border: 1px solid #E7E1D3; background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13px; outline: none; }
+    .cz-filtros input { width: 220px; max-width: 100%; }
+    .cz-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cz-res div { background: rgba(255,255,255,.85); border: 1px solid #EFE9DC; border-radius: 16px; padding: 10px 14px; }
+    .cz-res small { display: block; font-size: 11.5px; color: var(--nk-muted); }
+    .cz-res b { font-family: Poppins, sans-serif; font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; }
+    .cz-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--nk-muted); margin: 0 2px 12px; }
+    .cz-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+    .cz-leyenda i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .cz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .cz-card { --c: #7C3AED; --cs: #F3EEFF; position: relative; aspect-ratio: 1 / 1; min-height: 220px; border: 1px solid color-mix(in srgb, var(--c) 22%, #fff); background: var(--cs);
+        border-radius: 22px; padding: 14px 15px; display: flex; flex-direction: column; text-align: left; cursor: pointer; overflow: hidden;
+        transition: transform 160ms cubic-bezier(.23,1,.32,1), box-shadow 160ms ease; }
+    .cz-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--c); }
+    .cz-card:hover { box-shadow: 0 10px 28px rgba(0,0,0,.08); }
+    .cz-card:active { transform: scale(.98); }
+    .cz-quien { display: flex; align-items: center; gap: 10px; margin-top: 4px; min-width: 0; }
+    .cz-av { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; font-family: Poppins, sans-serif; font-weight: 600; font-size: 14px; }
+    .cz-quien b { display: block; font-family: Poppins, sans-serif; font-weight: 600; font-size: 15px; text-transform: uppercase; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cz-quien small { display: block; font-size: 12px; color: var(--nk-muted); font-variant-numeric: tabular-nums; }
+    .cz-tot { margin-top: auto; }
+    .cz-tot small { display: block; font-size: 11.5px; color: var(--nk-muted); }
+    .cz-tot b { font-family: Poppins, sans-serif; font-weight: 600; font-size: 27px; letter-spacing: -.01em; color: var(--c); font-variant-numeric: tabular-nums; filter: brightness(.82); }
+    .cz-tot span { display: block; font-size: 12px; color: var(--nk-muted); font-variant-numeric: tabular-nums; }
+    .cz-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 11.5px; color: var(--nk-muted); }
+    .cz-est { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .cz-est .material-symbols-outlined { font-size: 14px; }
+    .cz-est.cuadrado { background: #DCFCE7; color: #166534; }
+    .cz-est.faltante { background: #FEE2E2; color: #991B1B; }
+    .cz-est.sobrante { background: #FEF3C7; color: #92400E; }
+
+    /* Detalle */
+    .cz-dcab { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 18px; background: var(--cs); border: 1px solid color-mix(in srgb, var(--c) 22%, #fff); }
+    .cz-dcab .cz-av { width: 52px; height: 52px; font-size: 18px; }
+    .cz-dcab h4 { font-family: Poppins, sans-serif; font-size: 20px; font-weight: 600; text-transform: uppercase; overflow-wrap: anywhere; line-height: 1.2; }
+    .cz-dcab p { font-size: 13px; color: var(--nk-muted); }
+    .cz-big { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+    @media (max-width: 760px) { .cz-big { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .cz-big div { background: #F7F7F8; border-radius: 16px; padding: 12px 14px; min-width: 0; }
+    .cz-big small { display: block; font-size: 12px; color: var(--nk-muted); }
+    .cz-big b { display: block; font-family: Poppins, sans-serif; font-size: 22px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .cz-big span { display: block; font-size: 12px; color: var(--nk-muted); font-variant-numeric: tabular-nums; }
+    .cz-big .dest { background: var(--cs); }
+    .cz-big .neg b { color: #B91C1C; } .cz-big .pos b { color: #B45309; } .cz-big .ok b { color: #15803D; }
+    .cz-sec { margin-top: 18px; }
+    .cz-sec h5 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--nk-muted); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
+    .cz-t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .cz-t th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--nk-muted); padding: 6px 8px; border-bottom: 1px solid var(--nk-line); }
+    .cz-t td { padding: 8px; border-bottom: 1px solid #F3F3F4; vertical-align: top; }
+    .cz-t .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cz-vacio { color: var(--nk-muted); font-size: 13px; padding: 10px 12px; border: 1px dashed var(--nk-line); border-radius: 14px; }
+    .cz-ops { display: flex; flex-direction: column; gap: 8px; }
+    .cz-op { border: 1px solid var(--nk-line); border-radius: 16px; overflow: hidden; }
+    .cz-op summary { list-style: none; display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; cursor: pointer; }
+    .cz-op summary::-webkit-details-marker { display: none; }
+    .cz-op summary .h { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--nk-muted); }
+    .cz-op summary b { font-variant-numeric: tabular-nums; }
+    .cz-op summary small { display: block; font-size: 12px; color: var(--nk-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cz-op[open] summary { background: #FAFAFA; border-bottom: 1px solid var(--nk-line); }
+    .cz-op .cz-t { margin: 4px 0 6px; }
+    .cz-op.anulada summary b { text-decoration: line-through; color: #A1A1AA; }
+    .cz-tag { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: #FEE2E2; color: #991B1B; margin-left: 6px; vertical-align: middle; }
+    .cz-nota { font-size: 12px; color: var(--nk-muted); margin-top: 12px; display: flex; gap: 6px; }
+    .cz-nota .material-symbols-outlined { font-size: 16px; }
+</style>
+</head>
+<body class="bg-background text-on-background min-h-screen">
+<div id="toast-container" class="toast-container"></div>
+<div id="sidebar-overlay" class="overlay fixed inset-0 bg-black/50 z-30 lg:hidden" onclick="toggleSidebar()"></div>
+<button onclick="toggleSidebar()" class="fixed top-4 left-4 z-50 lg:hidden bg-primary text-white p-2 rounded-lg shadow-lg"><span class="material-symbols-outlined">menu</span></button>
+<div data-sucursal-badge-mobile class="fixed top-4 right-4 z-50 lg:hidden"></div>
+<div class="flex min-h-screen">
+    <aside id="sidebar" class="sidebar-desktop fixed left-0 top-0 h-screen w-[280px] bg-surface flex flex-col p-md gap-sm z-40 lg:translate-x-0">
+        <div class="mb-lg px-sm flex items-center justify-between">
+            <div><div class="text-2xl font-black text-primary tracking-tighter">REFRIMAR</div></div>
+            <button onclick="toggleSidebar()" class="lg:hidden text-on-surface-variant"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div id="user-badge" class="hidden-modal"><div id="user-name">-</div><div id="user-rol">-</div></div>
+        <div data-sucursal-badge class="mx-sm mb-2"></div>
+        <nav class="flex flex-col gap-xs flex-1 overflow-y-auto"></nav>
+        <div class="mx-sm my-2 h-px bg-outline-variant/40 shrink-0"></div>
+        <button id="logout-btn" class="w-full py-3 rounded-lg flex items-center gap-2 text-sm"><span class="material-symbols-outlined">logout</span>Cerrar sesión</button>
+    </aside>
+    <main class="flex-1 ml-[280px] lg:ml-[280px] main-content p-4 md:p-lg min-w-0">
+        <header class="hidden"><h1>Historial de cierres</h1></header>
+        <div class="nk-page-head">
+            <div>
+                <h1>Historial de cierres</h1>
+                <p>Cada vez que un cajero cierra su turno queda guardado aquí, con todo lo que hizo. Solo lo ven los administradores.</p>
+            </div>
+        </div>
+        <div class="cz-cuaderno">
+            <div class="cz-cab">
+                <div class="cz-dia">
+                    <button type="button" id="d-ant" aria-label="Día anterior"><span class="material-symbols-outlined">chevron_left</span></button>
+                    <div class="titulo"><b id="d-titulo">Hoy</b><small id="d-sub"></small></div>
+                    <button type="button" id="d-sig" aria-label="Día siguiente"><span class="material-symbols-outlined">chevron_right</span></button>
+                    <button type="button" id="d-hoy" class="cz-hoy">Hoy</button>
+                    <input type="date" id="d-fecha" aria-label="Elegir fecha"/>
+                </div>
+                <div class="cz-filtros">
+                    <select id="f-tienda" aria-label="Tienda"><option value="">Todas las tiendas</option></select>
+                    <input id="f-q" placeholder="Buscar cajero" autocomplete="off" aria-label="Buscar cajero"/>
+                </div>
+            </div>
+            <div class="cz-res" id="res"></div>
+            <div class="cz-leyenda" id="leyenda"></div>
+            <div id="lista"></div>
+        </div>
+    </main>
+</div>
+<script src="supabase-config.js"></script>
+<script src="js/empresa.js"></script>
+<script src="auth-session.js"></script>
+<script src="sucursal-selector.js"></script>
+<script src="offline-manager.js"></script>
+<script src="js/nk-ui.js"></script>
+<script>
+var U = nk.boot();
+var ST = { fecha: nk.hoyISO(), tienda: '', q: '', datos: null };
+var MET = { efectivo: 'Efectivo Bs', divisa: 'Efectivo $', pago_movil: 'Pago móvil', transferencia: 'Transferencia', punto: 'Débito', zelle: 'Zelle', binance: 'Binance', otro: 'Otro', credito: 'Crédito', mixto: 'Mixto' };
+var MET_USD = ['divisa', 'zelle', 'binance', 'otro'];
+// Cada cajero conserva siempre su color (se deriva de su usuario, no cambia entre cierres)
+var PALETA = [['#7C3AED', '#F4EFFF'], ['#2563EB', '#EEF4FF'], ['#059669', '#EAF8F2'], ['#EA580C', '#FFF2EA'], ['#DB2777', '#FFEFF6'], ['#0891B2', '#EAF7FB'],
+              ['#CA8A04', '#FFF9E6'], ['#4F46E5', '#F0F0FF'], ['#DC2626', '#FFF0F0'], ['#65A30D', '#F3FAE8'], ['#9333EA', '#F8F0FF'], ['#0F766E', '#E9F6F4']];
+function colorDe(c) {
+    var s = String(c.usuario_id || c.usuario_nombre || ''), h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return PALETA[h % PALETA.length];
+}
+function estilo(c) { var p = colorDe(c); return '--c:' + p[0] + ';--cs:' + p[1]; }
+function iniciales(n) { var p = String(n || '?').trim().split(/\s+/).filter(Boolean); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : (p[0] || '')[1] || '')).toUpperCase(); }
+function estadoPill(e) {
+    var x = e === 'faltante' ? ['faltante', 'trending_down', 'Faltante'] : e === 'sobrante' ? ['sobrante', 'trending_up', 'Sobrante'] : ['cuadrado', 'check_circle', 'Cuadrado'];
+    return '<span class="cz-est ' + x[0] + '"><span class="material-symbols-outlined">' + x[1] + '</span>' + x[2] + '</span>';
+}
+function sumarDias(iso, n) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+function tituloDia(iso) {
+    if (iso === nk.hoyISO()) return 'Hoy';
+    if (iso === sumarDias(nk.hoyISO(), -1)) return 'Ayer';
+    return new Date(iso + 'T12:00:00').toLocaleDateString('es-VE', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function montoMet(m, usd, bs) { return MET_USD.indexOf(m) >= 0 ? nk.usd(usd) : nk.bs(bs); }
+
+async function cargar() {
+    var buscando = ST.q.trim().length > 0;
+    document.getElementById('d-titulo').textContent = buscando ? 'Cierres de "' + ST.q.trim() + '"' : tituloDia(ST.fecha);
+    document.getElementById('d-sub').textContent = buscando ? 'Últimos 90 días' : nk.fecha(ST.fecha);
+    document.getElementById('d-fecha').value = ST.fecha;
+    document.getElementById('d-sig').disabled = buscando || ST.fecha >= nk.hoyISO();
+    document.getElementById('d-ant').disabled = buscando;
+    var box = document.getElementById('lista');
+    box.innerHTML = window.refEstado ? window.refEstado('cargando', 'Abriendo el cuaderno…', '', '', 'sm') : 'Cargando…';
+    var p = { sucursal_id: ST.tienda || null };
+    if (buscando) p.q = ST.q.trim(); else p.fecha = ST.fecha;
+    var r = await supabaseClient.rpc('cierres_listar', { p: p });
+    if (r.error) { box.innerHTML = window.refEstado ? window.refEstado('error', 'No se pudo cargar el historial', nk.errMsg(r.error), '', 'sm') : nk.esc(nk.errMsg(r.error)); return; }
+    ST.datos = r.data || { cierres: [], tiendas: [] };
+    var sel = document.getElementById('f-tienda');
+    if (!sel.dataset.listo && (ST.datos.tiendas || []).length) {
+        sel.dataset.listo = '1';
+        sel.innerHTML = '<option value="">Todas las tiendas</option>' + ST.datos.tiendas.map(function (t) { return '<option value="' + nk.esc(t.id) + '">' + nk.esc(t.nombre) + '</option>'; }).join('');
+        sel.value = ST.tienda;
+    }
+    pintar();
+}
+
+function pintar() {
+    var l = ST.datos.cierres || [];
+    var tot = l.reduce(function (a, c) { a.v += Number(c.total_vendido_usd) || 0; a.f += Number(c.facturas) || 0; a.ab += Number(c.abonos_usd) || 0; a.d += Number(c.diferencia_usd) || 0; return a; }, { v: 0, f: 0, ab: 0, d: 0 });
+    document.getElementById('res').innerHTML = '<div><small>Cierres</small><b>' + l.length + '</b></div><div><small>Total vendido</small><b>' + nk.usd(tot.v) + '</b></div>' +
+        '<div><small>Facturas</small><b>' + tot.f + '</b></div><div><small>Abonos cobrados</small><b>' + nk.usd(tot.ab) + '</b></div>' +
+        '<div><small>Diferencia neta</small><b style="color:' + (Math.abs(tot.d) < 0.01 ? '#15803D' : tot.d < 0 ? '#B91C1C' : '#B45309') + '">' + (tot.d > 0 ? '+' : '') + nk.usd(tot.d) + '</b></div>';
+    var vistos = {};
+    document.getElementById('leyenda').innerHTML = l.filter(function (c) { var k = c.usuario_id || c.usuario_nombre; if (vistos[k]) return false; vistos[k] = 1; return true; })
+        .map(function (c) { return '<span><i style="background:' + colorDe(c)[0] + '"></i>' + nk.esc(c.usuario_nombre) + '</span>'; }).join('');
+    var box = document.getElementById('lista');
+    if (!l.length) {
+        box.innerHTML = window.refEstado ? window.refEstado(ST.q ? 'busqueda' : 'vacio', ST.q ? 'Sin cierres con ese nombre' : 'No hubo cierres este día',
+            ST.q ? 'Revisa cómo está escrito el nombre del cajero.' : 'Usa las flechas para ver otro día.', '', 'sm') : 'Sin cierres';
+        return;
+    }
+    box.innerHTML = '<div class="cz-grid">' + l.map(function (c, i) {
+        return '<button type="button" class="cz-card" style="' + estilo(c) + '" data-i="' + i + '">' +
+            '<div class="cz-quien"><span class="cz-av">' + nk.esc(iniciales(c.usuario_nombre)) + '</span><div style="min-width:0"><b title="' + nk.esc(c.usuario_nombre) + '">' + nk.esc(c.usuario_nombre) + '</b>' +
+            '<small>' + nk.fecha(c.cerrado_at) + ' · cerró ' + nk.hora(c.cerrado_at) + '</small></div></div>' +
+            '<div class="cz-tot"><small>Total vendido</small><b>' + nk.usd(c.total_vendido_usd) + '</b><span>' + (c.facturas || 0) + ' factura(s)' + (Number(c.abonos_usd) > 0 ? ' · abonos ' + nk.usd(c.abonos_usd) : '') + '</span></div>' +
+            '<div class="cz-pie"><span>' + nk.esc(c.sucursal_nombre || '') + ' · ' + nk.esc(c.numero || '') + '</span>' + estadoPill(c.estado_cierre) + '</div>' +
+            '</button>';
+    }).join('') + '</div>';
+    box.querySelectorAll('[data-i]').forEach(function (b) { b.addEventListener('click', function () { detalle(l[Number(b.dataset.i)]); }); });
+}
+
+async function detalle(c) {
+    var r = await supabaseClient.rpc('cierres_detalle', { p_turno_id: c.turno_id });
+    if (r.error) return nk.toast(nk.errMsg(r.error), 'error');
+    var d = r.data || {}, t = d.turno || {}, s = d.resumen || {};
+    var cob = d.cobrado_por_metodo || [];
+    function porMet(keys, campo) { return cob.filter(function (x) { return keys.indexOf(x.metodo) >= 0; }).reduce(function (a, x) { return a + (Number(x[campo]) || 0); }, 0); }
+    var efBs = porMet(['efectivo'], 'bs'), efUsd = porMet(['divisa'], 'usd'), pm = porMet(['pago_movil'], 'bs'), tr = porMet(['transferencia'], 'bs');
+    var dif = Number(s.diferencia_usd) || 0, est = s.estado_cierre || c.estado_cierre;
+    var big = '<div class="cz-big">' +
+        '<div class="dest"><small>Total vendido</small><b>' + nk.usd(s.total_vendido_usd) + '</b><span>' + nk.bs(s.total_vendido_bs) + '</span></div>' +
+        '<div><small>Efectivo</small><b>' + nk.bs(efBs) + '</b><span>+ ' + nk.usd(efUsd) + ' en divisas</span></div>' +
+        '<div><small>Pagos móviles</small><b>' + nk.bs(pm) + '</b><span>' + (cob.filter(function (x) { return x.metodo === 'pago_movil'; })[0] || { cantidad: 0 }).cantidad + ' pago(s)</span></div>' +
+        '<div><small>Transferencias</small><b>' + nk.bs(tr) + '</b><span>' + (cob.filter(function (x) { return x.metodo === 'transferencia'; })[0] || { cantidad: 0 }).cantidad + ' pago(s)</span></div>' +
+        '<div><small>Facturas</small><b>' + (s.facturas || 0) + '</b><span>' + (s.anuladas ? s.anuladas + ' anulada(s)' : 'sin anuladas') + '</span></div>' +
+        '<div><small>Devoluciones</small><b>' + nk.usd(s.devoluciones_usd) + '</b><span>' + (s.devoluciones || 0) + ' nota(s) de crédito</span></div>' +
+        '<div><small>Abonos de cuentas por cobrar</small><b>' + nk.usd(s.abonos_usd) + '</b><span>' + (s.abonos || 0) + ' abono(s) · no son ventas</span></div>' +
+        '<div class="' + (Math.abs(dif) < 0.01 ? 'ok' : dif < 0 ? 'neg' : 'pos') + '"><small>Diferencia de caja</small><b>' + (dif > 0 ? '+' : '') + nk.usd(dif) + '</b><span>' + (Math.abs(dif) < 0.01 ? 'Cuadró' : dif < 0 ? 'Faltó dinero' : 'Sobró dinero') + '</span></div></div>';
+
+    var tCob = cob.length ? '<table class="cz-t"><thead><tr><th>Método</th><th class="r">Pagos</th><th class="r">Monto</th></tr></thead><tbody>' +
+        cob.map(function (x) { return '<tr><td>' + nk.esc(MET[x.metodo] || x.metodo) + '</td><td class="r">' + x.cantidad + '</td><td class="r">' + montoMet(x.metodo, x.usd, x.bs) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="cz-vacio">Sin cobros de ventas.</div>';
+    var cont = d.conteo || [];
+    var tArq = cont.length ? '<table class="cz-t"><thead><tr><th>Método</th><th class="r">Sistema</th><th class="r">Contado</th><th class="r">Diferencia</th></tr></thead><tbody>' +
+        cont.map(function (x) { var f = function (v) { return x.moneda === 'USD' ? nk.usd(v) : nk.bs(v); }, df = Number(x.diferencia) || 0;
+            return '<tr><td>' + nk.esc(MET[x.metodo] || x.metodo) + '</td><td class="r">' + f(x.sistema) + '</td><td class="r">' + f(x.conteo) + '</td><td class="r" style="color:' + (Math.abs(df) < 0.005 ? '#15803D' : '#B91C1C') + '">' + (df > 0 ? '+' : '') + f(df) + '</td></tr>'; }).join('') + '</tbody></table>'
+        : '<table class="cz-t"><tbody><tr><td>Efectivo esperado</td><td class="r">' + nk.usd(s.esperado_usd) + '</td></tr><tr><td>Contado</td><td class="r">' + nk.usd(s.contado_usd) + ' + ' + nk.bs(s.contado_bs) + '</td></tr></tbody></table>';
+    var ab = (d.abonos_cxc || []).length ? d.abonos_cxc.map(function (a) { return { h: a.hora, t: a.deuda + ' · ' + a.cliente, sub: a.concepto, m: a.metodo, monto: a.moneda === 'USD' ? nk.usd(a.monto) : nk.bs(a.monto), usd: a.usd }; }) : [];
+    (d.abonos || []).forEach(function (a) { if (String(a.concepto || '').indexOf('Abono CxC ') === 0) return; ab.push({ h: a.hora, t: a.concepto, sub: 'Venta a crédito', m: a.metodo, monto: montoMet(a.metodo, a.usd, a.bs), usd: a.usd }); });
+    ab.sort(function (x, y) { return String(x.h).localeCompare(String(y.h)); });
+    var tAb = ab.length ? '<table class="cz-t"><thead><tr><th>Hora</th><th>Deuda / cliente</th><th>Método</th><th class="r">Recibido</th></tr></thead><tbody>' +
+        ab.map(function (a) { return '<tr><td>' + nk.hora(a.h) + '</td><td>' + nk.esc(a.t) + '<div class="nk-sub" style="color:var(--nk-muted);font-size:12px">' + nk.esc(a.sub || '') + '</div></td><td>' + nk.esc(MET[a.m] || a.m) + '</td><td class="r">' + a.monto + '<div style="color:var(--nk-muted);font-size:12px">' + nk.usd(a.usd) + '</div></td></tr>'; }).join('') + '</tbody></table>'
+        : '<div class="cz-vacio">No recibió abonos en este turno.</div>';
+    var dev = d.devoluciones || [];
+    var tDev = dev.length ? '<table class="cz-t"><thead><tr><th>Hora</th><th>Nota</th><th>Cliente</th><th class="r">Monto</th></tr></thead><tbody>' +
+        dev.map(function (n) { return '<tr><td>' + nk.hora(n.hora) + '</td><td>' + nk.esc(n.numero) + '<div style="color:var(--nk-muted);font-size:12px">De ' + nk.esc(n.factura || '') + (n.motivo ? ' · ' + nk.esc(n.motivo) : '') + '</div></td><td>' + nk.esc(n.cliente || '') + '</td><td class="r">' + nk.usd(n.total_usd) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
+    var movs = d.movimientos || [];
+    var tMov = movs.length ? '<table class="cz-t"><thead><tr><th>Hora</th><th>Concepto</th><th>Método</th><th class="r">Monto</th></tr></thead><tbody>' +
+        movs.map(function (m) { return '<tr><td>' + nk.hora(m.hora) + '</td><td>' + (m.tipo === 'egreso' ? '<span style="color:#B91C1C">Salida</span> · ' : 'Entrada · ') + nk.esc(m.concepto || '') + '</td><td>' + nk.esc(MET[m.metodo] || m.metodo) + '</td><td class="r">' + montoMet(m.metodo, m.usd, m.bs) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
+    var ventas = d.ventas || [];
+    var ops = ventas.length ? '<div class="cz-ops">' + ventas.map(function (v) {
+        var pagos = (Array.isArray(v.pagos) ? v.pagos : []).filter(function (p) { return p && p.metodo; }).map(function (p) {
+            return nk.esc(MET[p.metodo] || p.metodo) + ' ' + (MET_USD.indexOf(p.metodo) >= 0 || p.moneda === 'USD' ? nk.usd(p.monto_usd) : nk.bs(p.monto_bs != null ? p.monto_bs : (p.monto_usd || 0) * (t.tasa || 0)));
+        }).join(' · ') || nk.esc(MET[v.metodo] || v.metodo || '');
+        var items = (v.items || []).map(function (it) { return '<tr><td>' + nk.esc(it.descripcion || it.codigo) + '<div style="color:var(--nk-muted);font-size:12px">' + nk.esc(it.codigo || '') + (Number(it.descuento) ? ' · desc. ' + nk.num(it.descuento, 0) + '%' : '') + '</div></td><td class="r">' + nk.qty(it.cantidad) + '</td><td class="r">' + nk.usd(it.precio) + '</td><td class="r">' + nk.usd(it.total) + '</td></tr>'; }).join('');
+        return '<details class="cz-op' + (v.anulada ? ' anulada' : '') + '"><summary><span class="h">' + nk.hora(v.hora) + '</span><div style="min-width:0"><b>' + nk.esc(v.numero) + '</b>' + (v.anulada ? '<span class="cz-tag">Anulada</span>' : '') +
+            '<small>' + nk.esc(v.cliente) + (v.rif ? ' · ' + nk.esc(v.rif) : '') + ' · ' + pagos + '</small></div><div style="text-align:right"><b>' + nk.usd(v.total_usd) + '</b><small>' + nk.bs(v.total_bs) + '</small></div></summary>' +
+            '<div style="padding:0 12px 8px"><table class="cz-t"><thead><tr><th>Producto</th><th class="r">Cant.</th><th class="r">Precio</th><th class="r">Total</th></tr></thead><tbody>' + (items || '<tr><td colspan="4" style="color:var(--nk-muted)">Sin detalle de productos</td></tr>') + '</tbody></table>' +
+            (v.numero_fiscal ? '<div style="font-size:12px;color:var(--nk-muted)">Factura fiscal N° ' + nk.esc(v.numero_fiscal) + '</div>' : '') + '</div></details>';
+    }).join('') + '</div>' : '<div class="cz-vacio">No emitió facturas en este turno.</div>';
+
+    nk.modal({
+        title: 'Cierre ' + (t.numero || c.numero || ''), wide: true,
+        body: '<div style="' + estilo(c) + '"><div class="cz-dcab"><span class="cz-av">' + nk.esc(iniciales(t.usuario_nombre || c.usuario_nombre)) + '</span><div style="flex:1;min-width:0"><h4>' + nk.esc(t.usuario_nombre || c.usuario_nombre) + '</h4>' +
+            '<p>' + nk.esc(t.sucursal_nombre || c.sucursal_nombre || '') + (t.terminal ? ' · ' + nk.esc(t.terminal) : '') + ' · Abrió ' + nk.fechaHora(t.abierto_at) + ' · Cerró ' + nk.fechaHora(t.cerrado_at) + '</p></div>' + estadoPill(est) + '</div>' +
+            big +
+            '<div class="cz-sec"><h5>Cobrado por método (ventas)</h5>' + tCob + '</div>' +
+            '<div class="cz-sec"><h5>Arqueo al cerrar</h5>' + tArq + (t.notas ? '<div class="cz-nota"><span class="material-symbols-outlined">sticky_note_2</span>' + nk.esc(t.notas) + '</div>' : '') + '</div>' +
+            '<div class="cz-sec"><h5><span>Abonos de cuentas por cobrar</span><span>' + nk.usd(s.abonos_usd) + '</span></h5>' + tAb + '</div>' +
+            (tDev ? '<div class="cz-sec"><h5><span>Devoluciones</span><span>' + nk.usd(s.devoluciones_usd) + '</span></h5>' + tDev + '</div>' : '') +
+            (tMov ? '<div class="cz-sec"><h5>Otros movimientos de caja</h5>' + tMov + '</div>' : '') +
+            '<div class="cz-sec"><h5><span>Operaciones del turno</span><span>' + ventas.length + '</span></h5>' + ops + '</div>' +
+            '<div class="cz-nota"><span class="material-symbols-outlined">lock</span>' + (d.guardado === 'automatico' ? 'Guardado automáticamente al cerrar el turno' : d.guardado === 'reconstruido' ? 'Cierre anterior a este historial: reconstruido con los datos guardados' : 'Calculado en este momento con los datos guardados') +
+            (d.guardado_at ? ' (' + nk.fechaHora(d.guardado_at) + ')' : '') + '. No se puede modificar.</div></div>'
+    });
+}
+
+document.getElementById('d-ant').addEventListener('click', function () { ST.fecha = sumarDias(ST.fecha, -1); cargar(); });
+document.getElementById('d-sig').addEventListener('click', function () { if (ST.fecha < nk.hoyISO()) { ST.fecha = sumarDias(ST.fecha, 1); cargar(); } });
+document.getElementById('d-hoy').addEventListener('click', function () { ST.fecha = nk.hoyISO(); ST.q = ''; document.getElementById('f-q').value = ''; cargar(); });
+document.getElementById('d-fecha').addEventListener('change', function () { if (this.value) { ST.fecha = this.value; ST.q = ''; document.getElementById('f-q').value = ''; cargar(); } });
+document.getElementById('f-tienda').addEventListener('change', function () { ST.tienda = this.value; cargar(); });
+var tq = null;
+document.getElementById('f-q').addEventListener('input', function () { var v = this.value; clearTimeout(tq); tq = setTimeout(function () { ST.q = v; cargar(); }, 300); });
+if (U) cargar();
+</script>
+<script src="quick-actions.js"></script>
+<script src="js/ui-animations.js"></script>
+</body>
+</html>

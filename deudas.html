@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html class="light" lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="robots" content="noindex, nofollow"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>REFRIMAR // Deudas por entregas</title>
+<meta content="#00AAFF" name="theme-color"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="REFRIMAR" name="apple-mobile-web-app-title"/>
+<link href="manifest.json" rel="manifest"/>
+<link href="icons/icon-180.png" rel="apple-touch-icon"/>
+<link href="img/favicon.png" rel="icon" type="image/png"/>
+<script>window.tailwind = window.tailwind || {};</script>
+<link rel="stylesheet" href="css/tailwind.css"/>
+<link rel="preconnect" href="https://hjecifftqidqeswcpvwt.supabase.co" crossorigin/>
+<script src="supabase-js-2.117.2.js"></script>
+<link href="css/fuentes.css" rel="stylesheet"/>
+<link rel="stylesheet" href="css/design-system.css"/>
+<style>
+    .material-symbols-outlined { font-size: 20px; }
+    .hidden-modal { display: none !important; }
+    .toast-container { position: fixed; top: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast { padding: 12px 20px; border-radius: 14px; color: white; font-size: 13px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.2); pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 380px; }
+    .toast-success { background: linear-gradient(135deg, #15803d, #16a34a); }
+    .toast-error { background: linear-gradient(135deg, #ba1a1a, #d32f2f); }
+    .toast-warning { background: linear-gradient(135deg, #d97706, #f59e0b); }
+    .toast-info { background: linear-gradient(135deg, #0284c7, #00AAFF); }
+    @media (max-width: 1023px) { .sidebar-desktop { transform: translateX(-100%); transition: transform 0.3s ease; } .sidebar-desktop.open { transform: translateX(0); } .main-content { margin-left: 0 !important; } .overlay { display: none; } .overlay.active { display: block; } }
+
+    /* ---------- Deudas por entregas ---------- */
+    .cx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 4px 0 18px; }
+    .cx-kpi { background: #fff; border-radius: 20px; padding: 16px 18px; border: 1px solid var(--nk-line); }
+    .cx-kpi small { display: block; font-size: 12px; color: var(--nk-muted); margin-bottom: 4px; }
+    .cx-kpi b { font-family: Poppins, sans-serif; font-weight: 600; font-size: 24px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+    .cx-kpi span { display: block; font-size: 12px; color: var(--nk-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .cx-kpi.saldo b { color: #B45309; }
+    .cx-barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .cx-seg { display: inline-flex; background: #fff; border: 1px solid var(--nk-line); border-radius: 999px; padding: 3px; }
+    .cx-seg button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font-size: 13px; color: var(--nk-muted); cursor: pointer; white-space: nowrap; }
+    .cx-seg button.on { background: var(--nk-text); color: #fff; }
+    .cx-buscar { flex: 1 1 220px; min-width: 0; position: relative; }
+    .cx-buscar input { width: 100%; border: 1px solid var(--nk-line); background: #fff; border-radius: 999px; padding: 9px 14px 9px 38px; font-size: 14px; outline: none; }
+    .cx-buscar input:focus { border-color: var(--nk-orange); }
+    .cx-buscar .material-symbols-outlined { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--nk-muted); font-size: 18px; }
+    .cx-sel { border: 1px solid var(--nk-line); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13px; }
+
+    .cx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px; }
+    .cx-card { position: relative; aspect-ratio: 1 / 1; min-height: 232px; background: #fff; border: 1px solid var(--nk-line); border-radius: 22px; padding: 16px 16px 14px;
+        display: flex; flex-direction: column; text-align: left; cursor: pointer; overflow: hidden; transition: transform 160ms cubic-bezier(.23,1,.32,1), box-shadow 160ms ease; }
+    .cx-card:hover { box-shadow: 0 10px 28px rgba(0,0,0,.07); }
+    .cx-card:active { transform: scale(.98); }
+    .cx-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #F59E0B; }
+    .cx-card.pagada { background: #F3FBF6; border-color: #CBEFD9; }
+    .cx-card.pagada::before { background: #16A34A; }
+    .cx-card.anulada { background: #F6F6F7; color: #8A8A93; }
+    .cx-card.anulada::before { background: #A1A1AA; }
+    .cx-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--nk-muted); }
+    .cx-top .num { font-family: 'JetBrains Mono', monospace; letter-spacing: .02em; }
+    .cx-est { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #FEF3C7; color: #92400E; }
+    .cx-est.pagada { background: #DCFCE7; color: #166534; }
+    .cx-est.anulada { background: #E4E4E7; color: #52525B; }
+    .cx-est .material-symbols-outlined { font-size: 14px; }
+    .cx-cli { margin-top: 10px; font-family: Poppins, sans-serif; font-weight: 600; font-size: 16px; line-height: 1.25; text-transform: uppercase;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    .cx-con { margin-top: 4px; font-size: 13px; color: var(--nk-muted); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    .cx-saldo { margin-top: auto; }
+    .cx-saldo small { display: block; font-size: 11px; color: var(--nk-muted); }
+    .cx-saldo b { font-family: Poppins, sans-serif; font-weight: 600; font-size: 26px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+    .cx-card.pagada .cx-saldo b { color: #15803D; }
+    .cx-card.anulada .cx-saldo b { text-decoration: line-through; }
+    .cx-prog { height: 6px; background: #F1F1F3; border-radius: 99px; overflow: hidden; margin: 8px 0 8px; }
+    .cx-prog i { display: block; height: 100%; background: #16A34A; border-radius: 99px; }
+    .cx-pie { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--nk-muted); font-variant-numeric: tabular-nums; }
+    .cx-pie span:last-child { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Ficha */
+    .cx-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .cx-cab h4 { font-family: Poppins, sans-serif; font-size: 22px; font-weight: 600; text-transform: uppercase; overflow-wrap: anywhere; line-height: 1.2; }
+    .cx-cab p { color: var(--nk-muted); font-size: 13px; margin-top: 2px; }
+    .cx-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+    .cx-tres div { background: #F7F7F8; border-radius: 16px; padding: 12px 14px; }
+    .cx-tres small { display: block; font-size: 12px; color: var(--nk-muted); }
+    .cx-tres b { font-family: Poppins, sans-serif; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .cx-tres span { display: block; font-size: 12px; color: var(--nk-muted); font-variant-numeric: tabular-nums; }
+    .cx-tres .falta b { color: #B45309; }
+    .cx-tres .falta.cero b { color: #15803D; }
+    @media (max-width: 560px) { .cx-tres { grid-template-columns: 1fr; } }
+    .cx-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 14px 0; font-size: 13.5px; }
+    .cx-datos small { display: block; font-size: 11.5px; color: var(--nk-muted); }
+    .cx-datos div { overflow-wrap: anywhere; }
+    .cx-datos .ancho { grid-column: 1 / -1; }
+    .cx-h { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--nk-muted); margin: 18px 0 8px; }
+    .cx-hist { display: flex; flex-direction: column; gap: 8px; }
+    .cx-ab { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--nk-line); border-radius: 16px; padding: 10px 12px; }
+    .cx-ab .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: #ECFDF5; color: #15803D; }
+    .cx-ab b { font-variant-numeric: tabular-nums; }
+    .cx-ab small { display: block; font-size: 12px; color: var(--nk-muted); }
+    .cx-ab .r { text-align: right; font-variant-numeric: tabular-nums; }
+    .cx-vacio { text-align: center; color: var(--nk-muted); font-size: 13px; padding: 14px; border: 1px dashed var(--nk-line); border-radius: 16px; }
+    .cx-anul { background: #F4F4F5; border-radius: 14px; padding: 10px 12px; font-size: 13px; color: #52525B; margin-top: 10px; }
+
+    /* Formularios */
+    .cx-met { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .cx-met button { border: 1px solid var(--nk-line); background: #fff; border-radius: 14px; padding: 10px 6px; font-size: 12.5px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    .cx-met button.on { border-color: var(--nk-orange); background: var(--nk-orange-soft); color: var(--nk-orange-text); font-weight: 600; }
+    @media (max-width: 560px) { .cx-met { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .cx-prev { background: #F7F7F8; border-radius: 14px; padding: 10px 12px; font-size: 13px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+    .cx-prev.err { background: #FEF2F2; color: #B91C1C; }
+    .cx-nota { font-size: 12.5px; color: var(--nk-muted); margin-top: 10px; display: flex; gap: 6px; align-items: flex-start; }
+    .cx-nota .material-symbols-outlined { font-size: 16px; }
+    .cx-mini { border: 0; background: none; color: var(--nk-orange-text); font-size: 12.5px; cursor: pointer; padding: 0; text-decoration: underline; }
+</style>
+</head>
+<body class="bg-background text-on-background min-h-screen">
+<div id="toast-container" class="toast-container"></div>
+<div id="sidebar-overlay" class="overlay fixed inset-0 bg-black/50 z-30 lg:hidden" onclick="toggleSidebar()"></div>
+<button onclick="toggleSidebar()" class="fixed top-4 left-4 z-50 lg:hidden bg-primary text-white p-2 rounded-lg shadow-lg"><span class="material-symbols-outlined">menu</span></button>
+<div data-sucursal-badge-mobile class="fixed top-4 right-4 z-50 lg:hidden"></div>
+<div class="flex min-h-screen">
+    <aside id="sidebar" class="sidebar-desktop fixed left-0 top-0 h-screen w-[280px] bg-surface flex flex-col p-md gap-sm z-40 lg:translate-x-0">
+        <div class="mb-lg px-sm flex items-center justify-between">
+            <div><div class="text-2xl font-black text-primary tracking-tighter">REFRIMAR</div></div>
+            <button onclick="toggleSidebar()" class="lg:hidden text-on-surface-variant"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div id="user-badge" class="hidden-modal"><div id="user-name">-</div><div id="user-rol">-</div></div>
+        <div data-sucursal-badge class="mx-sm mb-2"></div>
+        <nav class="flex flex-col gap-xs flex-1 overflow-y-auto"></nav>
+        <div class="mx-sm my-2 h-px bg-outline-variant/40 shrink-0"></div>
+        <button id="logout-btn" class="w-full py-3 rounded-lg flex items-center gap-2 text-sm"><span class="material-symbols-outlined">logout</span>Cerrar sesión</button>
+    </aside>
+    <main class="flex-1 ml-[280px] lg:ml-[280px] main-content p-4 md:p-lg min-w-0">
+        <header class="hidden"><h1>Deudas por entregas</h1></header>
+        <div class="nk-page-head">
+            <div>
+                <h1>Deudas por entregas</h1>
+                <p>Repuestos entregados sin factura: lo que debe cada cliente, lo que ha abonado y lo que le falta. No son ventas ni crean facturas.</p>
+            </div>
+            <div class="nk-actions">
+                <button class="nk-btn" id="btn-nueva" style="display:none"><span class="material-symbols-outlined">add</span>Nueva deuda</button>
+            </div>
+        </div>
+        <div class="cx-kpis" id="kpis"></div>
+        <div class="cx-barra">
+            <div class="cx-seg" id="seg-estado">
+                <button type="button" data-e="pendiente" class="on">Pendientes</button>
+                <button type="button" data-e="pagada">Pagadas</button>
+                <button type="button" data-e="anulada">Anuladas</button>
+                <button type="button" data-e="todas">Todas</button>
+            </div>
+            <select id="sel-tienda" class="cx-sel" aria-label="Tienda"></select>
+            <label class="cx-buscar"><span class="material-symbols-outlined">search</span><input id="q" placeholder="Buscar cliente, cédula, concepto o número" autocomplete="off"/></label>
+        </div>
+        <div id="lista"></div>
+    </main>
+</div>
+<script src="supabase-config.js"></script>
+<script src="js/empresa.js"></script>
+<script src="auth-session.js"></script>
+<script src="sucursal-selector.js"></script>
+<script src="offline-manager.js"></script>
+<script src="js/nk-ui.js"></script>
+<script>
+var U = nk.boot();
+var ST = { estado: 'pendiente', tienda: null, q: '', datos: null, tasa: 0 };
+var METODOS = [['efectivo', 'Efectivo Bs', 'payments', 'VES'], ['divisa', 'Efectivo $', 'attach_money', 'USD'], ['pago_movil', 'Pago móvil', 'smartphone', 'VES'], ['transferencia', 'Transferencia', 'account_balance', 'VES']];
+var MET_NOMBRE = { efectivo: 'Efectivo Bs', divisa: 'Efectivo $', pago_movil: 'Pago móvil', transferencia: 'Transferencia' };
+function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function num(v) { var s = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.'); return Number(s) || 0; }
+function clave() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
+function enBs(usd) { return ST.tasa > 0 ? nk.bs(usd * ST.tasa) : ''; }
+function estadoPill(e) {
+    var x = e === 'pagada' ? ['pagada', 'check_circle', 'Pagada'] : e === 'anulada' ? ['anulada', 'block', 'Anulada'] : ['', 'schedule', 'Pendiente'];
+    return '<span class="cx-est ' + x[0] + '"><span class="material-symbols-outlined">' + x[1] + '</span>' + x[2] + '</span>';
+}
+
+// La tasa viene de la base junto con las deudas (la misma con que convierte los abonos); si no, la última del historial
+async function cargarTasa() {
+    try { var h = await supabaseClient.from('tasas_historial').select('tasa').order('created_at', { ascending: false }).limit(1); ST.tasa = Number(h && h.data && h.data[0] && h.data[0].tasa) || 0; } catch (e) { ST.tasa = 0; }
+}
+
+async function cargar() {
+    var lista = document.getElementById('lista');
+    lista.innerHTML = window.refEstado ? window.refEstado('cargando', 'Cargando deudas…', '', '', 'sm') : 'Cargando…';
+    var r = await supabaseClient.rpc('cxc_listar', { p: { sucursal_id: ST.tienda || null } });
+    if (r.error) { lista.innerHTML = window.refEstado ? window.refEstado('error', 'No se pudieron cargar las deudas', nk.errMsg(r.error), '', 'sm') : nk.esc(nk.errMsg(r.error)); return; }
+    ST.datos = r.data || { deudas: [], tiendas: [], resumen: {} };
+    if (Number(ST.datos.tasa) > 0) ST.tasa = Number(ST.datos.tasa);
+    pintarTiendas();
+    pintarKpis();
+    pintarLista();
+}
+
+function pintarTiendas() {
+    var sel = document.getElementById('sel-tienda'), t = ST.datos.tiendas || [];
+    if (sel.dataset.listo) return;
+    sel.dataset.listo = '1';
+    var ops = (ST.datos.admin || t.length > 1 ? '<option value="">Todas las tiendas</option>' : '') + t.map(function (x) { return '<option value="' + nk.esc(x.id) + '">' + nk.esc(x.nombre) + '</option>'; }).join('');
+    sel.innerHTML = ops;
+    sel.value = ST.tienda || '';
+    sel.style.display = t.length > 1 || ST.datos.admin ? '' : 'none';
+}
+
+function pintarKpis() {
+    var s = ST.datos.resumen || {};
+    document.getElementById('kpis').innerHTML =
+        '<div class="cx-kpi saldo"><small>Por cobrar</small><b>' + nk.usd(s.saldo_usd || 0) + '</b><span>' + (enBs(s.saldo_usd || 0) || '&nbsp;') + '</span></div>' +
+        '<div class="cx-kpi"><small>Deudas pendientes</small><b>' + (s.pendientes || 0) + '</b><span>clientes con saldo</span></div>' +
+        '<div class="cx-kpi"><small>Pagadas</small><b>' + (s.pagadas || 0) + '</b><span>con todo su historial</span></div>' +
+        '<div class="cx-kpi"><small>Abonado en total</small><b>' + nk.usd(s.abonado_usd || 0) + '</b><span>' + (enBs(s.abonado_usd || 0) || '&nbsp;') + '</span></div>';
+}
+
+function filtradas() {
+    var q = ST.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return (ST.datos.deudas || []).filter(function (d) {
+        if (ST.estado !== 'todas' && d.estado !== ST.estado) return false;
+        if (!q) return true;
+        return [d.cliente_nombre, d.cliente_documento, d.concepto, d.numero, d.cliente_telefono].join(' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').indexOf(q) >= 0;
+    });
+}
+
+function tarjeta(d, i) {
+    var pct = d.monto_usd > 0 ? Math.min(100, Math.round(d.abonado_usd / d.monto_usd * 100)) : 0;
+    return '<button type="button" class="cx-card ' + nk.esc(d.estado) + '" data-i="' + i + '">' +
+        '<div class="cx-top"><span class="num">' + nk.esc(d.numero) + '</span>' + estadoPill(d.estado) + '</div>' +
+        '<div class="cx-cli">' + nk.esc(d.cliente_nombre) + '</div>' +
+        '<div class="cx-con">' + nk.esc(d.concepto) + '</div>' +
+        '<div class="cx-saldo"><small>' + (d.estado === 'pagada' ? 'Pagada completa' : d.estado === 'anulada' ? 'Anulada' : 'Le falta') + '</small><b>' + nk.usd(d.estado === 'pendiente' ? d.saldo_usd : d.monto_usd) + '</b></div>' +
+        '<div class="cx-prog"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="cx-pie"><span>Debía ' + nk.usd(d.monto_usd) + '</span><span title="' + nk.esc(d.sucursal_nombre || '') + '">' + nk.fecha(d.created_at) + (ST.tienda ? '' : ' · ' + nk.esc(d.sucursal_nombre || '')) + '</span></div>' +
+        '</button>';
+}
+
+function pintarLista() {
+    var l = filtradas(), box = document.getElementById('lista');
+    if (!l.length) {
+        var hay = (ST.datos.deudas || []).length;
+        box.innerHTML = window.refEstado ? window.refEstado(ST.q ? 'busqueda' : 'vacio', ST.q ? 'Sin resultados' : (hay ? 'No hay deudas en esta vista' : 'Todavía no hay deudas'),
+            ST.q ? 'Prueba con otro nombre o número.' : (hay ? 'Cambia el filtro de arriba para ver las demás.' : 'Cuando entregues repuestos sin factura, regístralos aquí con "Nueva deuda".'), '', 'sm') : 'Sin deudas';
+        return;
+    }
+    box.innerHTML = '<div class="cx-grid">' + l.map(tarjeta).join('') + '</div>';
+    box.querySelectorAll('[data-i]').forEach(function (b) { b.addEventListener('click', function () { abrirFicha(l[Number(b.dataset.i)].id); }); });
+}
+
+// ---------- Ficha completa ----------
+async function abrirFicha(id) {
+    var r = await supabaseClient.rpc('cxc_detalle', { p_id: id });
+    if (r.error) return nk.toast(nk.errMsg(r.error), 'error');
+    var d = r.data, h = d.historial || [];
+    if (Number(d.tasa) > 0) ST.tasa = Number(d.tasa);
+    var pendiente = d.estado === 'pendiente';
+    var puedeAbonar = pendiente && window.can('deudas_abonar');
+    var puedeAnular = pendiente && nk.esAdmin() && !h.length;
+    var hist = h.length ? '<div class="cx-hist">' + h.map(function (a) {
+        var rec = a.moneda === 'USD' ? nk.usd(a.monto_moneda) : nk.bs(a.monto_moneda);
+        return '<div class="cx-ab"><span class="ic"><span class="material-symbols-outlined">' + (a.metodo === 'pago_movil' ? 'smartphone' : a.metodo === 'transferencia' ? 'account_balance' : 'payments') + '</span></span>' +
+            '<div><b>' + rec + '</b> · ' + nk.esc(MET_NOMBRE[a.metodo] || a.metodo) + (a.referencia ? ' · Ref. ' + nk.esc(a.referencia) : '') +
+            '<small>' + nk.fechaHora(a.fecha) + ' · Recibió ' + nk.esc(a.usuario_nombre) + ' · ' + (a.en_caja ? 'Entró a la caja (turno ' + nk.esc(a.turno || '') + ')' : 'Fuera de caja') + '</small>' +
+            (a.notas ? '<small>' + nk.esc(a.notas) + '</small>' : '') + '</div>' +
+            '<div class="r"><b>− ' + nk.usd(a.monto_usd) + '</b><small>Quedó ' + nk.usd(a.saldo_despues_usd) + '</small></div></div>';
+    }).join('') + '</div>' : '<div class="cx-vacio">Todavía no tiene abonos.</div>';
+    var m = nk.modal({
+        title: 'Deuda ' + d.numero, wide: true,
+        body: '<div class="cx-cab"><div><h4>' + nk.esc(d.cliente_nombre) + '</h4><p>' + [d.cliente_documento, d.cliente_telefono].filter(Boolean).map(nk.esc).join(' · ') + '</p></div>' + estadoPill(d.estado) + '</div>' +
+            '<div class="cx-tres"><div><small>Debía inicialmente</small><b>' + nk.usd(d.monto_usd) + '</b><span>' + (enBs(d.monto_usd) || '&nbsp;') + '</span></div>' +
+            '<div><small>Ha abonado</small><b>' + nk.usd(d.abonado_usd) + '</b><span>' + h.length + ' abono(s)</span></div>' +
+            '<div class="falta' + (d.saldo_usd <= 0 ? ' cero' : '') + '"><small>Le falta</small><b>' + nk.usd(d.estado === 'anulada' ? 0 : d.saldo_usd) + '</b><span>' + (d.estado === 'pendiente' ? (enBs(d.saldo_usd) || '&nbsp;') : d.estado === 'pagada' ? 'Pagada el ' + nk.fecha(d.pagada_at) : 'Anulada') + '</span></div></div>' +
+            '<div class="cx-prog"><i style="width:' + (d.monto_usd > 0 ? Math.min(100, Math.round(d.abonado_usd / d.monto_usd * 100)) : 0) + '%"></i></div>' +
+            '<div class="cx-datos"><div class="ancho"><small>Lo que se le entregó</small>' + nk.esc(d.concepto) + '</div>' +
+            '<div><small>Tienda</small>' + nk.esc(d.sucursal_nombre || '') + '</div><div><small>Registrada</small>' + nk.fechaHora(d.created_at) + '</div>' +
+            '<div><small>Registró</small>' + nk.esc(d.creado_por_nombre) + '</div><div><small>Número</small>' + nk.esc(d.numero) + '</div></div>' +
+            (d.estado === 'anulada' ? '<div class="cx-anul"><b>Anulada</b> el ' + nk.fechaHora(d.anulada_at) + ' por ' + nk.esc(d.anulada_por || '') + '. Motivo: ' + nk.esc(d.anulacion_motivo || '') + '</div>' : '') +
+            '<div class="cx-h">Historial de abonos</div>' + hist,
+        footer: (puedeAnular ? '<button class="nk-btn nk-btn-outline" data-a="anular"><span class="material-symbols-outlined">block</span>Anular</button>' : '') +
+            (puedeAbonar ? '<button class="nk-btn" data-a="abonar"><span class="material-symbols-outlined">payments</span>Registrar abono</button>' : '')
+    });
+    var ba = m.$('[data-a="abonar"]'); if (ba) ba.addEventListener('click', function () { m.close(); abonar(d); });
+    var bn = m.$('[data-a="anular"]'); if (bn) bn.addEventListener('click', function () { m.close(); anular(d); });
+}
+
+// ---------- Nueva deuda ----------
+function nueva() {
+    var t = (ST.datos && ST.datos.tiendas) || [];
+    var actual = ST.tienda || (t.some(function (x) { return x.id === nk.suc().id; }) ? nk.suc().id : (t[0] && t[0].id));
+    var k = clave();
+    var m = nk.modal({
+        title: 'Nueva deuda',
+        body: (t.length > 1 ? '<label class="nk-field"><span>Tienda</span><select id="n-tienda" class="nk-input">' + t.map(function (x) { return '<option value="' + nk.esc(x.id) + '"' + (x.id === actual ? ' selected' : '') + '>' + nk.esc(x.nombre) + '</option>'; }).join('') + '</select></label>' : '') +
+            '<label class="nk-field"><span>Nombre del cliente *</span><input id="n-cli" class="nk-input" maxlength="120" autocomplete="off"/></label>' +
+            '<div class="nk-grid2"><label class="nk-field"><span>Cédula o RIF</span><input id="n-doc" class="nk-input" maxlength="30" placeholder="Opcional"/></label>' +
+            '<label class="nk-field"><span>Teléfono</span><input id="n-tel" class="nk-input" maxlength="30" placeholder="Opcional"/></label></div>' +
+            '<label class="nk-field"><span>¿Qué se le entregó? *</span><textarea id="n-con" class="nk-input" rows="3" maxlength="500" placeholder="Ej: compresor 1/4 HP, filtro y gas R134a"></textarea></label>' +
+            '<label class="nk-field"><span>Monto total en $ *</span><input id="n-monto" class="nk-input" inputmode="decimal" placeholder="0,00"/></label>' +
+            '<div class="cx-prev" id="n-prev"><span>Equivale a</span><b>—</b></div>',
+        footer: '<button class="nk-btn" data-a="ok"><span class="material-symbols-outlined">save</span>Registrar deuda</button>'
+    });
+    function prev() { var v = num(m.$('#n-monto').value); m.$('#n-prev').innerHTML = '<span>Equivale a</span><b>' + (v > 0 && ST.tasa > 0 ? nk.bs(v * ST.tasa) + ' (tasa ' + nk.num(ST.tasa) + ')' : '—') + '</b>'; }
+    m.$('#n-monto').addEventListener('input', prev);
+    m.$('[data-a="ok"]').addEventListener('click', function (e) {
+        var cli = m.$('#n-cli').value.trim(), con = m.$('#n-con').value.trim(), monto = r2(num(m.$('#n-monto').value));
+        if (cli.length < 2) return nk.toast('Escribe el nombre del cliente', 'warning');
+        if (con.length < 2) return nk.toast('Escribe qué se le entregó', 'warning');
+        if (!(monto > 0)) return nk.toast('Escribe el monto de la deuda', 'warning');
+        nk.busy(e.currentTarget, async function () {
+            var tienda = m.$('#n-tienda') ? m.$('#n-tienda').value : actual;
+            var r = await supabaseClient.rpc('cxc_registrar', { p: { cliente_nombre: cli, cliente_documento: m.$('#n-doc').value.trim(), cliente_telefono: m.$('#n-tel').value.trim(), concepto: con, monto_usd: monto, sucursal_id: tienda, clave: k } });
+            if (r.error) return nk.toast(nk.errMsg(r.error), 'error');
+            m.close();
+            nk.toast('Deuda ' + r.data.deuda.numero + ' registrada', 'success');
+            await cargar();
+            abrirFicha(r.data.deuda.id);
+        });
+    });
+}
+
+// ---------- Abono ----------
+function abonar(d) {
+    var k = clave(), met = 'efectivo';
+    var m = nk.modal({
+        title: 'Abono · ' + d.cliente_nombre,
+        body: '<div class="cx-prev" style="margin-bottom:12px"><span>Le falta</span><b>' + nk.usd(d.saldo_usd) + (ST.tasa > 0 ? ' · ' + nk.bs(d.saldo_usd * ST.tasa) : '') + '</b></div>' +
+            '<div class="cx-met" id="a-met">' + METODOS.map(function (x) { return '<button type="button" data-m="' + x[0] + '"' + (x[0] === met ? ' class="on"' : '') + '><span class="material-symbols-outlined">' + x[2] + '</span>' + x[1] + '</button>'; }).join('') + '</div>' +
+            '<label class="nk-field"><span id="a-ml">Monto recibido en Bs *</span><input id="a-monto" class="nk-input" inputmode="decimal" placeholder="0,00"/></label>' +
+            '<button type="button" class="cx-mini" id="a-todo">Paga todo lo que debe</button>' +
+            '<label class="nk-field" id="a-refw" style="margin-top:10px;display:none"><span>Referencia *</span><input id="a-ref" class="nk-input" maxlength="40"/></label>' +
+            '<label class="nk-field" style="margin-top:10px"><span>Nota</span><input id="a-notas" class="nk-input" maxlength="300" placeholder="Opcional"/></label>' +
+            '<div class="cx-prev" id="a-prev"><span>—</span></div>' +
+            '<div class="cx-nota"><span class="material-symbols-outlined">info</span><span>Si tienes un turno abierto en ' + nk.esc(d.sucursal_nombre || 'esta tienda') + ', el dinero entra a tu caja como abono (no como venta).</span></div>',
+        footer: '<button class="nk-btn" data-a="ok"><span class="material-symbols-outlined">payments</span>Registrar abono</button>'
+    });
+    function moneda() { return met === 'divisa' ? 'USD' : 'VES'; }
+    function usdDe(v) { return moneda() === 'USD' ? r2(v) : (ST.tasa > 0 ? r2(v / ST.tasa) : 0); }
+    function calc() {
+        var v = num(m.$('#a-monto').value), u = usdDe(v), resto = r2(d.saldo_usd - u), box = m.$('#a-prev');
+        m.$('#a-ml').textContent = 'Monto recibido en ' + (moneda() === 'USD' ? '$' : 'Bs') + ' *';
+        m.$('#a-refw').style.display = met === 'pago_movil' || met === 'transferencia' ? '' : 'none';
+        if (!(v > 0)) { box.className = 'cx-prev'; box.innerHTML = '<span>Escribe cuánto recibiste</span>'; return; }
+        if (moneda() === 'VES' && !(ST.tasa > 0)) { box.className = 'cx-prev err'; box.innerHTML = '<span>No hay tasa de cambio cargada</span>'; return; }
+        if (resto < -0.01) { box.className = 'cx-prev err'; box.innerHTML = '<span>Es más de lo que debe</span><b>Máximo ' + (moneda() === 'USD' ? nk.usd(d.saldo_usd) : nk.bs(d.saldo_usd * ST.tasa)) + '</b>'; return; }
+        box.className = 'cx-prev';
+        box.innerHTML = '<span>Abona <b>' + nk.usd(u) + '</b>' + (moneda() === 'USD' && ST.tasa > 0 ? ' (' + nk.bs(v * ST.tasa) + ')' : '') + '</span><span>' + (resto <= 0.01 ? '<b style="color:#15803D">Queda pagada</b>' : 'Le quedará <b>' + nk.usd(resto) + '</b>') + '</span>';
+    }
+    m.$('#a-met').addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b) return; met = b.dataset.m; m.$('#a-met').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); calc(); });
+    m.$('#a-monto').addEventListener('input', calc);
+    m.$('#a-todo').addEventListener('click', function () { m.$('#a-monto').value = moneda() === 'USD' ? nk.num(d.saldo_usd) : nk.num(r2(d.saldo_usd * ST.tasa)); calc(); });
+    calc();
+    m.$('[data-a="ok"]').addEventListener('click', function (e) {
+        var v = r2(num(m.$('#a-monto').value)), ref = m.$('#a-ref').value.trim();
+        if (!(v > 0)) return nk.toast('Escribe el monto recibido', 'warning');
+        if ((met === 'pago_movil' || met === 'transferencia') && !ref) return nk.toast('Escribe la referencia del pago', 'warning');
+        nk.busy(e.currentTarget, async function () {
+            var r = await supabaseClient.rpc('cxc_abonar', { p: { deuda_id: d.id, metodo: met, monto: v, referencia: ref || null, notas: m.$('#a-notas').value.trim() || null, clave: k } });
+            if (r.error) return nk.toast(nk.errMsg(r.error), 'error');
+            m.close();
+            var x = r.data || {};
+            nk.toast(x.pagada ? '¡Deuda pagada completa!' : 'Abono registrado · le quedan ' + nk.usd(x.saldo_usd), 'success');
+            if (x.en_caja === false) nk.toast('El abono quedó fuera de caja: no tienes un turno abierto en esa tienda', 'info');
+            await cargar();
+            abrirFicha(d.id);
+        });
+    });
+}
+
+// ---------- Anular (solo propietario, sin abonos) ----------
+function anular(d) {
+    var m = nk.modal({
+        title: 'Anular deuda ' + d.numero,
+        body: '<p class="nk-hint" style="margin-bottom:10px">La deuda queda en el historial marcada como anulada, con tu nombre y el motivo. Úsalo solo si se registró por error.</p>' +
+            '<label class="nk-field"><span>Motivo *</span><textarea id="an-mot" class="nk-input" rows="3" maxlength="300"></textarea></label>',
+        footer: '<button class="nk-btn" data-a="ok" style="background:#B91C1C"><span class="material-symbols-outlined">block</span>Anular deuda</button>'
+    });
+    m.$('[data-a="ok"]').addEventListener('click', function (e) {
+        var mot = m.$('#an-mot').value.trim();
+        if (mot.length < 4) return nk.toast('Escribe el motivo', 'warning');
+        nk.busy(e.currentTarget, async function () {
+            var r = await supabaseClient.rpc('cxc_anular', { p_id: d.id, p_motivo: mot });
+            if (r.error) return nk.toast(nk.errMsg(r.error), 'error');
+            m.close(); nk.toast('Deuda anulada', 'success'); cargar();
+        });
+    });
+}
+
+document.getElementById('seg-estado').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-e]'); if (!b) return;
+    ST.estado = b.dataset.e;
+    this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    if (ST.datos) pintarLista();
+});
+document.getElementById('sel-tienda').addEventListener('change', function () { ST.tienda = this.value || null; cargar(); });
+var tq = null;
+document.getElementById('q').addEventListener('input', function () { var v = this.value; clearTimeout(tq); tq = setTimeout(function () { ST.q = v; if (ST.datos) pintarLista(); }, 120); });
+document.getElementById('btn-nueva').addEventListener('click', nueva);
+if (U) {
+    if (window.can('deudas_registrar')) document.getElementById('btn-nueva').style.display = '';
+    cargarTasa().then(cargar);
+}
+</script>
+<script src="quick-actions.js"></script>
+<script src="js/ui-animations.js"></script>
+</body>
+</html>

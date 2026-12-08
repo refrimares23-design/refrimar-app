@@ -14,7 +14,7 @@
 //  - /api/*, Supabase y demás datos: siempre a internet, nunca se guardan.
 // ============================================================
 
-const VERSION = 'refrimar-v3.9.58';
+const VERSION = 'refrimar-v3.9.59';
 const CACHE_FUENTES = 'refrimar-fuentes-v1';
 const CACHE_LIBS = 'refrimar-libs-v1';
 
@@ -39,7 +39,9 @@ const APP_SHELL = [
   '/conteos.html',
   '/cotizaciones.html',
   '/cuenta-form.html',
+  '/cierres.html',
   '/cuentas_por_cobrar.html',
+  '/deudas.html',
   '/cuentas_por_pagar.html',
   '/dashboard.html',
   '/devoluciones.html',
@@ -140,6 +142,7 @@ const APP_SHELL = [
   '/js/lib/zxing-wasm-3.1.5/reader.js',
   '/js/lib/zxing-wasm-3.1.5/zxing_reader.wasm',
   '/js/pos-cobro.js',
+  '/js/pos-cxc.js',
   '/js/cotizacion-whatsapp.js',
   '/js/rubros.js',
   '/js/sitio-config.js',

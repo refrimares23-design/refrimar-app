@@ -520,6 +520,7 @@ body .btn.ghost:disabled:hover { background: #fff; border-color: #D5DCE3; }
         <button type="button" data-v="factura" aria-label="Facturar" data-tip="Facturar" class="on"><span class="material-symbols-outlined">home</span><small>Facturar</small></button>
         <button type="button" data-v="facturas" aria-label="Facturas" data-tip="Facturas"><span class="material-symbols-outlined">search</span><small>Facturas</small></button>
         <button type="button" data-v="caja" aria-label="Caja" data-tip="Caja y arqueo"><span class="material-symbols-outlined">paid</span><small>Caja</small></button>
+        <button type="button" data-v="deudas" id="r-deudas" class="hide" aria-label="Cuentas por cobrar" data-tip="Cuentas por cobrar"><span class="material-symbols-outlined">handshake</span><small>Deudas</small></button>
         <div class="esp"></div>
         <button type="button" data-v="dispositivos" aria-label="Equipos" data-tip="Dispositivos"><span class="material-symbols-outlined">devices</span><small>Equipos</small></button>
         <button type="button" data-v="ajustes" aria-label="Ajustes" data-tip="Ajustes"><span class="material-symbols-outlined">settings</span><small>Ajustes</small></button>
@@ -648,6 +649,7 @@ body .btn.ghost:disabled:hover { background: #fff; border-color: #D5DCE3; }
 
         <!-- CAJA / ARQUEO -->
         <section class="vista hide" id="v-caja"></section>
+        <section class="vista hide" id="v-deudas"></section>
 
         <!-- DISPOSITIVOS -->
         <section class="vista hide" id="v-dispositivos">
@@ -684,6 +686,7 @@ body .btn.ghost:disabled:hover { background: #fff; border-color: #D5DCE3; }
 <script src="js/pos-vista.js"></script>
 <script src="js/pos-camara.js"></script>
 <script src="js/pos-cobro.js"></script>
+<script src="js/pos-cxc.js"></script>
 <script src="js/documentos.js"></script>
 <script src="js/ui-animations.js"></script>
 <script src="js/guia.js"></script>

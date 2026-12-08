@@ -818,13 +818,14 @@ P.pintarCaja = async function () {
         filas[key].sistema += (m.tipo === 'venta' || m.tipo === 'ingreso') ? c.monto : -c.monto;
     });
     ARQ.filas = Object.keys(filas).map(function (k) { var f = filas[k]; f.sistema = r2(f.sistema); f.conteo = null; return f; });
+    ARQ.abonos = P.resumenAbonos ? P.resumenAbonos(rm && rm.data) : null;
     var rv = await supabaseClient.from('ventas').select('id', { count: 'exact', head: true }).eq('usuario_nombre', S.user.nombre).gte('created_at', t.abierto_at);
     ARQ.docs = rv && rv.count != null ? rv.count : '—';
     box.innerHTML = '<div class="vh"><div><h1>Arqueo de caja</h1><p>En esta sección puedes realizar el arqueo de caja: revisa tus ingresos, valida los pagos registrados y asegúrate de que todo esté en orden al cierre.</p></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn out sm" id="cj-abono"><span class="material-symbols-outlined">payments</span>Cobrar abono</button><button type="button" class="btn out sm" id="cj-mov"><span class="material-symbols-outlined">swap_vert</span>Ingreso / egreso</button>' + (S.cfg.modo === 'fiscal' ? '<button type="button" class="btn out sm" id="cj-x"><span class="material-symbols-outlined">print</span>Reporte X</button>' : '') + '</div></div>' +
         '<div class="arq"><div style="display:flex;flex-direction:column;gap:16px"><div class="card"><h2>General</h2><div class="gen"><div>Usuario: <b style="text-transform:uppercase">' + esc(S.user.nombre) + '</b></div><div>Punto de venta: <b>' + esc(H.ls(H.K_TERM) || 'Esta caja') + '</b></div><div>Fecha actual: <b>' + H.fecha(new Date().toISOString()) + '</b></div>' +
             '<div>Tienda: <b>' + esc(S.tienda.nombre) + '</b></div><div>Documentos emitidos: <b>' + ARQ.docs + '</b></div><div>Turno: <b>' + esc(t.numero) + ' · ' + H.fecha(t.abierto_at) + ' ' + H.hora(t.abierto_at) + '</b></div></div></div>' +
-            '<div class="card"><h2>Pagos</h2><div id="cj-filas"></div></div></div>' +
+            '<div class="card"><h2>Pagos</h2><div id="cj-filas"></div></div>' + (P.htmlAbonos ? P.htmlAbonos(ARQ.abonos) : '') + '</div>' +
             '<div class="card"><h2>Detalle de recolección</h2><div class="rec" id="cj-rec"></div><div class="campo" style="margin-top:12px"><span>Observaciones</span><textarea id="cj-obs" class="in" placeholder="Observaciones"></textarea></div>' +
             '<button type="button" class="btn xl" id="cj-cerrar"><span class="material-symbols-outlined">lock</span>Guardar y cerrar turno</button></div></div>';
     pintarArqueo();
@@ -859,7 +860,7 @@ async function cerrarTurno() {
     var t = S.turno;
     toast('¡Turno cerrado!', 'Turno ' + t.numero + ' cerrado. El cierre del día ya quedó en Administración → Cierre diario.');
     var modo = S.cfg.modo; if (modo === 'fiscal') S.cfg.modo = 'ticket';
-    await imprimirDoc('turno', { numero: t.numero, fecha: new Date().toISOString(), usuario: S.user.nombre, lineas: [['Abierto', H.fecha(t.abierto_at) + ' ' + H.hora(t.abierto_at)], ['Documentos', String(ARQ.docs)]].concat(conteo.map(function (c) { return [(H.METODO_NOMBRE[c.metodo] || c.metodo) + ' ' + (c.moneda === 'USD' ? '$' : 'Bs'), f2(c.sistema) + ' / ' + f2(c.conteo)]; })) });
+    await imprimirDoc('turno', { numero: t.numero, fecha: new Date().toISOString(), usuario: S.user.nombre, lineas: [['Abierto', H.fecha(t.abierto_at) + ' ' + H.hora(t.abierto_at)], ['Documentos', String(ARQ.docs)]].concat(ARQ.abonos && ARQ.abonos.n ? [['Abonos CxC (' + ARQ.abonos.n + ')', f2(ARQ.abonos.usd) + ' $']] : []).concat(conteo.map(function (c) { return [(H.METODO_NOMBRE[c.metodo] || c.metodo) + ' ' + (c.moneda === 'USD' ? '$' : 'Bs'), f2(c.sistema) + ' / ' + f2(c.conteo)]; })) });
     S.cfg.modo = modo;
     if (S.cfg.modo === 'fiscal' && (await window.refConfirm('¿Imprimir también el Reporte Z de la impresora fiscal? (cierra el día fiscal)', { peligro: true, si: 'Imprimir Z' }))) await reporteFiscal('Z', true);
     S.turno = null; P.cargarTurno(); P.pintarCaja();
