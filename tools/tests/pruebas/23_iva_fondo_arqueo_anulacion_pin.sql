@@ -80,7 +80,9 @@ begin
          'arqueo efectivo Bs con TODOS los movimientos (fondo 500 + 1.500 × 40 − 10): ' || (r->'arqueo')::text;
   assert (select (a->>'sistema')::numeric from jsonb_array_elements(r->'arqueo') a where a->>'k' = 'divisa') = 16, 'arqueo divisas: fondo 10 + 3 × 2';
   assert (select (a->>'sistema')::numeric from jsonb_array_elements(r->'arqueo') a where a->>'k' = 'pago_movil') = 200, 'arqueo pago móvil';
-  assert (r->>'esperado_bs')::numeric = 60490 and (r->>'esperado_usd')::numeric = round(16 + 60490 / 40.0, 2), 'esperado con el fondo en Bs: ' || r::text;
+  assert (r->>'esperado_efectivo_bs')::numeric = 60490 and (r->>'esperado_usd')::numeric = round(16 + 60490 / 40.0, 2), 'esperado con el fondo en Bs: ' || r::text;
+  -- esperado_bs sigue siendo el equivalente en Bs de todo (lo usan turnos.html y la foto del cierre): 60.490 Bs + 16 $ × 40
+  assert (r->>'esperado_bs')::numeric = 60490 + 16 * 40, 'esperado_bs equivalente: ' || (r->>'esperado_bs');
   -- Cuenta exacta (Bs y $ iguales al sistema) → diferencia guardada 0 (antes: +12,50 $ "sobrante")
   r := pos_turno_cerrar(v_t, 16, 60490, jsonb_build_array(
         jsonb_build_object('metodo','efectivo','moneda','VES','sistema',60490,'conteo',60490,'diferencia',0),
@@ -88,6 +90,16 @@ begin
   select * into tu from turnos where id = v_t;
   assert tu.diferencia_usd = 0, 'conteo exacto con fondo en Bs: diferencia guardada 0, no sobrante: ' || tu.diferencia_usd;
   assert turno_estado_cierre(tu.diferencia_usd) = 'cuadrado', 'estado cuadrado';
+  -- Abonos: la cantidad es el número de abonos, no el número de métodos (2 en efectivo + 1 en divisas = 3)
+  insert into turnos (numero, usuario_id, usuario_nombre, sucursal_id, sucursal_nombre, estado, fondo_usd, fondo_bs, abierto_at)
+  values ('T-23C', '00000000-0000-0000-0000-00000000ad01', 'ABONOS P23', v_casa, 'Principal', 'activo', 0, 0, now() - interval '1 hour') returning id into v_t;
+  insert into caja_movimientos (tipo, concepto, monto_usd, monto_bs, metodo_pago, usuario_nombre, sucursal_id, fecha)
+  values ('ingreso', 'Abono CxC P23-1', 1, 40, 'efectivo', 'ABONOS P23', v_casa, now() - interval '30 minutes'),
+         ('ingreso', 'Abono CxC P23-2', 1, 40, 'efectivo', 'ABONOS P23', v_casa, now() - interval '20 minutes'),
+         ('ingreso', 'Abono CxC P23-3', 2, 80, 'divisa', 'ABONOS P23', v_casa, now() - interval '10 minutes');
+  r := turno_resumen(v_t);
+  assert (r->'abonos'->>'cantidad')::int = 3, 'cantidad de abonos (no de métodos): ' || (r->'abonos')::text;
+  assert (r->>'esperado_bs')::numeric = 160 and (r->>'esperado_efectivo_bs')::numeric = 80 and (r->>'esperado_usd')::numeric = 4, 'esperado con abonos: ' || r::text;
   -- Faltan 40 Bs → faltante de 1 $
   insert into turnos (numero, usuario_id, usuario_nombre, sucursal_id, sucursal_nombre, estado, fondo_usd, fondo_bs, abierto_at)
   values ('T-23B', '00000000-0000-0000-0000-00000000ad01', 'ADMIN PRUEBA', v_casa, 'Principal', 'activo', 0, 400, now() - interval '1 minute') returning id into v_t;

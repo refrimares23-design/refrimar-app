@@ -65,8 +65,9 @@ begin
         r := turno_resumen(v_t);
         select (a->>'sistema')::numeric into n from jsonb_array_elements(r->'arqueo') a where a->>'k' = 'efectivo';
         res := res || jsonb_build_object('paso', 'Arqueo: suma los 1.500 movimientos (no se corta en 1.000)', 'ok', n = 500 + 1500 * v_tasa, 'detalle', 'efectivo Bs ' || n || ' (esperado ' || (500 + 1500 * v_tasa) || ')');
-        res := res || jsonb_build_object('paso', 'Esperado incluye el fondo en Bs', 'ok', (r->>'esperado_bs')::numeric = 500 + 1500 * v_tasa
-            and abs((r->>'esperado_usd')::numeric - (16 + (500 + 1500 * v_tasa) / v_tasa)) < 0.011, 'detalle', 'esperado ' || (r->>'esperado_usd') || ' $ / ' || (r->>'esperado_bs') || ' Bs');
+        res := res || jsonb_build_object('paso', 'Esperado incluye el fondo en Bs', 'ok', (r->>'esperado_efectivo_bs')::numeric = 500 + 1500 * v_tasa
+            and (r->>'esperado_bs')::numeric = 500 + 1500 * v_tasa + 16 * v_tasa
+            and abs((r->>'esperado_usd')::numeric - (16 + (500 + 1500 * v_tasa) / v_tasa)) < 0.011, 'detalle', 'esperado ' || (r->>'esperado_usd') || ' $ / efectivo ' || (r->>'esperado_efectivo_bs') || ' Bs / equivalente ' || (r->>'esperado_bs') || ' Bs');
         r := turno_cerrar(v_t, 16, 500 + 1500 * v_tasa, 'E2E conteo exacto');
         res := res || jsonb_build_object('paso', 'Cierre con conteo exacto y fondo en Bs: diferencia guardada 0 (antes +' || round(500 / v_tasa, 2) || ' $)', 'ok', (r->>'diferencia_usd')::numeric = 0,
             'detalle', 'diferencia ' || (r->>'diferencia_usd'));
