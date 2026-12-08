@@ -58,7 +58,22 @@ export async function cajaSinSesion(context) {
   }, TIENDA);
 }
 
-export async function simularSupabase(context) {
+function filtrarPostgrest(filas, params) {
+  const ok = (v, f) => {
+    const neg = f.startsWith('not.'); if (neg) f = f.slice(4);
+    const i = f.indexOf('.'); const op = f.slice(0, i), val = f.slice(i + 1);
+    let r = true;
+    if (op === 'eq') r = String(v) === val;
+    else if (op === 'neq') r = String(v) !== val;
+    else if (op === 'in') r = val.replace(/^\(|\)$/g, '').split(',').map((x) => x.replace(/^"|"$/g, '')).includes(String(v));
+    else if (op === 'is') r = val === 'null' ? v == null : String(v) === val;
+    return neg ? !r : r;
+  };
+  const filtros = [...params.entries()].filter(([k]) => !['select', 'order', 'limit', 'offset'].includes(k));
+  return filas.filter((f) => filtros.every(([k, v]) => ok(f[k], v)));
+}
+
+export async function simularSupabase(context, extra = {}) {
   const llamadas = [];
   const json = (route, cuerpo, status = 200, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers, body: JSON.stringify(cuerpo) });
   const cfg = { id: 'c1', nombre_negocio: 'REFRIMAR (PRUEBA)', rif: 'J-00000000-0', direccion: 'Ficticia', tasa_bcv_manual: 40, iva_incluido: false, opciones: {}, rubro: 'ferreteria' };
@@ -68,6 +83,7 @@ export async function simularSupabase(context) {
     turnos: [{ id: 't1', numero: 'T-0001', usuario_nombre: 'CAJERO PRUEBA', estado: 'activo', abierto_at: '2026-12-05T12:00:00Z', fondo_usd: 20, fondo_bs: 0, sucursal_id: TIENDA.id }],
     clientes: [{ id: 'cl1', nombre: 'CLIENTE PRUEBA 1', rif: 'V-10000001-0', limite_credito: 500, saldo_pendiente: 0, activo: true }],
     sucursal_stock: PRODUCTOS.map((p) => ({ sucursal_id: TIENDA.id, producto_codigo: p.codigo, stock: p.stock, costo: p.costo })),
+    ...(extra.tablas || {}),
   };
   await context.route(/https:\/\/[a-z0-9]+\.supabase\.co\/.*/, async (route) => {
     const req = route.request(); const u = new URL(req.url());
@@ -90,6 +106,8 @@ export async function simularSupabase(context) {
       return json(route, null);
     }
     let filas = tablas[m[2]] || [];
+    // Las tablas extra que pasa una prueba sí respetan los filtros simples de PostgREST (eq, neq, in, is)
+    if (extra.tablas && extra.tablas[m[2]]) filas = filtrarPostgrest(filas, u.searchParams);
     if (Number(u.searchParams.get('offset') || 0) > 0) filas = [];
     if (req.method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': '0-0/' + filas.length }, body: '' });
     if (req.method() !== 'GET') return json(route, filas.slice(0, 1));
