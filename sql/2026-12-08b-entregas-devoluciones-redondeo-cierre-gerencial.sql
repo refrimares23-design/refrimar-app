@@ -459,6 +459,8 @@ as $function$
 $function$;
 
 -- Registra el redondeo de una venta recién creada (misma transacción que la venta)
+-- · comercio: el cliente dejó el sencillo; el exceso cobrado debe alcanzar para el redondeo (no sale nada de la caja).
+-- · cliente: faltó sencillo; el efectivo registrado incluye la diferencia y sale de la caja como egreso.
 create or replace function public.pos_redondeo_aplicar(p_venta_id uuid, r jsonb)
 returns jsonb
 language plpgsql
@@ -487,12 +489,10 @@ begin
     select coalesce(sum((x->>'monto_usd')::numeric), 0) into v_vuelto from jsonb_array_elements(case when jsonb_typeof(v.vuelto) = 'array' then v.vuelto else '[]'::jsonb end) x;
     if v_ef_bs < v_bs then raise exception 'El redondeo solo aplica a pagos en efectivo en bolívares'; end if;
     if v_tipo = 'comercio' then
-        -- El cliente dejó el sencillo: el exceso cobrado debe alcanzar para el redondeo
         if (v_pagado - v_vuelto + v_credito - v.total_usd) * v_tasa < v_bs - 0.05 then raise exception 'El cobro no tiene ese sobrante para redondear'; end if;
     else
         if not coalesce((cfg->>'a_favor_cliente')::boolean, true) then raise exception 'El redondeo a favor del cliente no está permitido'; end if;
         if v_uid is null or not refrimar_tiene_permiso(v_uid, 'app_redondeo') then raise exception 'Tu usuario no puede redondear a favor del cliente'; end if;
-        -- Falta sencillo: el efectivo que se registró como cobrado incluye la diferencia; sale de la caja como egreso
         insert into caja_movimientos (tipo, concepto, monto_usd, monto_bs, metodo_pago, usuario_nombre, sucursal_id, notas)
         values ('egreso', 'Redondeo a favor del cliente ' || v.numero, round(v_bs / v_tasa, 2), v_bs, 'efectivo', v.usuario_nombre, v.sucursal_id, 'Redondeo de efectivo (falta de sencillo)')
         returning id into v_mov;
@@ -570,6 +570,10 @@ begin
     select * into v_venta from ventas where id = nullif(p->>'venta_id', '')::uuid for update;   -- una devolución a la vez por factura
     if not found then raise exception 'Factura no encontrada'; end if;
     if not refrimar_tienda_permitida(v_uid, coalesce(v_venta.sucursal_id, '00000000-0000-0000-0000-000000000001'::uuid)) then raise exception 'Esa factura es de otra tienda'; end if;
+    if v_clave is not null then   -- otro intento con la misma clave pudo terminar mientras esperábamos la factura
+        select * into nc from notas_credito where clave = v_clave;
+        if found then return jsonb_build_object('ok', true, 'repetida', true, 'nota_id', nc.id, 'numero', nc.numero, 'total_usd', nc.total_usd, 'total_bs', nc.total_bs); end if;
+    end if;
 
     r := pos_nota_credito(v_venta.id, p->'items', v_motivo, v_usuario, v_metodo, nullif(p->>'estado_fiscal', ''));
     select * into nc from notas_credito where id = (r->>'nota_id')::uuid;
@@ -671,6 +675,7 @@ drop trigger if exists cierres_gerenciales_inmutable on public.cierres_gerencial
 create trigger cierres_gerenciales_inmutable before update or delete on public.cierres_gerenciales for each row execute function public.historial_inmutable();
 
 -- Movimiento completo de una tienda en un día (vista previa del cierre del día). No guarda nada.
+-- Incluye las impresoras fiscales que facturaron ese día y los Reportes Z registrados.
 create or replace function public.cierre_gerencial_datos(p_fecha date, p_suc uuid)
 returns jsonb
 language plpgsql
@@ -717,7 +722,6 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object('turno_id', x.id, 'numero', x.numero, 'usuario_nombre', x.usuario_nombre, 'abierto_at', x.abierto_at, 'terminal', x.terminal) order by x.abierto_at), '[]'::jsonb)
     into v_abiertos from turnos x where x.estado = 'activo' and coalesce(x.sucursal_id, v_casa) = v_suc and x.abierto_at < v_fin;
 
-    -- Impresoras fiscales que facturaron ese día y sus Reportes Z registrados
     select coalesce(jsonb_agg(distinct v.serial_fiscal), '[]'::jsonb) into v_seriales
     from ventas v where v.created_at >= v_ini and v.created_at < v_fin and coalesce(v.sucursal_id, v_casa) = v_suc and nullif(v.serial_fiscal, '') is not null;
     select coalesce(jsonb_agg(jsonb_build_object('tipo', z.tipo, 'serial', z.serial, 'numero', z.numero, 'terminal', z.terminal, 'usuario_nombre', z.usuario_nombre, 'hora', z.created_at) order by z.created_at), '[]'::jsonb)
