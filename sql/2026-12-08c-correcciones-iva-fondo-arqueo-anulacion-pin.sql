@@ -493,7 +493,7 @@ begin
         coalesce((select jsonb_agg(jsonb_build_object('metodo', metodo, 'cantidad', n, 'usd', usd) order by usd desc)
                   from (select coalesce(metodo_pago, 'efectivo') metodo, count(*) n, sum(coalesce(monto_usd, 0)) usd
                         from movs where tipo = 'venta' group by 1) x), '[]'::jsonb),
-        (select jsonb_build_object('cantidad', count(*), 'usd', round(coalesce(sum(monto_usd), 0), 2), 'bs', round(coalesce(sum(monto_bs), 0), 2),
+        (select jsonb_build_object('cantidad', coalesce(sum(n), 0)::int, 'usd', round(coalesce(sum(monto_usd), 0), 2), 'bs', round(coalesce(sum(monto_bs), 0), 2),
                 'por_metodo', coalesce(jsonb_agg(jsonb_build_object('metodo', metodo, 'cantidad', n, 'usd', usd, 'bs', bs)) filter (where metodo is not null), '[]'::jsonb))
          from (select coalesce(metodo_pago, 'efectivo') metodo, count(*) n, round(sum(coalesce(monto_usd, 0)), 2) usd, round(sum(coalesce(monto_bs, 0)), 2) bs,
                       sum(coalesce(monto_usd, 0)) monto_usd, sum(coalesce(monto_bs, 0)) monto_bs
@@ -528,7 +528,13 @@ begin
     return jsonb_build_object(
         'ventas_count', v_ventas, 'ventas_usd', round(v_ventas_usd, 2),
         'efectivo_usd', round(v_ef_usd, 2), 'efectivo_bs', round(v_ef_bs, 2),
-        'esperado_usd', v_esp_usd, 'esperado_bs', v_esp_bs,
+        -- esperado_bs sigue siendo el EQUIVALENTE en Bs de todo lo esperado (así lo muestran turnos.html y la foto del cierre);
+        -- el efectivo en Bs que debe haber físicamente va en esperado_efectivo_bs.
+        'esperado_usd', v_esp_usd,
+        'esperado_bs', case when coalesce(v_tasa, 0) > 0
+                            then round(v_esp_bs + (coalesce(v_t.fondo_usd, 0) + coalesce(v_div_usd, 0)) * v_tasa, 2)
+                            else round(v_t.fondo_bs + v_ef_bs, 2) end,
+        'esperado_efectivo_bs', v_esp_bs,
         'esperado_divisas_usd', round(coalesce(v_t.fondo_usd, 0) + coalesce(v_div_usd, 0), 2), 'tasa', v_tasa,
         'arqueo', v_arqueo,
         'por_metodo', v_res,
