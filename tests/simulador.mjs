@@ -94,6 +94,8 @@ export async function simularSupabase(context, extra = {}) {
     llamadas.push({ tipo: m[1] ? 'rpc' : 'tabla', nombre: m[2], metodo: req.method(), cuerpo });
     if (m[1]) {
       const fn = m[2];
+      // Respuestas a medida que pasa una prueba (tienen prioridad sobre las de siempre)
+      if (extra.rpc && extra.rpc[fn]) { const res = await extra.rpc[fn](cuerpo); return res && res.__error ? json(route, { message: res.__error }, 400) : json(route, res); }
       if (fn === 'login_usuarios_lista') return json(route, tablas.usuarios);
       if (fn === 'sesion_iniciar_pin') {
         const u2 = USUARIOS.find((x) => x.nombre === cuerpo.p_nombre);
@@ -110,7 +112,8 @@ export async function simularSupabase(context, extra = {}) {
     let filas = tablas[m[2]] || [];
     // Las tablas extra que pasa una prueba sí respetan los filtros simples de PostgREST (eq, neq, in, is)
     if (extra.tablas && extra.tablas[m[2]]) filas = filtrarPostgrest(filas, u.searchParams);
-    if (Number(u.searchParams.get('offset') || 0) > 0) filas = [];
+    // Como PostgREST: respeta offset/limit y nunca entrega más de 1.000 filas por pedido
+    { const off = Number(u.searchParams.get('offset') || 0), lim = Number(u.searchParams.get('limit') || 0); filas = filas.slice(off, lim > 0 ? off + lim : undefined).slice(0, 1000); }
     if (req.method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': '0-0/' + filas.length }, body: '' });
     if (req.method() !== 'GET') return json(route, filas.slice(0, 1));
     if ((req.headers()['accept'] || '').includes('vnd.pgrst.object')) {
