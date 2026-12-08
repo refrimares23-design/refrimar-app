@@ -171,6 +171,10 @@ window.cerrarSesion = function() {
         { id: 'finanzas', nombre: 'Finanzas', desc: 'Accede a reportes financieros y movimientos de dinero.', items: [
             ['finanzas.ver', 'Visualizar finanzas', 'Consulta reportes y movimientos financieros sin realizar cambios.', ['ver_finanzas', 'ver_cxc', 'ver_cxp', 'cxc', 'cxp', 'ver_costos', 'ver_utilidades']],
             ['finanzas.gestionar', 'Gestionar finanzas', 'Administra operaciones y configuraciones financieras.', ['ver_finanzas', 'gestionar_finanzas', 'ver_cxc', 'ver_cxp', 'cxc', 'cxp', 'caja_admin', 'caja', 'gastos', 'cierre_diario', 'cierre', 'ver_costos', 'ver_utilidades']]] },
+        { id: 'cobranzas', nombre: 'Cuentas por cobrar (entregas)', desc: 'Deudas de clientes por repuestos entregados sin factura, y sus abonos.', items: [
+            ['cobranzas.ver', 'Consultar deudas', 'Ve las deudas y abonos de sus tiendas, sin registrar nada.', ['deudas_ver']],
+            ['cobranzas.registrar', 'Registrar deudas', 'Anota una deuda nueva: cliente, lo que se le entregó y el monto.', ['deudas_ver', 'deudas_registrar']],
+            ['cobranzas.abonar', 'Recibir abonos', 'Cobra abonos o pagos completos. Si tiene turno abierto, el dinero entra a su caja.', ['deudas_ver', 'deudas_abonar']]] },
         { id: 'marketing', nombre: 'Marketing', desc: 'Administra campañas, promociones y clientes.', items: [
             ['marketing.ver', 'Visualizar marketing', 'Consulta campañas y promociones sin realizar cambios.', ['ver_marketing']],
             ['marketing.campana', 'Gestionar de campaña', 'Crea y administra campañas de marketing.', ['ver_marketing', 'gestionar_campanas']],
@@ -221,13 +225,13 @@ window.cerrarSesion = function() {
         { id: 'supervisor_tienda', nombre: 'Encargado de tienda', permisos: ['gestion.ver', 'gestion.tasa', 'productos.ver', 'productos.datos', 'productos.sucursal', 'inventario.ver', 'inventario.ajustar', 'inventario.contar', 'inventario.planificar',
             'transferencias.ver', 'transferencias.gestionar', 'transferencias.modificar', 'transferencias.recibir', 'transferencias.cancelar', 'compras.ver', 'compras.recibir',
             'pos.ver', 'pos.cajas', 'pos.turnos', 'pos.facturas', 'pos.modificar_facturas', 'pos.descargar', 'pos.catalogos_ver', 'tienda.ver', 'finanzas.ver', 'marketing.ver', 'marketing.clientes', 'analitica.ver', 'analitica.reportes',
-            'app.emitir', 'app.modificar_productos', 'app.formas_pago', 'app.reiniciar', 'app.buscar_facturas', 'app.nota_credito', 'app.reimprimir', 'app.buscar_turnos', 'app.cerrar_turnos', 'app.impresoras', 'app.reporte_x', 'app.reporte_z', 'app.descuento', 'app.cambiar_precio', 'app.gaveta', 'app.eliminar', 'app.pesados', 'masivas.precios'] },
+            'app.emitir', 'app.modificar_productos', 'app.formas_pago', 'app.reiniciar', 'app.buscar_facturas', 'app.nota_credito', 'app.reimprimir', 'app.buscar_turnos', 'app.cerrar_turnos', 'app.impresoras', 'app.reporte_x', 'app.reporte_z', 'app.descuento', 'app.cambiar_precio', 'app.gaveta', 'app.eliminar', 'app.pesados', 'masivas.precios', 'cobranzas.registrar', 'cobranzas.abonar'] },
         { id: 'gestor_compras', nombre: 'Gestor de compras', permisos: ['productos.ver', 'inventario.ver', 'transferencias.ver', 'compras.ver', 'compras.gestionar', 'compras.modificar', 'compras.recibir', 'compras.cancelar', 'compras.validar', 'compras.proveedores', 'analitica.ver'] },
         { id: 'gestor_inventario', nombre: 'Gestor de inventario', permisos: ['productos.ver', 'productos.gestionar', 'productos.datos', 'productos.importar', 'productos.sucursal', 'productos.empaques', 'inventario.ver', 'inventario.ajustar', 'inventario.contar', 'inventario.planificar',
             'transferencias.ver', 'transferencias.gestionar', 'transferencias.modificar', 'transferencias.recibir', 'transferencias.cancelar', 'compras.ver', 'compras.recibir', 'masivas.precios'] },
         { id: 'receptor_mercancia', nombre: 'Receptor de mercancía', permisos: ['productos.ver', 'inventario.ver', 'inventario.contar', 'transferencias.ver', 'transferencias.recibir', 'compras.ver', 'compras.recibir'] },
         { id: 'supervisor_caja', nombre: 'Supervisor de caja', permisos: ['gestion.tasa', 'productos.ver', 'inventario.ver', 'pos.ver', 'pos.cajas', 'pos.turnos', 'pos.facturas', 'pos.modificar_facturas', 'pos.descargar', 'pos.catalogos_ver', 'finanzas.ver', 'marketing.clientes', 'analitica.ver',
-            'app.emitir', 'app.modificar_productos', 'app.formas_pago', 'app.reiniciar', 'app.buscar_facturas', 'app.nota_credito', 'app.reimprimir', 'app.buscar_turnos', 'app.cerrar_turnos', 'app.impresoras', 'app.reporte_x', 'app.reporte_z', 'app.descuento', 'app.cambiar_precio', 'app.gaveta', 'app.eliminar', 'app.pesados'] },
+            'app.emitir', 'app.modificar_productos', 'app.formas_pago', 'app.reiniciar', 'app.buscar_facturas', 'app.nota_credito', 'app.reimprimir', 'app.buscar_turnos', 'app.cerrar_turnos', 'app.impresoras', 'app.reporte_x', 'app.reporte_z', 'app.descuento', 'app.cambiar_precio', 'app.gaveta', 'app.eliminar', 'app.pesados', 'cobranzas.registrar', 'cobranzas.abonar'] },
         { id: 'cajero', nombre: 'Cajero', permisos: ['productos.ver', 'inventario.ver', 'inventario.contar', 'transferencias.ver', 'transferencias.recibir', 'pos.ver', 'pos.turnos', 'pos.descargar', 'pos.catalogos_ver', 'marketing.clientes',
             'app.emitir', 'app.modificar_productos', 'app.formas_pago', 'app.reiniciar', 'app.buscar_facturas', 'app.nota_credito', 'app.reimprimir', 'app.buscar_turnos', 'app.cerrar_turnos', 'app.reporte_x', 'app.gaveta', 'app.eliminar'] }
     ];
@@ -275,6 +279,8 @@ window.cerrarSesion = function() {
         'conciliacion.html': 'ver_finanzas',
         'consultas.html': 'ver_reportes',
         'cuentas_por_cobrar.html': 'ver_cxc',
+        'deudas.html': 'deudas_ver',
+        'cierres.html': 'cierres_historial',   // solo propietario (ningún permiso lo da)
         'cuentas_por_pagar.html': 'ver_cxp',
         'cierre_diario.html': 'cierre_diario',
         'usuarios.html': 'ver_equipo',
@@ -414,7 +420,8 @@ window.cerrarSesion = function() {
             ['libros-fiscales.html', 'menu_book', 'Libros fiscales', 'reportes'],
             { grupo: 'Cuentas', items: [
                 ['cuentas_por_pagar.html', 'output', 'Cuentas por pagar', 'cxp'],
-                ['cuentas_por_cobrar.html', 'input', 'Cuentas por cobrar', 'cxc']] },
+                ['cuentas_por_cobrar.html', 'input', 'Cuentas por cobrar', 'cxc'],
+                ['deudas.html', 'handshake', 'Deudas por entregas', 'cxc']] },
             { grupo: 'Tesorería', items: [
                 ['bancos.html', 'account_balance', 'Bancos', 'caja'],
                 ['conciliacion.html', 'rule', 'Conciliación bancaria', 'caja'],
@@ -427,6 +434,7 @@ window.cerrarSesion = function() {
                 ['app-pos.html', 'install_desktop', 'Puntos de venta', 'facturacion'],
                 ['facturas.html', 'receipt_long', 'Facturas', 'facturacion'],
                 ['turnos.html', 'schedule', 'Turnos', 'facturacion'],
+                ['cierres.html', 'history_edu', 'Historial de cierres', 'facturacion'],
                 ['devoluciones.html', 'assignment_return', 'Anulaciones', 'devoluciones'],
                 ['despachos.html', 'local_shipping', 'Despachos', 'facturacion'],
                 ['garantias.html', 'verified_user', 'Garantías', 'facturacion']] }] },
@@ -715,7 +723,7 @@ window.selectPorSucursal = async function (crearQuery, opts) {
         'ordenes_compra.html': CO, 'oc-form.html': CO, 'proveedores.html': CO, 'compras.html': CO,
         'clientes.html': 'Marketing', 'cliente-form.html': 'Marketing', 'cotizaciones.html': 'Marketing',
         'reportes-personalizados.html': 'Reportes', 'reporte.html': 'Reportes',
-        'finanzas.html': 'Finanzas', 'cuentas_por_pagar.html': 'Finanzas <span>/</span> Cuentas', 'cuentas_por_cobrar.html': 'Finanzas <span>/</span> Cuentas',
+        'finanzas.html': 'Finanzas', 'cuentas_por_pagar.html': 'Finanzas <span>/</span> Cuentas', 'cuentas_por_cobrar.html': 'Finanzas <span>/</span> Cuentas', 'deudas.html': 'Finanzas <span>/</span> Cuentas', 'cierres.html': 'Tienda <span>/</span> POS',
         'caja.html': 'Finanzas <span>/</span> Tesorería', 'bancos.html': 'Finanzas <span>/</span> Tesorería', 'cuenta-form.html': 'Finanzas <span>/</span> Tesorería', 'gastos.html': 'Finanzas <span>/</span> Tesorería', 'cierre_diario.html': 'Finanzas <span>/</span> Tesorería',
         'sucursales.html': 'Configuración', 'horarios.html': 'Configuración', 'usuarios.html': 'Configuración', 'colaborador-form.html': 'Configuración <span>/</span> Gestión de equipo', 'monedas.html': 'Configuración',
         'perfil.html': 'Configuración', 'notificaciones.html': 'Configuración', 'sistema.html': 'Configuración',
@@ -733,7 +741,7 @@ window.selectPorSucursal = async function (crearQuery, opts) {
         'ordenes_compra.html': 'Órdenes de compra', 'oc-form.html': 'Órdenes de compra <span>/</span> Nueva orden de compra', 'proveedores.html': 'Proveedores', 'compras.html': 'Recepción directa',
         'clientes.html': 'Clientes', 'cliente-form.html': 'Clientes <span>/</span> Registro de cliente', 'cotizaciones.html': 'Cotizaciones',
         'reportes-personalizados.html': 'Reportes personalizados', 'reporte.html': 'Reportes personalizados <span>/</span> Reporte',
-        'finanzas.html': 'Resumen', 'cuentas_por_pagar.html': 'Cuentas por pagar', 'cuentas_por_cobrar.html': 'Cuentas por cobrar',
+        'finanzas.html': 'Resumen', 'cuentas_por_pagar.html': 'Cuentas por pagar', 'cuentas_por_cobrar.html': 'Cuentas por cobrar', 'deudas.html': 'Deudas por entregas', 'cierres.html': 'Historial de cierres',
         'caja.html': 'Caja', 'bancos.html': 'Cuentas bancarias', 'cuenta-form.html': 'Cuentas bancarias <span>/</span> Registrar cuenta', 'gastos.html': 'Gastos', 'cierre_diario.html': 'Cierre diario',
         'sucursales.html': 'Tiendas', 'usuarios.html': 'Gestión de equipo', 'colaborador-form.html': 'Colaborador', 'monedas.html': 'Sistema',
         'perfil.html': 'Perfil', 'notificaciones.html': 'Notificaciones', 'sistema.html': 'Estado del sistema',

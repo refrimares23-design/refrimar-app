@@ -273,6 +273,7 @@ function entrarApp() {
     $('m-rol').textContent = (window.nombreRol ? window.nombreRol(S.user.rol) : S.user.rol) + ' · ' + S.tienda.nombre;
     $('m-admin').classList.toggle('hide', !can('ver_dashboard') || (window.esSoloCaja && window.esSoloCaja()));
     $('t-tienda-v').textContent = S.tienda.nombre; $('t-tienda').title = S.tienda.nombre;
+    var rd = $('r-deudas'); if (rd) rd.classList.toggle('hide', !can('deudas_ver'));   // Cuentas por cobrar (entregas sin factura)
     window.REF_SYNC_FN = async function (payload) {
         var r = payload && payload.p_venta ? await supabaseClient.rpc('pos_facturar', payload) : await supabaseClient.rpc('registrar_venta', payload);
         if (r.error) throw r.error;
@@ -288,7 +289,7 @@ function entrarApp() {
     cargarTurno(); estadoPuente(); pintarSync(); pintarCarro(); pintarCliente();
     setInterval(function () { if (!S.carro.length && S.vista !== 'cobro') cargarConfig(); }, 5 * 60 * 1000);
     ir('factura');
-    var hv = location.hash.slice(1); if (['facturas', 'caja', 'dispositivos', 'ajustes'].indexOf(hv) >= 0) setTimeout(function () { ir(hv); }, 0);
+    var hv = location.hash.slice(1); if (['facturas', 'caja', 'deudas', 'dispositivos', 'ajustes'].indexOf(hv) >= 0) setTimeout(function () { ir(hv); }, 0);
     if (supabaseClient.rpc) supabaseClient.rpc('precios_programados_aplicar').then(function () {}, function () {});
     var tok = ls(K_TOKEN); if (tok) supabaseClient.rpc('terminal_ping', { p_token: tok }).then(function (r) { if (r && r.data && r.data.ok) ls(K_TERM, r.data.nombre); }, function () {});
 }
@@ -305,7 +306,7 @@ $('r-sync').addEventListener('click', function () { if (window.refSincronizarPen
 
 function ir(v) {
     S.vista = v;
-    ['factura', 'cobro', 'facturas', 'nc', 'caja', 'dispositivos', 'ajustes'].forEach(function (k) { $('v-' + k).classList.toggle('hide', k !== v); });
+    ['factura', 'cobro', 'facturas', 'nc', 'caja', 'deudas', 'dispositivos', 'ajustes'].forEach(function (k) { var el = $('v-' + k); if (el) el.classList.toggle('hide', k !== v); });
     $('m-cobrar').classList.toggle('hide', v !== 'factura' || !S.carro.length);
     var railV = v === 'cobro' ? 'factura' : v === 'nc' ? 'facturas' : v;
     document.querySelectorAll('.rail [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === railV); });
@@ -313,6 +314,7 @@ function ir(v) {
     var P = window.__POS || {};
     if (v === 'facturas' && P.cargarFacturas) P.cargarFacturas();
     if (v === 'caja' && P.pintarCaja) P.pintarCaja();
+    if (v === 'deudas' && P.pintarDeudas) P.pintarDeudas();
     if (v === 'dispositivos' && P.pintarDispositivos) P.pintarDispositivos();
     if (v === 'ajustes' && P.pintarAjustes) P.pintarAjustes();
 }
