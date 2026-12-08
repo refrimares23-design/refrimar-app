@@ -623,7 +623,7 @@ function acciones(btn, r) {
     P.menuEn(btn, items);
 }
 async function itemsDe(r) {
-    if (r._t === 'nc') { var d = await supabaseClient.from('notas_credito_detalle').select('*').eq('nota_id', r.id); return (d.data || []).map(function (x) { return { codigo: x.producto_codigo, descripcion: x.descripcion, cantidad: Number(x.cantidad), precio: Number(x.precio_unitario), total: Number(x.total), descuento: 0, iva: 0 }; }); }
+    if (r._t === 'nc') { var d = await supabaseClient.from('notas_credito_detalle').select('*').eq('nota_id', r.id); return (d.data || []).map(function (x) { return { codigo: x.producto_codigo, descripcion: x.descripcion, cantidad: Number(x.cantidad), precio: Number(x.precio_unitario), total: Number(x.total), descuento: 0, iva: x.iva_tasa != null ? Number(x.iva_tasa) : 0 }; }); }
     var dv = await supabaseClient.from('detalle_venta').select('*').eq('venta_id', r.id);
     return (dv.data || []).map(function (x) { var p = S.porCodigo[String(x.producto_codigo).toLowerCase()]; return { codigo: x.producto_codigo, descripcion: x.descripcion, cantidad: Number(x.cantidad), precio: Number(x.precio_unitario), costo: Number(x.costo_unitario) || 0, descuento: Number(x.descuento) || 0, total: Number(x.total), iva: p ? p.iva : 16, unidad: p ? p.unidad : 'uds' }; });
 }
@@ -780,8 +780,20 @@ async function abrirNC(v) {
     var prev = await supabaseClient.from('notas_credito').select('id').eq('venta_id', v.id), dev = {};
     if (prev.data && prev.data.length) { var dd = await supabaseClient.from('notas_credito_detalle').select('producto_codigo,cantidad').in('nota_id', prev.data.map(function (x) { return x.id; })); (dd.data || []).forEach(function (d) { dev[d.producto_codigo] = (dev[d.producto_codigo] || 0) + Number(d.cantidad); }); }
     var ag = {};
-    (dv.data || []).forEach(function (d) { var k = d.producto_codigo; if (!ag[k]) ag[k] = { codigo: k, descripcion: d.descripcion, cant: 0, total: 0 }; ag[k].cant += Number(d.cantidad); ag[k].total += Number(d.total); });
-    var lineas = Object.keys(ag).map(function (k) { var a = ag[k]; a.max = Math.max(0, r2(a.cant - (dev[k] || 0))); a.precio = a.cant ? a.total / a.cant : 0; a.sel = 0; return a; });
+    (dv.data || []).forEach(function (d) {
+        var k = d.producto_codigo, pp = S.porCodigo[String(k).toLowerCase()];
+        if (!ag[k]) ag[k] = { codigo: k, descripcion: d.descripcion, cant: 0, total: 0, iva: d.iva_tasa != null ? Number(d.iva_tasa) : (pp ? Number(pp.iva) || 0 : 16) };
+        ag[k].cant += Number(d.cantidad); ag[k].total += Number(d.total);
+    });
+    // Las líneas de la factura se guardan sin IVA; se devuelve lo cobrado: precio + IVA de la línea (como la base de datos y la impresora fiscal).
+    // Si esa factura guardó las líneas con el IVA incluido, se devuelven tal cual.
+    var sumLineas = Object.keys(ag).reduce(function (t, k) { return t + ag[k].total; }, 0), incluido = Math.abs(sumLineas - (Number(v.total_usd) || 0)) < 0.02;
+    var lineas = Object.keys(ag).map(function (k) {
+        var a = ag[k]; a.max = Math.max(0, r2(a.cant - (dev[k] || 0))); a.precio = a.cant ? a.total / a.cant : 0; a.sel = 0;
+        a.precioNeto = incluido ? a.precio / (1 + a.iva / 100) : a.precio;          // sin IVA (para el documento fiscal)
+        a.precioCobrado = incluido ? a.precio : a.precio * (1 + a.iva / 100);       // con IVA (lo que se le devuelve)
+        return a;
+    });
     var credito = v.metodo_pago === 'credito';
     var pagado = credito ? Number(v.monto_abonado) || 0 : 0;
     var metPagado = credito ? ((Array.isArray(v.pagos) ? v.pagos : []).filter(function (p) { return p && p.metodo && p.metodo !== 'credito'; })[0] || {}).metodo : v.metodo_pago;
@@ -802,9 +814,9 @@ function pintarNC() {
         return '<div class="rs-it" style="align-items:center"><input type="checkbox" data-ck="' + i + '"' + (a.sel > 0 ? ' checked' : '') + (a.max <= 0 ? ' disabled' : '') + ' style="width:20px;height:20px;accent-color:var(--az)"/>' +
             '<input class="in" data-qn="' + i + '" inputmode="decimal" placeholder="Cantidad" value="' + (a.sel || '') + '"' + (a.max <= 0 ? ' disabled' : '') + ' style="width:120px;height:38px"/>' +
             '<div class="n">' + esc(a.descripcion) + '<small>' + cant(a.cant) + ' vendido(s)' + (a.cant - a.max > 0 ? ' · ' + cant(a.cant - a.max) + ' ya devuelto(s)' : '') + '</small></div>' +
-            (a.max > 0 ? '<label class="nc-dan" title="Lo dañado no vuelve al inventario"><input type="checkbox" data-dn="' + i + '"' + (a.danado ? ' checked' : '') + '/>Dañado</label>' : '') + '<div class="m">' + bs(a.sel * a.precio * n.tasa) + '<small>' + usd(a.sel * a.precio) + '</small></div></div>';
+            (a.max > 0 ? '<label class="nc-dan" title="Lo dañado no vuelve al inventario"><input type="checkbox" data-dn="' + i + '"' + (a.danado ? ' checked' : '') + '/>Dañado</label>' : '') + '<div class="m">' + bs(r2(a.sel * a.precioCobrado) * n.tasa) + '<small>' + usd(r2(a.sel * a.precioCobrado)) + (a.iva ? ' con IVA' : ' exento') + '</small></div></div>';
     }).join('');
-    var tot = n.lineas.reduce(function (s, a) { return s + a.sel * a.precio; }, 0);
+    var tot = n.lineas.reduce(function (s, a) { return s + r2(a.sel * a.precioCobrado); }, 0);
     $('n-tot').innerHTML = '<div class="big"><span>Total</span><b>' + bs(tot * n.tasa) + '</b></div><div><span>En dólares</span><span>' + usd(tot) + '</span></div>';
     $('n-emitir').disabled = !(tot > 0);
 }
@@ -819,7 +831,7 @@ $('n-todos').addEventListener('change', function () { var on = this.checked; S.n
 $('n-volver').addEventListener('click', function () { P.ir('facturas'); });
 $('n-emitir').addEventListener('click', async function () {
     var n = S.nc, items = n.lineas.filter(function (a) { return a.sel > 0; }).map(function (a) { return a.danado ? { codigo: a.codigo, cantidad: a.sel, danado: true } : { codigo: a.codigo, cantidad: a.sel }; });
-    var tot = n.lineas.reduce(function (s, a) { return s + a.sel * a.precio; }, 0);
+    var tot = n.lineas.reduce(function (s, a) { return s + r2(a.sel * a.precioCobrado); }, 0);
     if (!items.length) return;
     var dan = n.lineas.filter(function (a) { return a.sel > 0 && a.danado; }), buenos = items.length - dan.length;
     var que = dan.length ? (buenos ? ' Lo marcado como dañado (' + dan.map(function (a) { return a.descripcion; }).join(', ') + ') NO vuelve al inventario; lo demás sí.' : ' Lo dañado NO vuelve al inventario.') : ' Los productos vuelven al inventario.';
@@ -840,7 +852,7 @@ $('n-emitir').addEventListener('click', async function () {
     var reemb = r.data.reembolso_caja_usd != null ? Number(r.data.reembolso_caja_usd) : (n.credito ? 0 : Number(r.data.total_usd));
     var rebaja = Number(r.data.rebaja_deuda_usd) || 0;
     toast('¡Operación realizada con éxito!', 'Nota de crédito ' + r.data.numero + (rebaja > 0 ? ' · rebaja de deuda ' + usd(rebaja) : '') + (reemb > 0 ? ' · reembolso ' + usd(reemb) + ' (' + (H.METODO_NOMBRE[metodo] || metodo) + ')' : '') + (r.data.autorizado_por && r.data.autorizado_por !== S.user.nombre ? ' · autorizó ' + r.data.autorizado_por : ''));
-    var dItems = n.lineas.filter(function (a) { return a.sel > 0; }).map(function (a) { var p = S.porCodigo[String(a.codigo).toLowerCase()]; if (p && !p.servicio && !a.danado) p.stock = Math.round((p.stock + a.sel) * 1000) / 1000; return { codigo: a.codigo, descripcion: a.descripcion, cantidad: a.sel, precio: a.precio, total: r2(a.sel * a.precio), descuento: 0, iva: p ? p.iva : 16 }; });
+    var dItems = n.lineas.filter(function (a) { return a.sel > 0; }).map(function (a) { var p = S.porCodigo[String(a.codigo).toLowerCase()]; if (p && !p.servicio && !a.danado) p.stock = Math.round((p.stock + a.sel) * 1000) / 1000; var pr = S.ivaIncluido ? a.precioCobrado : a.precioNeto; return { codigo: a.codigo, descripcion: a.descripcion, cantidad: a.sel, precio: pr, total: r2(a.sel * pr), descuento: 0, iva: a.iva }; });
     var doc = { numero: r.data.numero, fecha: new Date().toISOString(), cliente: { nombre: n.venta.cliente_nombre, rif: n.venta.cliente_rif }, items: dItems, total_usd: r.data.total_usd, total_bs: r.data.total_bs, tasa: n.tasa, factura: n.venta.numero,
         factura_fiscal: n.venta.numero_fiscal, factura_fecha: n.venta.fecha_fiscal || n.venta.created_at, factura_serial: n.venta.serial_fiscal, usuario: S.user.nombre,
         pagos: reemb > 0 ? [{ metodo: metodo, moneda: metodo === 'divisa' ? 'USD' : 'VES', monto: metodo === 'divisa' ? reemb : r2(reemb * n.tasa), monto_bs: r2(reemb * n.tasa), monto_usd: reemb }] : [] };
@@ -874,18 +886,33 @@ P.pintarCaja = async function () {
     var t = S.turno;
     var q = supabaseClient.from('caja_movimientos').select('*').eq('usuario_nombre', S.user.nombre).gte('fecha', t.abierto_at);
     q = S.tienda.id === CASA ? q.or('sucursal_id.eq.' + CASA + ',sucursal_id.is.null') : q.eq('sucursal_id', S.tienda.id);
-    var rm = await q.limit(5000), filas = {};
-    filas.efectivo_VES = { k: 'efectivo', metodo: 'efectivo', moneda: 'VES', nombre: 'Efectivo', sistema: Number(t.fondo_bs) || 0 };
-    filas.efectivo_USD = { k: 'divisa', metodo: 'efectivo', moneda: 'USD', nombre: 'Efectivo', sistema: Number(t.fondo_usd) || 0 };
-    ((rm && rm.data) || []).forEach(function (m) {
-        if (m.tipo === 'apertura' || m.tipo === 'cierre') return;
-        var c = claveMetodo(m); if (!c) return;
-        var key = c.metodo + '_' + c.moneda;
-        if (!filas[key]) filas[key] = { k: c.k, metodo: c.metodo, moneda: c.moneda, nombre: c.nombre, sistema: 0 };
-        filas[key].sistema += (m.tipo === 'venta' || m.tipo === 'ingreso') ? c.monto : -c.monto;
-    });
+    var filas = {};
+    // El arqueo lo suma la base con TODOS los movimientos del turno (pedirlos fila por fila se cortaba en 1.000)
+    var rs = null;
+    try { rs = await supabaseClient.rpc('turno_resumen', { p_id: t.id }); } catch (e) { rs = null; }
+    if (rs && !rs.error && rs.data && Array.isArray(rs.data.arqueo)) {
+        rs.data.arqueo.forEach(function (a) {
+            var met = a.k === 'divisa' ? 'efectivo' : a.k;
+            filas[met + '_' + a.moneda] = { k: a.k, metodo: met, moneda: a.moneda, nombre: H.METODO_NOMBRE[a.k] || a.k, sistema: Number(a.sistema) || 0 };
+        });
+        var ab = rs.data.abonos || {}, por = {};
+        (ab.por_metodo || []).forEach(function (x) { por[x.metodo] = { n: Number(x.cantidad) || 0, usd: Number(x.usd) || 0, bs: Number(x.bs) || 0 }; });
+        ARQ.abonos = { n: Number(ab.cantidad) || 0, usd: r2(Number(ab.usd) || 0), por: por };
+    } else {
+        // Base sin actualizar: como antes (fila por fila)
+        var rm = await q.limit(5000);
+        filas.efectivo_VES = { k: 'efectivo', metodo: 'efectivo', moneda: 'VES', nombre: 'Efectivo', sistema: Number(t.fondo_bs) || 0 };
+        filas.efectivo_USD = { k: 'divisa', metodo: 'efectivo', moneda: 'USD', nombre: 'Efectivo', sistema: Number(t.fondo_usd) || 0 };
+        ((rm && rm.data) || []).forEach(function (m) {
+            if (m.tipo === 'apertura' || m.tipo === 'cierre') return;
+            var c = claveMetodo(m); if (!c) return;
+            var key = c.metodo + '_' + c.moneda;
+            if (!filas[key]) filas[key] = { k: c.k, metodo: c.metodo, moneda: c.moneda, nombre: c.nombre, sistema: 0 };
+            filas[key].sistema += (m.tipo === 'venta' || m.tipo === 'ingreso') ? c.monto : -c.monto;
+        });
+        ARQ.abonos = P.resumenAbonos ? P.resumenAbonos(rm && rm.data) : null;
+    }
     ARQ.filas = Object.keys(filas).map(function (k) { var f = filas[k]; f.sistema = r2(f.sistema); f.conteo = null; return f; });
-    ARQ.abonos = P.resumenAbonos ? P.resumenAbonos(rm && rm.data) : null;
     var rv = await supabaseClient.from('ventas').select('id', { count: 'exact', head: true }).eq('usuario_nombre', S.user.nombre).gte('created_at', t.abierto_at);
     ARQ.docs = rv && rv.count != null ? rv.count : '—';
     box.innerHTML = '<div class="vh"><div><h1>Arqueo de caja</h1><p>En esta sección puedes realizar el arqueo de caja: revisa tus ingresos, valida los pagos registrados y asegúrate de que todo esté en orden al cierre.</p></div>' +

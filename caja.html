@@ -413,6 +413,7 @@ async function loadPagosMoviles() {
     renderPagosMoviles();
 }
 
+function escPM(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function renderPagosMoviles() {
     var grid = document.getElementById('pm-grid');
     var empty = document.getElementById('pm-empty');
@@ -425,16 +426,18 @@ function renderPagosMoviles() {
     empty.classList.add('hidden-modal');
     var total = 0;
     grid.innerHTML = PAGOS_MOVILES.map(function(p) {
-        total += Number(p.monto) || 0;
+        // Un pago móvil de una venta anulada no se borra: queda marcado (para conciliar y devolverle el dinero al cliente)
+        if (!p.anulado) total += Number(p.monto) || 0;
         var hora = p.fecha ? new Date(p.fecha).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' }) : '-';
-        return '<div class="rounded-lg border border-secondary/30 bg-secondary/5 p-3">' +
+        return '<div class="rounded-lg border p-3 ' + (p.anulado ? 'border-red-300 bg-red-50 opacity-80" data-anulado="1"' : 'border-secondary/30 bg-secondary/5"') + '>' +
+            (p.anulado ? '<div class="text-[10px] font-bold uppercase text-red-700 mb-1">Anulado · devolver al cliente' + (p.venta_numero ? ' · ' + escPM(p.venta_numero) : '') + '</div>' : '') +
             '<div class="flex items-center justify-between mb-1">' +
-                '<span class="text-[10px] font-bold uppercase text-secondary font-mono-data truncate">' + p.banco + '</span>' +
+                '<span class="text-[10px] font-bold uppercase text-secondary font-mono-data truncate">' + escPM(p.banco) + '</span>' +
                 '<span class="text-[10px] text-on-surface-variant font-mono-data">' + hora + '</span>' +
             '</div>' +
-            '<div class="text-sm font-medium truncate">' + p.remitente + '</div>' +
-            '<div class="font-mono-data text-lg font-black text-secondary mt-1">' + Number(p.monto).toLocaleString('es-VE', { minimumFractionDigits: 2 }) + ' Bs</div>' +
-            (p.referencia ? '<div class="text-[10px] text-on-surface-variant font-mono-data mt-1">Ref: ' + p.referencia + '</div>' : '') +
+            '<div class="text-sm font-medium truncate">' + escPM(p.remitente) + '</div>' +
+            '<div class="font-mono-data text-lg font-black text-secondary mt-1' + (p.anulado ? ' line-through' : '') + '">' + Number(p.monto).toLocaleString('es-VE', { minimumFractionDigits: 2 }) + ' Bs</div>' +
+            (p.referencia ? '<div class="text-[10px] text-on-surface-variant font-mono-data mt-1">Ref: ' + escPM(p.referencia) + '</div>' : '') +
         '</div>';
     }).join('');
     document.getElementById('pm-total').textContent = total.toLocaleString('es-VE', { minimumFractionDigits: 2 }) + ' Bs';
