@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html class="light" lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="robots" content="noindex, nofollow"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>REFRIMAR // Cierre del día</title>
+<meta content="#00AAFF" name="theme-color"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="REFRIMAR" name="apple-mobile-web-app-title"/>
+<link href="manifest.json" rel="manifest"/>
+<link href="icons/icon-180.png" rel="apple-touch-icon"/>
+<link href="img/favicon.png" rel="icon" type="image/png"/>
+<script>window.tailwind = window.tailwind || {};</script>
+<link rel="stylesheet" href="css/tailwind.css"/>
+<link rel="preconnect" href="https://hjecifftqidqeswcpvwt.supabase.co" crossorigin/>
+<script src="supabase-js-2.117.2.js"></script>
+<link href="css/fuentes.css" rel="stylesheet"/>
+<link rel="stylesheet" href="css/design-system.css"/>
+<style>
+    .material-symbols-outlined { font-size: 20px; }
+    .hidden-modal { display: none !important; }
+    .toast-container { position: fixed; top: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast { padding: 12px 20px; border-radius: 14px; color: white; font-size: 13px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.2); pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 380px; }
+    .toast-success { background: linear-gradient(135deg, #15803d, #16a34a); }
+    .toast-error { background: linear-gradient(135deg, #ba1a1a, #d32f2f); }
+    .toast-warning { background: linear-gradient(135deg, #d97706, #f59e0b); }
+    .toast-info { background: linear-gradient(135deg, #0284c7, #00AAFF); }
+    @media (max-width: 1023px) { .sidebar-desktop { transform: translateX(-100%); transition: transform 0.3s ease; } .sidebar-desktop.open { transform: translateX(0); } .main-content { margin-left: 0 !important; } .overlay { display: none; } .overlay.active { display: block; } }
+
+    /* ---------- Cierre del día ---------- */
+    .cg-barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .cg-sel, .cg-fecha { border: 1px solid var(--nk-line); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13px; }
+    .cg-nav { display: inline-flex; gap: 4px; }
+    .cg-nav button { border: 1px solid var(--nk-line); background: #fff; border-radius: 999px; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; }
+    .cg-nav button:disabled { opacity: .4; cursor: default; }
+    .cg-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .cg-kpi { background: #fff; border-radius: 20px; padding: 16px 18px; border: 1px solid var(--nk-line); min-width: 0; }
+    .cg-kpi small { display: block; font-size: 12px; color: var(--nk-muted); margin-bottom: 4px; }
+    .cg-kpi b { font-family: Poppins, sans-serif; font-weight: 600; font-size: 22px; font-variant-numeric: tabular-nums; }
+    .cg-kpi span { display: block; font-size: 12px; color: var(--nk-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .cg-card { background: #fff; border: 1px solid var(--nk-line); border-radius: 20px; padding: 16px 18px; margin-bottom: 14px; }
+    .cg-card h3 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--nk-muted); margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px; }
+    .cg-t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .cg-t th { text-align: left; font-weight: 500; color: var(--nk-muted); font-size: 12px; padding: 6px 6px; border-bottom: 1px solid var(--nk-line); }
+    .cg-t td { padding: 8px 6px; border-bottom: 1px solid #F1F1F3; font-variant-numeric: tabular-nums; vertical-align: top; }
+    .cg-t .r { text-align: right; white-space: nowrap; }
+    .cg-t small { display: block; color: var(--nk-muted); font-size: 12px; }
+    .cg-wrap { overflow-x: auto; }
+    .cg-aviso { border-radius: 16px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 14px; display: flex; gap: 8px; align-items: flex-start; }
+    .cg-aviso.warn { background: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
+    .cg-aviso.ok { background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; }
+    .cg-aviso.info { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+    .cg-ok { color: #15803D; } .cg-neg { color: #B91C1C; } .cg-pos { color: #B45309; }
+    .cg-pie { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; justify-content: space-between; }
+    .cg-pie .nk-field { flex: 1 1 320px; margin: 0; }
+</style>
+</head>
+<body class="bg-background text-on-background min-h-screen">
+<div id="toast-container" class="toast-container"></div>
+<div id="sidebar-overlay" class="overlay fixed inset-0 bg-black/50 z-30 lg:hidden" onclick="toggleSidebar()"></div>
+<button onclick="toggleSidebar()" class="fixed top-4 left-4 z-50 lg:hidden bg-primary text-white p-2 rounded-lg shadow-lg"><span class="material-symbols-outlined">menu</span></button>
+<div data-sucursal-badge-mobile class="fixed top-4 right-4 z-50 lg:hidden"></div>
+<div class="flex min-h-screen">
+    <aside id="sidebar" class="sidebar-desktop fixed left-0 top-0 h-screen w-[280px] bg-surface flex flex-col p-md gap-sm z-40 lg:translate-x-0">
+        <div class="mb-lg px-sm flex items-center justify-between">
+            <div><div class="text-2xl font-black text-primary tracking-tighter">REFRIMAR</div></div>
+            <button onclick="toggleSidebar()" class="lg:hidden text-on-surface-variant"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div id="user-badge" class="hidden-modal"><div id="user-name">-</div><div id="user-rol">-</div></div>
+        <div data-sucursal-badge class="mx-sm mb-2"></div>
+        <nav class="flex flex-col gap-xs flex-1 overflow-y-auto"></nav>
+        <div class="mx-sm my-2 h-px bg-outline-variant/40 shrink-0"></div>
+        <button id="logout-btn" class="w-full py-3 rounded-lg flex items-center gap-2 text-sm"><span class="material-symbols-outlined">logout</span>Cerrar sesión</button>
+    </aside>
+    <main class="flex-1 ml-[280px] lg:ml-[280px] main-content p-4 md:p-lg min-w-0">
+        <header class="hidden"><h1>Cierre del día</h1></header>
+        <div class="nk-page-head">
+            <div>
+                <h1>Cierre del día</h1>
+                <p>Consolida todas las cajas de una tienda en un día: ventas, métodos de pago, devoluciones, abonos, diferencias y Reportes Z. Es aparte del cierre de turno de cada cajero y no lo modifica.</p>
+            </div>
+        </div>
+        <div class="cg-barra">
+            <select id="cg-tienda" class="cg-sel" aria-label="Tienda"></select>
+            <div class="cg-nav"><button type="button" id="cg-ant" aria-label="Día anterior"><span class="material-symbols-outlined">chevron_left</span></button><button type="button" id="cg-sig" aria-label="Día siguiente"><span class="material-symbols-outlined">chevron_right</span></button></div>
+            <input type="date" id="cg-fecha" class="cg-fecha" aria-label="Fecha"/>
+        </div>
+        <div id="cg-dia"></div>
+        <div class="cg-card"><h3><span>Cierres del día confirmados (últimos 31 días)</span></h3><div id="cg-hist" class="cg-wrap"></div></div>
+    </main>
+</div>
+<script src="supabase-config.js"></script>
+<script src="js/empresa.js"></script>
+<script src="auth-session.js"></script>
+<script src="sucursal-selector.js"></script>
+<script src="offline-manager.js"></script>
+<script src="js/nk-ui.js"></script>
+<script>
+var U = nk.boot();
+var MET = { efectivo: 'Efectivo Bs', divisa: 'Efectivo $', pago_movil: 'Pago móvil', transferencia: 'Transferencia', punto: 'Débito', zelle: 'Zelle', binance: 'Binance', otro: 'Otro', credito: 'Crédito' };
+var MET_USD = ['divisa', 'zelle', 'binance', 'otro', 'credito'];
+var ST = { fecha: nk.hoyISO(), tienda: null, tiendas: [] };
+function clave() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
+function sumarDias(iso, n) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+function fechaTxt(iso) { return String(iso || '').split('-').reverse().join('/'); }
+function montoMet(m, u, b) { return MET_USD.indexOf(m) >= 0 ? nk.usd(u) : nk.bs(b); }
+function difCls(v) { return Math.abs(v) < 0.01 ? 'cg-ok' : v < 0 ? 'cg-neg' : 'cg-pos'; }
+function estadoTxt(e) { return e === 'cuadrado' ? '<span class="cg-ok">Cuadró</span>' : e === 'faltante' ? '<span class="cg-neg">Faltante</span>' : '<span class="cg-pos">Sobrante</span>'; }
+
+async function cargarTiendas() {
+    // Las tiendas a las que el usuario tiene acceso (las mismas que usa Cuentas por cobrar)
+    var t = [];
+    try { var r = await supabaseClient.rpc('cxc_listar', { p: {} }); t = (r.data && r.data.tiendas) || []; } catch (e) {}
+    if (!t.length) {   // sin permiso de cuentas por cobrar: la lista general de tiendas (la base vuelve a revisar el acceso)
+        try { var s2 = await supabaseClient.from('sucursales').select('id,nombre').order('nombre'); t = (s2.data || []).map(function (x) { return { id: x.id, nombre: x.nombre }; }); } catch (e) {}
+        if (!t.some(function (x) { return x.id === '00000000-0000-0000-0000-000000000001'; })) t.unshift({ id: '00000000-0000-0000-0000-000000000001', nombre: 'Casa Matriz' });
+    }
+    ST.tiendas = t;
+    var actual = t.some(function (x) { return x.id === nk.suc().id; }) ? nk.suc().id : t[0].id;
+    ST.tienda = actual;
+    var sel = document.getElementById('cg-tienda');
+    sel.innerHTML = t.map(function (x) { return '<option value="' + nk.esc(x.id) + '"' + (x.id === actual ? ' selected' : '') + '>' + nk.esc(x.nombre) + '</option>'; }).join('');
+    sel.style.display = t.length > 1 ? '' : 'none';
+}
+
+async function cargar() {
+    var box = document.getElementById('cg-dia');
+    document.getElementById('cg-fecha').value = ST.fecha;
+    document.getElementById('cg-fecha').max = nk.hoyISO();
+    document.getElementById('cg-sig').disabled = ST.fecha >= nk.hoyISO();
+    box.innerHTML = window.refEstado ? window.refEstado('cargando', 'Consolidando las cajas…', '', '', 'sm') : 'Cargando…';
+    var r = await supabaseClient.rpc('cierre_gerencial_previa', { p: { sucursal_id: ST.tienda, fecha: ST.fecha } });
+    if (r.error) { box.innerHTML = window.refEstado ? window.refEstado('error', 'No se pudo cargar el día', nk.errMsg(r.error), '', 'sm') : nk.esc(nk.errMsg(r.error)); return; }
+    pintar(r.data || {});
+}
+
+function pintar(d) {
+    var t = d.totales || {}, caj = d.cajeros || [], met = d.por_metodo || [], ab = d.turnos_abiertos || [], z = d.reportes_z || [], imp = d.impresoras_fiscales || [], red = d.redondeos || {};
+    var dif = Number(t.diferencia_usd) || 0, hoy = ST.fecha === nk.hoyISO();
+    var faltaZ = imp.filter(function (s) { return !z.some(function (x) { return x.serial === s; }); });
+    var h = '';
+    if (d.confirmado) h += '<div class="cg-aviso ok"><span class="material-symbols-outlined">verified</span><div>Confirmado por <b>' + nk.esc(d.confirmado_por || '') + '</b> el ' + nk.fechaHora(d.confirmado_at) + '. Lo que ves es lo que se guardó ese momento y ya no se puede cambiar.' + (d.notas ? '<br>Nota: ' + nk.esc(d.notas) : '') + '</div></div>';
+    else h += '<div class="cg-aviso info"><span class="material-symbols-outlined">visibility</span><div>Vista previa: revisa todo antes de confirmar. Al confirmar se guarda una copia que ya no cambia.</div></div>';
+    if (ab.length) h += '<div class="cg-aviso warn"><span class="material-symbols-outlined">warning</span><div>Hay <b>' + ab.length + ' turno(s) abierto(s)</b>: ' + ab.map(function (x) { return nk.esc(x.usuario_nombre) + ' (' + nk.esc(x.numero || '') + ', desde ' + nk.fechaHora(x.abierto_at) + ')'; }).join(', ') + '.' + (hoy ? ' Deben cerrar su caja antes del cierre del día.' : '') + '</div></div>';
+    if (faltaZ.length && !d.confirmado) h += '<div class="cg-aviso warn"><span class="material-symbols-outlined">print_disabled</span><div>Falta el Reporte Z de ' + faltaZ.map(nk.esc).join(', ') + '. Se imprime desde la caja que tiene la impresora fiscal (Caja → Cierre del día).</div></div>';
+    h += '<div class="cg-kpis">' +
+        '<div class="cg-kpi"><small>Total vendido</small><b>' + nk.usd(t.total_vendido_usd || 0) + '</b><span>' + nk.bs(t.total_vendido_bs || 0) + '</span></div>' +
+        '<div class="cg-kpi"><small>Facturas</small><b>' + (t.facturas || 0) + '</b><span>' + (t.anuladas ? t.anuladas + ' anulada(s)' : 'sin anuladas') + '</span></div>' +
+        '<div class="cg-kpi"><small>Devoluciones</small><b>' + nk.usd(t.devoluciones_usd || 0) + '</b><span>' + (t.devoluciones || 0) + ' nota(s) de crédito</span></div>' +
+        '<div class="cg-kpi"><small>Abonos de cuentas por cobrar</small><b>' + nk.usd(t.abonos_usd || 0) + '</b><span>' + (t.abonos || 0) + ' abono(s) · no son ventas</span></div>' +
+        '<div class="cg-kpi"><small>Movimientos de caja</small><b>' + (t.movimientos || 0) + '</b><span>ingresos, egresos y abonos</span></div>' +
+        '<div class="cg-kpi"><small>Diferencias de caja</small><b class="' + difCls(dif) + '">' + (dif > 0 ? '+' : '') + nk.usd(dif) + '</b><span>' + (t.turnos || 0) + ' turno(s) cerrado(s)</span></div></div>';
+    h += '<div class="cg-card"><h3><span>Cobrado por método (todas las cajas)</span></h3><div class="cg-wrap">' + (met.length ? '<table class="cg-t"><thead><tr><th>Método</th><th class="r">Pagos</th><th class="r">Monto</th><th class="r">En $</th></tr></thead><tbody>' +
+        met.map(function (m) { return '<tr><td>' + nk.esc(MET[m.metodo] || m.metodo) + '</td><td class="r">' + m.cantidad + '</td><td class="r">' + montoMet(m.metodo, m.usd, m.bs) + '</td><td class="r">' + nk.usd(m.usd) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="nk-hint">Sin cobros este día.</p>') + '</div></div>';
+    h += '<div class="cg-card"><h3><span>Por cajero</span><span>' + caj.length + '</span></h3><div class="cg-wrap">' + (caj.length ? '<table class="cg-t"><thead><tr><th>Cajero</th><th class="r">Facturas</th><th class="r">Vendido</th><th class="r">Devoluciones</th><th class="r">Abonos</th><th class="r">Diferencia</th></tr></thead><tbody>' +
+        caj.map(function (c) { return '<tr><td><b>' + nk.esc(c.usuario_nombre) + '</b><small>' + nk.esc(c.numero || '') + (c.terminal ? ' · ' + nk.esc(c.terminal) : '') + ' · ' + nk.hora(c.abierto_at) + ' a ' + nk.hora(c.cerrado_at) + '</small><small>' +
+            (c.cobrado_por_metodo || []).map(function (m) { return nk.esc(MET[m.metodo] || m.metodo) + ' ' + montoMet(m.metodo, m.usd, m.bs); }).join(' · ') + '</small></td>' +
+            '<td class="r">' + c.facturas + (c.anuladas ? '<small>' + c.anuladas + ' anul.</small>' : '') + '</td><td class="r">' + nk.usd(c.total_vendido_usd) + '<small>' + nk.bs(c.total_vendido_bs) + '</small></td><td class="r">' + nk.usd(c.devoluciones_usd) + '</td><td class="r">' + nk.usd(c.abonos_usd) + '</td>' +
+            '<td class="r"><span class="' + difCls(Number(c.diferencia_usd) || 0) + '">' + (Number(c.diferencia_usd) > 0 ? '+' : '') + nk.usd(c.diferencia_usd || 0) + '</span><small>' + estadoTxt(c.estado_cierre) + '</small></td></tr>'; }).join('') +
+        '<tr><td><b>Total</b></td><td class="r"><b>' + (t.facturas || 0) + '</b></td><td class="r"><b>' + nk.usd(t.total_vendido_usd || 0) + '</b></td><td class="r"><b>' + nk.usd(t.devoluciones_usd || 0) + '</b></td><td class="r"><b>' + nk.usd(t.abonos_usd || 0) + '</b></td><td class="r"><b class="' + difCls(dif) + '">' + (dif > 0 ? '+' : '') + nk.usd(dif) + '</b></td></tr>' +
+        '</tbody></table>' : '<p class="nk-hint">Ningún turno cerrado ese día en esta tienda.</p>') + '</div></div>';
+    if (Number(red.cantidad) > 0) h += '<div class="cg-card"><h3><span>Redondeos de efectivo</span><span>' + red.cantidad + '</span></h3><p style="font-size:13.5px">' + nk.bs(red.comercio_bs) + ' a favor del comercio · ' + nk.bs(red.cliente_bs) + ' a favor del cliente. El total de las facturas no cambia: el redondeo se registra aparte.</p></div>';
+    h += '<div class="cg-card"><h3><span>Reporte Z por impresora fiscal</span></h3>' + (imp.length || z.length ? '<div class="cg-wrap"><table class="cg-t"><thead><tr><th>Impresora (serial)</th><th>Reporte Z registrado</th></tr></thead><tbody>' +
+        imp.map(function (s) { var zz = z.filter(function (x) { return x.serial === s; }); return '<tr><td>' + nk.esc(s) + '</td><td>' + (zz.length ? zz.map(function (x) { return 'N° ' + nk.esc(x.numero || '—') + ' · ' + nk.esc(x.usuario_nombre) + ' · ' + nk.hora(x.hora) + (x.terminal ? ' · ' + nk.esc(x.terminal) : ''); }).join('<br>') : '<span class="cg-pos">Falta</span>') + '</td></tr>'; }).join('') +
+        z.filter(function (x) { return imp.indexOf(x.serial) < 0; }).map(function (x) { return '<tr><td>' + nk.esc(x.serial || 'Sin serial') + '</td><td>N° ' + nk.esc(x.numero || '—') + ' · ' + nk.esc(x.usuario_nombre) + ' · ' + nk.hora(x.hora) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="nk-hint">Ninguna impresora fiscal facturó este día.</p>') +
+        '<p class="nk-hint" style="margin-top:8px">El Reporte Z lo imprime la impresora fiscal, una vez al día por impresora. Este sistema solo anota los Z que la impresora confirmó; nunca los simula.</p></div>';
+    if (!d.confirmado) {
+        var puede = !(ab.length && ST.fecha === nk.hoyISO());
+        h += '<div class="cg-card"><div class="cg-pie"><label class="nk-field"><span>Nota del cierre (opcional)</span><textarea id="cg-notas" class="nk-input" rows="2" maxlength="1000" placeholder="Ej: faltante de 2 $ justificado por la cajera"></textarea></label>' +
+            '<button class="nk-btn" id="cg-ok"' + (puede ? '' : ' disabled title="Hay turnos abiertos"') + '><span class="material-symbols-outlined">fact_check</span>Confirmar cierre del día</button></div></div>';
+    }
+    document.getElementById('cg-dia').innerHTML = h;
+    var b = document.getElementById('cg-ok');
+    if (b) b.addEventListener('click', async function (e) {
+        var tienda = (ST.tiendas.filter(function (x) { return x.id === ST.tienda; })[0] || {}).nombre || '';
+        if (!(await (window.refConfirm ? window.refConfirm('¿Confirmar el cierre del día ' + fechaTxt(ST.fecha) + ' de ' + tienda + '? Después no se puede cambiar.' + (faltaZ.length ? ' Falta el Reporte Z de ' + faltaZ.length + ' impresora(s).' : ''), { peligro: !!faltaZ.length, si: 'Confirmar' }) : Promise.resolve(confirm('¿Confirmar el cierre del día?'))))) return;
+        nk.busy(e.currentTarget, async function () {
+            var x = await supabaseClient.rpc('cierre_gerencial_confirmar', { p: { sucursal_id: ST.tienda, fecha: ST.fecha, notas: document.getElementById('cg-notas').value.trim() || null, clave: clave() } });
+            if (x.error) return nk.toast(nk.errMsg(x.error), 'error');
+            nk.toast(x.data.repetido ? 'Ese día ya estaba cerrado' : 'Cierre del día confirmado', 'success');
+            cargar(); historial();
+        });
+    });
+}
+
+async function historial() {
+    var box = document.getElementById('cg-hist');
+    var r = await supabaseClient.rpc('cierre_gerencial_listar', { p: {} });
+    if (r.error) { box.innerHTML = '<p class="nk-hint">' + nk.esc(nk.errMsg(r.error)) + '</p>'; return; }
+    var l = r.data || [];
+    box.innerHTML = l.length ? '<table class="cg-t"><thead><tr><th>Día</th><th>Tienda</th><th class="r">Vendido</th><th class="r">Diferencia</th><th class="r">Reportes Z</th><th>Confirmó</th></tr></thead><tbody>' +
+        l.map(function (c, i) { var t = c.totales || {}, dv = Number(t.diferencia_usd) || 0; return '<tr data-i="' + i + '" style="cursor:pointer"><td>' + fechaTxt(c.fecha) + '</td><td>' + nk.esc(c.sucursal_nombre || '') + '</td><td class="r">' + nk.usd(t.total_vendido_usd || 0) + '</td><td class="r"><span class="' + difCls(dv) + '">' + (dv > 0 ? '+' : '') + nk.usd(dv) + '</span></td><td class="r">' + (c.reportes_z || 0) + '</td><td>' + nk.esc(c.confirmado_por) + '<small>' + nk.fechaHora(c.confirmado_at) + '</small></td></tr>'; }).join('') + '</tbody></table>'
+        : '<p class="nk-hint">Todavía no hay cierres del día confirmados.</p>';
+    box.querySelectorAll('[data-i]').forEach(function (tr) { tr.addEventListener('click', function () { var c = l[Number(tr.dataset.i)]; ST.fecha = c.fecha; ST.tienda = c.sucursal_id; document.getElementById('cg-tienda').value = c.sucursal_id; cargar(); window.scrollTo({ top: 0, behavior: 'smooth' }); }); });
+}
+
+document.getElementById('cg-ant').addEventListener('click', function () { ST.fecha = sumarDias(ST.fecha, -1); cargar(); });
+document.getElementById('cg-sig').addEventListener('click', function () { if (ST.fecha < nk.hoyISO()) { ST.fecha = sumarDias(ST.fecha, 1); cargar(); } });
+document.getElementById('cg-fecha').addEventListener('change', function () { if (this.value) { ST.fecha = this.value > nk.hoyISO() ? nk.hoyISO() : this.value; cargar(); } });
+document.getElementById('cg-tienda').addEventListener('change', function () { ST.tienda = this.value; cargar(); });
+if (U) cargarTiendas().then(function () { cargar(); historial(); });
+</script>
+<script src="quick-actions.js"></script>
+<script src="js/ui-animations.js"></script>
+</body>
+</html>
