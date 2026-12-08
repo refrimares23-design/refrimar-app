@@ -581,7 +581,7 @@ function pintarHist() {
 }
 function acciones(btn, r) {
     var nc = r._t === 'nc', items = [{ ic: 'visibility', t: 'Ver detalle', fn: function () { detalle(r); } }, { ic: 'print', t: 'Reimprimir', fn: function () { reimprimir(r); } }];
-    if (!nc && r.estado === 'completada') items.push({ ic: 'assignment_return', t: 'Nota de crédito', off: !H.can('devoluciones'), fn: function () { abrirNC(r); } });
+    if (!nc && r.estado === 'completada') items.push({ ic: 'assignment_return', t: 'Nota de crédito' + (H.can('devoluciones') ? '' : ' (con supervisor)'), fn: function () { abrirNC(r); } });
     if (!nc && r.estado === 'completada') {
         var nro = encodeURIComponent(r.numero_doc || r.numero || '');
         items.push({ ic: 'local_shipping', t: 'Programar despacho', fn: function () { window.open('despachos.html?factura=' + nro, '_blank'); } });
@@ -720,6 +720,27 @@ P.abrirCotizacion = async function (id) {
 /* ============================================================
    NOTA DE CRÉDITO
    ============================================================ */
+// Pide nombre y PIN de un supervisor. Devuelve {nombre, pin} o null. La base valida el PIN y el permiso.
+function pedirSupervisor(titulo, texto) {
+    return new Promise(function (listo) {
+        var m = P.modal({ titulo: titulo, texto: texto,
+            cuerpo: '<div class="campo"><span>Usuario del supervisor *</span><input id="sv-n" class="in" autocomplete="off"/></div><div class="campo"><span>PIN *</span><input id="sv-p" class="in" type="password" inputmode="numeric" autocomplete="off"/></div>',
+            pie: '<button type="button" class="btn out" data-c>Cancelar</button><button type="button" class="btn" data-ok>Autorizar</button>' });
+        var fin = false;
+        function cerrar(v) { if (fin) return; fin = true; m.cerrar(); listo(v); }
+        m.q('[data-c]').addEventListener('click', function () { cerrar(null); });
+        m.q('[data-ok]').addEventListener('click', function () {
+            var nom = m.q('#sv-n').value.trim(), pin = m.q('#sv-p').value;
+            if (!nom) { m.q('#sv-n').classList.add('err'); return; }
+            if (!pin) { m.q('#sv-p').classList.add('err'); return; }
+            cerrar({ nombre: nom, pin: pin });
+        });
+        m.q('#sv-p').addEventListener('keydown', function (e) { if (e.key === 'Enter') m.q('[data-ok]').click(); });
+        setTimeout(function () { m.q('#sv-n').focus(); }, 50);
+    });
+}
+P.pedirSupervisor = pedirSupervisor;
+
 var NC_MET = [['efectivo', 'VES', 'Efectivo Bs'], ['divisa', 'USD', 'Efectivo $'], ['pago_movil', 'VES', 'Pago móvil'], ['transferencia', 'VES', 'Transferencia'], ['punto', 'VES', 'Débito']];
 async function abrirNC(v) {
     var dv = await supabaseClient.from('detalle_venta').select('*').eq('venta_id', v.id);
@@ -729,12 +750,15 @@ async function abrirNC(v) {
     (dv.data || []).forEach(function (d) { var k = d.producto_codigo; if (!ag[k]) ag[k] = { codigo: k, descripcion: d.descripcion, cant: 0, total: 0 }; ag[k].cant += Number(d.cantidad); ag[k].total += Number(d.total); });
     var lineas = Object.keys(ag).map(function (k) { var a = ag[k]; a.max = Math.max(0, r2(a.cant - (dev[k] || 0))); a.precio = a.cant ? a.total / a.cant : 0; a.sel = 0; return a; });
     var credito = v.metodo_pago === 'credito';
-    S.nc = { venta: v, lineas: lineas, metodo: credito ? 'rebaja_deuda' : (v.metodo_pago === 'divisa' ? 'divisa' : v.metodo_pago && NC_MET.some(function (m) { return m[0] === v.metodo_pago; }) ? v.metodo_pago : 'efectivo'), tasa: v.tasa_bcv || (v.total_usd ? v.total_bs / v.total_usd : S.tasa) };
+    var pagado = credito ? Number(v.monto_abonado) || 0 : 0;
+    var metPagado = credito ? ((Array.isArray(v.pagos) ? v.pagos : []).filter(function (p) { return p && p.metodo && p.metodo !== 'credito'; })[0] || {}).metodo : v.metodo_pago;
+    // clave: si la caja reintenta (internet lento) la misma devolución no se registra dos veces
+    S.nc = { venta: v, lineas: lineas, credito: credito, clave: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2),
+        metodo: metPagado === 'divisa' ? 'divisa' : metPagado && NC_MET.some(function (m) { return m[0] === metPagado; }) ? metPagado : 'efectivo', tasa: v.tasa_bcv || (v.total_usd ? v.total_bs / v.total_usd : S.tasa) };
     $('n-doc').innerHTML = '<div><div style="font-size:15px;color:var(--tx2)">Documento</div><div style="font-size:16px;text-transform:uppercase;margin-top:4px">' + esc(v.cliente_nombre || 'Consumidor final') + '</div><div style="color:var(--tx3)">' + esc(v.cliente_rif || '') + '</div></div>' +
         '<div style="text-align:right"><div style="font-size:16px">Factura ' + esc(v.numero) + '</div>' + (v.numero_fiscal ? '<div style="color:var(--tx2)">Número fiscal: ' + esc(v.numero_fiscal) + '</div>' : '') + '<div style="color:var(--tx3)">' + H.fecha(v.created_at) + '</div></div>';
-    $('n-tabs').innerHTML = credito ? '<button type="button" class="on"><span class="material-symbols-outlined">handshake</span>Rebaja de deuda</button>' :
-        NC_MET.map(function (m) { return '<button type="button" data-nm="' + m[0] + '" class="' + (m[0] === S.nc.metodo ? 'on' : '') + '"><span class="material-symbols-outlined">' + (H.METODO_ICONO[m[0]] || 'payments') + '</span>' + m[2] + '</button>'; }).join('');
-    $('n-metodo-info').textContent = credito ? 'La venta fue a crédito: el monto se rebaja de la deuda del cliente.' : 'El dinero sale de la caja con este método.';
+    $('n-tabs').innerHTML = NC_MET.map(function (m) { return '<button type="button" data-nm="' + m[0] + '" class="' + (m[0] === S.nc.metodo ? 'on' : '') + '"><span class="material-symbols-outlined">' + (H.METODO_ICONO[m[0]] || 'payments') + '</span>' + m[2] + '</button>'; }).join('');
+    $('n-metodo-info').textContent = credito ? 'Venta a crédito: primero se rebaja lo que el cliente debe de esta factura. Si devuelve más de lo que debe, lo que sí pagó (' + usd(pagado) + ' hasta ahora) se le reembolsa por caja con este método.' : 'El dinero sale de la caja con este método.';
     $('n-motivo').value = ''; $('n-todos').checked = false;
     pintarNC(); P.ir('nc');
 }
@@ -767,17 +791,26 @@ $('n-emitir').addEventListener('click', async function () {
     var dan = n.lineas.filter(function (a) { return a.sel > 0 && a.danado; }), buenos = items.length - dan.length;
     var que = dan.length ? (buenos ? ' Lo marcado como dañado (' + dan.map(function (a) { return a.descripcion; }).join(', ') + ') NO vuelve al inventario; lo demás sí.' : ' Lo dañado NO vuelve al inventario.') : ' Los productos vuelven al inventario.';
     if (!(await window.refConfirm('¿Emitir nota de crédito por ' + bs(tot * n.tasa) + ' (' + usd(tot) + ')?' + que, { peligro: false, si: 'Emitir' }))) return;
-    var b = this; b.disabled = true;
-    var motivo = $('n-motivo').value.trim() || null, metodo = n.metodo === 'rebaja_deuda' ? null : n.metodo;
-    var r = await supabaseClient.rpc('pos_nota_credito', { p_venta_id: n.venta.id, p_items: items, p_motivo: motivo, p_usuario: S.user.nombre, p_metodo: metodo, p_estado_fiscal: S.cfg.modo === 'fiscal' && n.venta.numero_fiscal ? 'pendiente' : null });
-    if (r.error && H.faltaFn(r.error)) r = await supabaseClient.rpc('nota_credito_registrar', { p_venta_id: n.venta.id, p_items: items, p_motivo: motivo, p_usuario: S.user.nombre });
+    var b = this;
+    var motivo = $('n-motivo').value.trim(), metodo = n.metodo;
+    if (motivo.length < 4) { $('n-motivo').classList.add('err'); $('n-motivo').focus(); return toast('Escribe el motivo de la devolución', 'Es obligatorio y queda en el historial.', 'warning'); }
+    // Sin permiso de devoluciones: un supervisor la autoriza con su PIN (la base lo verifica)
+    var autoriza = null;
+    if (!H.can('devoluciones')) { autoriza = await pedirSupervisor('Autorizar devolución', 'Tu usuario no puede hacer devoluciones solo. Un supervisor debe autorizarla con su PIN.'); if (!autoriza) return; }
+    b.disabled = true;
+    var r = await supabaseClient.rpc('pos_nota_credito_v2', { p: { venta_id: n.venta.id, items: items, motivo: motivo, metodo: metodo, clave: n.clave, autoriza: autoriza, estado_fiscal: S.cfg.modo === 'fiscal' && n.venta.numero_fiscal ? 'pendiente' : null } });
+    if (r.error && H.faltaFn(r.error) && !autoriza) r = await supabaseClient.rpc('pos_nota_credito', { p_venta_id: n.venta.id, p_items: items, p_motivo: motivo, p_usuario: S.user.nombre, p_metodo: n.credito ? null : metodo, p_estado_fiscal: S.cfg.modo === 'fiscal' && n.venta.numero_fiscal ? 'pendiente' : null });
     b.disabled = false;
     if (r.error) return toast('No se pudo emitir la nota de crédito', H.errMsg(r.error), 'error');
-    toast('¡Operación realizada con éxito!', 'Nota de crédito ' + r.data.numero + ' generada correctamente');
+    if (r.data && r.data.ok === false) return toast('No se autorizó la devolución', r.data.error || '', 'error');
+    if (r.data.repetida) { toast('Esa devolución ya estaba registrada', 'Nota de crédito ' + r.data.numero, 'info'); return P.ir('facturas'); }
+    var reemb = r.data.reembolso_caja_usd != null ? Number(r.data.reembolso_caja_usd) : (n.credito ? 0 : Number(r.data.total_usd));
+    var rebaja = Number(r.data.rebaja_deuda_usd) || 0;
+    toast('¡Operación realizada con éxito!', 'Nota de crédito ' + r.data.numero + (rebaja > 0 ? ' · rebaja de deuda ' + usd(rebaja) : '') + (reemb > 0 ? ' · reembolso ' + usd(reemb) + ' (' + (H.METODO_NOMBRE[metodo] || metodo) + ')' : '') + (r.data.autorizado_por && r.data.autorizado_por !== S.user.nombre ? ' · autorizó ' + r.data.autorizado_por : ''));
     var dItems = n.lineas.filter(function (a) { return a.sel > 0; }).map(function (a) { var p = S.porCodigo[String(a.codigo).toLowerCase()]; if (p && !p.servicio && !a.danado) p.stock = Math.round((p.stock + a.sel) * 1000) / 1000; return { codigo: a.codigo, descripcion: a.descripcion, cantidad: a.sel, precio: a.precio, total: r2(a.sel * a.precio), descuento: 0, iva: p ? p.iva : 16 }; });
     var doc = { numero: r.data.numero, fecha: new Date().toISOString(), cliente: { nombre: n.venta.cliente_nombre, rif: n.venta.cliente_rif }, items: dItems, total_usd: r.data.total_usd, total_bs: r.data.total_bs, tasa: n.tasa, factura: n.venta.numero,
         factura_fiscal: n.venta.numero_fiscal, factura_fecha: n.venta.fecha_fiscal || n.venta.created_at, factura_serial: n.venta.serial_fiscal, usuario: S.user.nombre,
-        pagos: metodo ? [{ metodo: metodo, moneda: metodo === 'divisa' ? 'USD' : 'VES', monto: metodo === 'divisa' ? r.data.total_usd : r.data.total_bs, monto_bs: r.data.total_bs, monto_usd: r.data.total_usd }] : [] };
+        pagos: reemb > 0 ? [{ metodo: metodo, moneda: metodo === 'divisa' ? 'USD' : 'VES', monto: metodo === 'divisa' ? reemb : r2(reemb * n.tasa), monto_bs: r2(reemb * n.tasa), monto_usd: reemb }] : [] };
     if (S.cfg.modo !== 'fiscal' || n.venta.numero_fiscal) await imprimirDoc('nc', doc);
     else { var modo = S.cfg.modo; S.cfg.modo = 'ticket'; await imprimirDoc('nc', doc); S.cfg.modo = modo; }
     P.ir('facturas');

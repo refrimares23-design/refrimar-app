@@ -53,7 +53,8 @@ as $function$
     select coalesce((select nullif(tasa_bcv_manual, 0) from configuracion limit 1), 0)
 $function$;
 
--- Autorización de un supervisor con su PIN (mismo bloqueo por intentos fallidos que el inicio de sesión)
+-- Autorización de un supervisor con su PIN (mismo bloqueo por intentos fallidos que el inicio de sesión).
+-- Un PIN malo DEVUELVE {error} en vez de lanzar excepción: así el intento fallido queda guardado (una excepción lo desharía).
 create or replace function public.refrimar_autorizar_pin(p_nombre text, p_pin text, p_permiso text)
 returns jsonb
 language plpgsql
@@ -66,7 +67,7 @@ begin
     if found and li.bloqueado_hasta is not null and li.bloqueado_hasta > now() then
         raise exception 'Demasiados intentos con ese usuario. Espera unos minutos.';
     end if;
-    select * into u from usuarios where nombre = p_nombre and activo = true limit 1;
+    select * into u from usuarios where lower(trim(nombre)) = lower(trim(coalesce(p_nombre, ''))) and activo = true order by (nombre = p_nombre) desc limit 1;
     if not found or u.pin is null or u.pin <> coalesce(p_pin, '') then
         insert into login_intentos (clave, fallos, actualizado_at) values (v_clave, 1, now())
         on conflict (clave) do update set
@@ -76,7 +77,7 @@ begin
         if li.fallos >= 5 and li.fallos % 5 = 0 then
             update login_intentos set bloqueado_hasta = now() + case when li.fallos >= 10 then interval '15 minutes' else interval '2 minutes' end where clave = v_clave;
         end if;
-        raise exception 'PIN del supervisor incorrecto';
+        return jsonb_build_object('error', 'PIN del supervisor incorrecto');
     end if;
     delete from login_intentos where clave = v_clave;
     if not refrimar_tiene_permiso(u.id, p_permiso) then raise exception '% no tiene permiso para autorizar esto', u.nombre; end if;
@@ -559,6 +560,7 @@ begin
     if refrimar_tiene_permiso(v_uid, 'devoluciones') then v_aut_nombre := v_usuario;
     elsif jsonb_typeof(p->'autoriza') = 'object' then
         v_aut := refrimar_autorizar_pin(p->'autoriza'->>'nombre', p->'autoriza'->>'pin', 'devoluciones');
+        if v_aut ? 'error' then return jsonb_build_object('ok', false, 'error', v_aut->>'error'); end if;   -- sin excepción: el intento fallido queda contado
         v_aut_nombre := v_aut->>'nombre';
     else raise exception 'Tu usuario no puede hacer devoluciones. Pide a un supervisor que la autorice con su PIN.';
     end if;

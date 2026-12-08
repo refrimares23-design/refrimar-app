@@ -129,11 +129,22 @@ begin
   perform set_config('request.headers', '{"x-refrimar-sesion":"tok-cajera"}', true);
   begin perform pos_nota_credito_v2(jsonb_build_object('venta_id', vid, 'items', jsonb_build_array(jsonb_build_object('codigo','A001','cantidad',1)), 'motivo', 'Defecto de fábrica')); v_err := null; exception when others then v_err := sqlerrm; end;
   assert v_err like '%supervisor%', 'cajera sin permiso: ' || coalesce(v_err, 'pasó');
+  r := pos_nota_credito_v2(jsonb_build_object('venta_id', vid, 'items', jsonb_build_array(jsonb_build_object('codigo','A001','cantidad',1)), 'motivo', 'Defecto de fábrica',
+        'autoriza', jsonb_build_object('nombre', 'ADMIN PRUEBA', 'pin', 'mal')));
+  assert r->>'ok' = 'false' and r->>'error' like '%PIN del supervisor incorrecto%', 'PIN malo: ' || r::text;
+  assert (select fallos from login_intentos where clave = 'pin:admin prueba') = 1, 'el intento fallido queda contado';
+  assert not exists (select 1 from notas_credito where venta_id = vid), 'con PIN malo no se hace la devolución';
+  -- Cinco fallos seguidos bloquean al usuario un rato
+  for n in 1..4 loop
+    r := pos_nota_credito_v2(jsonb_build_object('venta_id', vid, 'items', jsonb_build_array(jsonb_build_object('codigo','A001','cantidad',1)), 'motivo', 'Defecto de fábrica',
+          'autoriza', jsonb_build_object('nombre', 'ADMIN PRUEBA', 'pin', 'mal')));
+  end loop;
   begin perform pos_nota_credito_v2(jsonb_build_object('venta_id', vid, 'items', jsonb_build_array(jsonb_build_object('codigo','A001','cantidad',1)), 'motivo', 'Defecto de fábrica',
-        'autoriza', jsonb_build_object('nombre', 'ADMIN PRUEBA', 'pin', 'mal'))); v_err := null; exception when others then v_err := sqlerrm; end;
-  assert v_err like '%PIN del supervisor incorrecto%', 'PIN malo: ' || coalesce(v_err, 'pasó');
+        'autoriza', jsonb_build_object('nombre', 'ADMIN PRUEBA', 'pin', 'x'))); v_err := null; exception when others then v_err := sqlerrm; end;
+  assert v_err like '%Demasiados intentos%', 'tras 5 fallos queda bloqueado aunque el PIN sea bueno: ' || coalesce(v_err, 'pasó');
+  delete from login_intentos where clave = 'pin:admin prueba';   -- (solo en esta prueba)
   r := pos_nota_credito_v2(jsonb_build_object('venta_id', vid, 'items', jsonb_build_array(jsonb_build_object('codigo','A001','cantidad',1,'danado',true)), 'motivo', 'Defecto de fábrica',
-        'metodo', 'efectivo', 'autoriza', jsonb_build_object('nombre', 'ADMIN PRUEBA', 'pin', 'x')));
+        'metodo', 'efectivo', 'autoriza', jsonb_build_object('nombre', ' admin prueba ', 'pin', 'x')));
   assert r->>'autorizado_por' = 'ADMIN PRUEBA' and (r->>'reembolso_caja_usd')::numeric = 2, 'autorizada por el supervisor: ' || r::text;
   assert (select usuario_nombre from notas_credito where id = (r->>'nota_id')::uuid) = 'CAJERA PRUEBA', 'la hizo la cajera';
 
