@@ -405,7 +405,7 @@ async function imprimirControl(d) {
             if (k) await new Promise(function (ok) { setTimeout(ok, 2000); });
             r = await P.puente('/fiscal/no_fiscal', { lineas: lin, puerto: S.cfg.puerto }, 30000);
             if (r && r.ok) return true;
-            if (r && (r.sinPuente || /not found/i.test(r.error || r.message || ''))) break;
+            if (r && (r.sinPuente || r.tiempoAgotado || /not found/i.test(r.error || r.message || ''))) break;
         }
         var e = (r && (r.error || r.message)) || 'Sin respuesta';
         if (/not found/i.test(e)) e = 'Actualiza el programa de la caja (Equipos → Actualizar ahora)';
@@ -428,6 +428,40 @@ function itemsFiscales(items, tasa) {
         return { descripcion: String(i.descripcion).replace(/[^\x20-\x7EáéíóúÁÉÍÓÚñÑ]/g, '').slice(0, 40), precio: r2(neto * tasa), cantidad: i.cantidad, iva: iva };
     });
 }
+// ---------- Impresora fiscal: reintentos seguros y verificación por el contador de la impresora ----------
+function esperaMs(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+// Errores en los que la impresora no recibió el documento (no se abrió el puerto o falló la consulta inicial)
+function fiscalSinEnviar(r) {
+    if (!r || r.ok || r.sinPuente || r.tiempoAgotado) return false;
+    var e = String(r.error || r.message || '');
+    return /no se encontr[oó] la impresora|no se pudo (abrir|configurar)|rechaz[oó] el paso "@/i.test(e);
+}
+function numFiscal(v) { var n = parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10); return isNaN(n) ? null : n; }
+async function registrarFiscal(tipo, d, numero, serial) {
+    d.numero_fiscal = numero || null;
+    var rr = await supabaseClient.rpc('pos_fiscal_registrar', { p_tipo: tipo === 'nc' ? 'nota_credito' : 'factura', p_numero: d.numero, p_numero_fiscal: numero || null, p_serial: serial || null, p_estado: 'fiscalizada' });
+    if (rr.error && !d.local) console.warn(rr.error);
+}
+// Última factura fiscal que el sistema tiene registrada para esta caja (null si no se sabe)
+async function ultimaFiscalSistema() {
+    try {
+        var q = supabaseClient.from('ventas').select('numero_fiscal').eq('terminal', H.ls(H.K_TERM) || '').eq('estado_fiscal', 'fiscalizada').not('numero_fiscal', 'is', null).order('created_at', { ascending: false }).limit(30);
+        var r = await Promise.race([q, esperaMs(5000).then(function () { return null; })]);
+        if (!r || r.error || !r.data || !r.data.length) return null;
+        return r.data.reduce(function (m, x) { var n = numFiscal(x.numero_fiscal); return n != null && (m == null || n > m) ? n : m; }, null);
+    } catch (e) { return null; }
+}
+// Estado de la impresora (espera a que termine si todavía está imprimiendo)
+async function estadoImpresoraFiscal() { var e = await P.puente('/fiscal/estado', undefined, 40000); return e && e.conectada ? e : (e || null); }
+async function verificarFacturaImpresa() {
+    var e = await estadoImpresoraFiscal();
+    var imp = e && e.conectada ? numFiscal(e.ultima_factura) : null;
+    if (imp == null) return null;
+    var sis = await ultimaFiscalSistema();
+    if (sis == null || imp !== sis + 1) return null;
+    return { numero: String(e.ultima_factura).trim(), serial: e.serial || null };
+}
+
 async function imprimirDoc(tipo, d) {
     // Forma libre (formato de imprenta con número de control): factura completa en carta o media carta
     var FN = opcionesNegocio().facturacion || {};
@@ -447,13 +481,28 @@ async function imprimirDoc(tipo, d) {
             factura_afectada: d.factura_fiscal || null, factura_fecha: d.factura_fecha || null, factura_serial: d.factura_serial || null,
             // Operación pactada en divisas: monto en divisas y tipo de cambio en la factura (Providencia 0071, art. 14)
             comentarios: (opcionesNegocio().moneda_precios || 'USD') === 'USD' && Number(d.total_usd) > 0 ? ['TOTAL US$ ' + f2(d.total_usd) + ' TASA BCV ' + f2(d.tasa || S.tasa, 2)] : [] };
-        var r = await P.puente('/fiscal/' + (tipo === 'nc' ? 'nota_credito' : 'factura'), cuerpo, 45000);
+        var ruta = '/fiscal/' + (tipo === 'nc' ? 'nota_credito' : 'factura'), r = null;
+        // 1. Si la impresora no se pudo ni abrir (no se envió nada), se reintenta sola: una desconexión de un
+        //    instante (USB, puerto ocupado) ya no deja la factura pendiente. Nunca se reintenta si algo se envió.
+        for (var k = 0; k < 3; k++) {
+            if (k) { toast('Reintentando con la impresora fiscal…', 'Intento ' + (k + 1) + ' de 3', 'info'); await esperaMs(3000); }
+            r = await P.puente(ruta, cuerpo, 45000);
+            if ((r && r.ok) || !fiscalSinEnviar(r)) break;
+        }
         if (r && r.ok) {
-            d.numero_fiscal = r.numero_fiscal || null;
-            var rr = await supabaseClient.rpc('pos_fiscal_registrar', { p_tipo: tipo === 'nc' ? 'nota_credito' : 'factura', p_numero: d.numero, p_numero_fiscal: r.numero_fiscal || null, p_serial: r.serial || null, p_estado: 'fiscalizada' });
-            if (rr.error && !d.local) console.warn(rr.error);
+            await registrarFiscal(tipo, d, r.numero_fiscal, r.serial);
             toast('Documento fiscal impreso', 'N° fiscal ' + (r.numero_fiscal || '-') + (r.serial ? ' · Serial ' + r.serial : ''), 'info');
             return true;
+        }
+        // 2. Se perdió la respuesta, pero la impresora pudo haber impreso: si su contador avanzó justo uno
+        //    desde la última factura registrada de esta caja, la factura sí salió y se registra (sin duplicar).
+        if (tipo === 'factura' && !(r && r.sinPuente)) {
+            var v = await verificarFacturaImpresa();
+            if (v) {
+                await registrarFiscal(tipo, d, v.numero, v.serial);
+                toast('La factura sí se imprimió', 'N° fiscal ' + v.numero + '. Quedó registrada: no hace falta fiscalizarla.', 'info');
+                return true;
+            }
         }
         toast('La impresora fiscal no imprimió', ((r && (r.error || r.message)) || 'Sin respuesta') + '. El documento quedó guardado como pendiente: fiscalízalo desde Facturas.', 'error');
         return false;
@@ -558,7 +607,35 @@ async function detalle(r) {
             ((r.pagos || []).map(function (p) { return '<div><span>' + esc(H.METODO_NOMBRE[p.metodo] || p.metodo) + ' (' + (p.moneda === 'USD' ? '$' : 'Bs') + ')</span><span>' + (p.moneda === 'USD' ? usd(p.monto) : bs(p.monto)) + '</span></div>'; }).join('')) + '</div>' });
 }
 async function reimprimir(r) { var items = await itemsDe(r); var d = docDe(r, items); var modo = S.cfg.modo; if (modo === 'fiscal') S.cfg.modo = 'ticket'; try { await imprimirDoc(r._t === 'nc' ? 'nc' : 'factura', d); } finally { S.cfg.modo = modo; } }
-async function fiscalizar(r) { var items = await itemsDe(r); var d = docDe(r, items); if (r._t === 'nc') { var v = HIST.filas.find(function (x) { return x._t === 'factura' && x.id === r.venta_id; }) || {}; d.factura_fiscal = v.numero_fiscal; d.factura_fecha = v.fecha_fiscal || v.created_at; d.factura_serial = v.serial_fiscal; } if (await imprimirDoc(r._t === 'nc' ? 'nc' : 'factura', d)) P.cargarFacturas(); }
+async function fiscalizar(r) {
+    // Antes de imprimir una factura pendiente: si la impresora ya imprimió más facturas de las que el sistema
+    // tiene registradas, esta pudo haber salido. Se avisa para no sacar la misma factura fiscal dos veces.
+    if (r._t !== 'nc') {
+        var e = await estadoImpresoraFiscal();
+        if (!e || !e.conectada) { toast('La impresora fiscal no responde', ((e && e.error) || 'Revisa que esté encendida, con papel y con el cable conectado') + '. La factura sigue pendiente.', 'error'); return; }
+        var imp = numFiscal(e.ultima_factura), sis = await ultimaFiscalSistema();
+        if (imp != null && sis != null && imp > sis) { revisarAntesDeFiscalizar(r, e, imp, sis); return; }
+    }
+    return fiscalizarYa(r);
+}
+function revisarAntesDeFiscalizar(r, e, imp, sis) {
+    var unaSola = imp === sis + 1, n = String(e.ultima_factura).trim();
+    var m = modal({ titulo: 'Revisa antes de fiscalizar',
+        texto: 'La impresora fiscal ya imprimió hasta la factura N° <b>' + esc(n) + '</b>, pero el sistema solo tiene registrada hasta la N° <b>' + esc(String(sis)) + '</b>. ' +
+            'Puede que la factura <b>' + esc(r.numero_doc || r.numero) + '</b> ya haya salido impresa. Busca en el rollo de la impresora la factura fiscal N° ' + esc(n) + ' y compárala con esta venta.' +
+            (unaSola ? '' : '<br><br>Hay más de una factura impresa sin registrar: llama al encargado.'),
+        pie: '<button type="button" class="btn out" data-c>Cancelar</button>' +
+            (unaSola ? '<button type="button" class="btn out" data-imp>No es esta: imprimirla</button><button type="button" class="btn" data-reg>Es esta: registrar N° ' + esc(n) + '</button>' : '') });
+    m.q('[data-c]').addEventListener('click', function () { m.cerrar(); });
+    var br = m.q('[data-reg]');
+    if (br) br.addEventListener('click', async function () {
+        m.cerrar(); await registrarFiscal('factura', { numero: r.numero }, n, e.serial);
+        toast('Factura registrada como fiscalizada', 'N° fiscal ' + n + '. No se volvió a imprimir.', 'success'); P.cargarFacturas();
+    });
+    var bi = m.q('[data-imp]');
+    if (bi) bi.addEventListener('click', function () { m.cerrar(); fiscalizarYa(r); });
+}
+async function fiscalizarYa(r) { var items = await itemsDe(r); var d = docDe(r, items); if (r._t === 'nc') { var v = HIST.filas.find(function (x) { return x._t === 'factura' && x.id === r.venta_id; }) || {}; d.factura_fiscal = v.numero_fiscal; d.factura_fecha = v.fecha_fiscal || v.created_at; d.factura_serial = v.serial_fiscal; } if (await imprimirDoc(r._t === 'nc' ? 'nc' : 'factura', d)) P.cargarFacturas(); }
 async function refacturar(r) {
     if (S.carro.length && !(await window.refConfirm('Se reemplazará la factura en curso con los productos de ' + r.numero + '. ¿Continuar?', { peligro: false }))) return;
     var items = await itemsDe(r), faltan = [];

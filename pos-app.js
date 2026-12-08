@@ -111,15 +111,21 @@ async function puente(ruta, cuerpo, ms) {
         var d = await r.json().catch(function () { return {}; });
         if (!r.ok && d.ok === undefined) d.ok = false;
         return d;
-    } catch (e) { clearTimeout(t); return { ok: false, sinPuente: true, error: 'No se encontró el programa de impresión en esta computadora. Instala REFRIMAR POS para Windows (Dispositivos → Descargar).' }; }
+    } catch (e) {
+        clearTimeout(t);
+        // Tiempo agotado: el programa SÍ está, pero la impresora tardó (pudo haber impreso). No es "falta el programa".
+        if (e && e.name === 'AbortError') return { ok: false, tiempoAgotado: true, error: 'La impresora tardó demasiado en responder' };
+        return { ok: false, sinPuente: true, error: 'No se encontró el programa de impresión en esta computadora. Instala REFRIMAR POS para Windows (Dispositivos → Descargar).' };
+    }
 }
 async function estadoPuente() {
     var h = await puente('/health', undefined, 2500);
-    S.bridge.ok = !h.sinPuente; S.bridge.printer = h.ok ? h.printer : null;
+    var sinPrograma = h.sinPuente || h.tiempoAgotado;
+    S.bridge.ok = !sinPrograma; S.bridge.printer = h.ok ? h.printer : null;
     S.bridge.version = h.version || null;
     var ve = document.querySelector('nav .ver'); if (ve) ve.textContent = h.version ? 'v' + h.version : '';
     S.bridge.fiscal = null;
-    if (!h.sinPuente) { var f = await puente('/fiscal/estado', undefined, 15000); S.bridge.fiscal = f; }
+    if (!sinPrograma) { var f = await puente('/fiscal/estado', undefined, 15000); S.bridge.fiscal = f; }
     // Si hay impresora fiscal conectada y nadie eligió otro modo a mano, se usa sola
     if (S.bridge.fiscal && S.bridge.fiscal.conectada && S.cfg.modo !== 'fiscal' && !S.cfg.modoManual) {
         S.cfg.modo = 'fiscal'; guardarCfg();
