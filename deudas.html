@@ -174,8 +174,9 @@ function estadoPill(e) {
     return '<span class="cx-est ' + x[0] + '"><span class="material-symbols-outlined">' + x[1] + '</span>' + x[2] + '</span>';
 }
 
+// La tasa viene de la base junto con las deudas (la misma con que convierte los abonos); si no, la última del historial
 async function cargarTasa() {
-    try { var r = await supabaseClient.from('configuracion').select('tasa_bcv_manual').limit(1); ST.tasa = Number(r && r.data && r.data[0] && r.data[0].tasa_bcv_manual) || 0; } catch (e) { ST.tasa = 0; }
+    try { var h = await supabaseClient.from('tasas_historial').select('tasa').order('created_at', { ascending: false }).limit(1); ST.tasa = Number(h && h.data && h.data[0] && h.data[0].tasa) || 0; } catch (e) { ST.tasa = 0; }
 }
 
 async function cargar() {
@@ -184,6 +185,7 @@ async function cargar() {
     var r = await supabaseClient.rpc('cxc_listar', { p: { sucursal_id: ST.tienda || null } });
     if (r.error) { lista.innerHTML = window.refEstado ? window.refEstado('error', 'No se pudieron cargar las deudas', nk.errMsg(r.error), '', 'sm') : nk.esc(nk.errMsg(r.error)); return; }
     ST.datos = r.data || { deudas: [], tiendas: [], resumen: {} };
+    if (Number(ST.datos.tasa) > 0) ST.tasa = Number(ST.datos.tasa);
     pintarTiendas();
     pintarKpis();
     pintarLista();
@@ -246,6 +248,7 @@ async function abrirFicha(id) {
     var r = await supabaseClient.rpc('cxc_detalle', { p_id: id });
     if (r.error) return nk.toast(nk.errMsg(r.error), 'error');
     var d = r.data, h = d.historial || [];
+    if (Number(d.tasa) > 0) ST.tasa = Number(d.tasa);
     var pendiente = d.estado === 'pendiente';
     var puedeAbonar = pendiente && window.can('deudas_abonar');
     var puedeAnular = pendiente && nk.esAdmin() && !h.length;

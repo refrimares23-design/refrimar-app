@@ -219,6 +219,7 @@ begin
         where refrimar_tienda_permitida(v_uid, t.id)), '[]'::jsonb);
     return jsonb_build_object(
         'admin', v_admin,
+        'tasa', (select nullif(coalesce(tasa_bcv_manual, 0), 0) from configuracion limit 1),   -- la misma con que se convierten los abonos
         'tiendas', v_tiendas,
         'resumen', (select jsonb_build_object(
                 'pendientes', count(*) filter (where d.estado = 'pendiente'),
@@ -252,7 +253,7 @@ begin
     select * into d from cxc_deudas where id = p_id;
     if not found then raise exception 'Deuda no encontrada'; end if;
     if not refrimar_tienda_permitida(v_uid, d.sucursal_id) then raise exception 'Esa deuda es de otra tienda'; end if;
-    return cxc_deuda_json(d) || jsonb_build_object('historial', coalesce((
+    return cxc_deuda_json(d) || jsonb_build_object('tasa', (select nullif(coalesce(tasa_bcv_manual, 0), 0) from configuracion limit 1), 'historial', coalesce((
         select jsonb_agg(jsonb_build_object('id', a.id, 'fecha', a.created_at, 'monto_usd', a.monto_usd, 'metodo', a.metodo,
             'moneda', a.moneda, 'monto_moneda', a.monto_moneda, 'tasa', a.tasa, 'referencia', a.referencia, 'notas', a.notas,
             'saldo_antes_usd', a.saldo_antes_usd, 'saldo_despues_usd', a.saldo_despues_usd,
