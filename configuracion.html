@@ -205,6 +205,22 @@
                 <button type="button" id="cfg-negocio-guardar" class="btn btn-secondary w-full mt-4"><span class="material-symbols-outlined">save</span>Guardar tipo de negocio</button>
             </div>
 
+            <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-4 md:p-lg" id="cfg-redondeo">
+                <div class="text-xs font-bold uppercase text-on-surface-variant mb-md">Redondeo de efectivo en bolívares</div>
+                <p class="text-[12px] text-on-surface-variant mb-3">Para cuando no hay sencillo. Solo aplica a pagos en <b>efectivo en Bs</b> (nunca a pago móvil ni transferencias). El total de la factura no cambia: el redondeo queda registrado aparte, con la cajera, la hora y el monto, y aparece en el cierre.</p>
+                <div class="space-y-3">
+                    <label class="cfg-op"><input type="checkbox" id="rd-activo"/><span><b>Permitir redondeo en efectivo Bs</b><small>Ej.: la factura da 11.590 Bs, el cliente paga 11.600 y no hay 10 Bs de vuelto: la caja registra un redondeo de 10 Bs a favor del comercio.</small></span></label>
+                    <label class="cfg-op"><input type="checkbox" id="rd-cliente"/><span><b>Permitir redondeo a favor del cliente</b><small>Cuando al cliente le faltan unos bolívares y no hay sencillo. Sale de la caja como egreso. Solo lo puede hacer quien tenga el permiso "Redondear a favor del cliente".</small></span></label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div><label class="text-xs font-bold uppercase text-on-surface-variant" for="rd-den">Denominación más pequeña en circulación (Bs)</label>
+                            <input id="rd-den" type="number" min="1" step="1" class="mt-1 w-full rounded-md border border-outline-variant/60 px-3 py-2 font-mono-data text-sm" placeholder="10"/></div>
+                        <div><label class="text-xs font-bold uppercase text-on-surface-variant" for="rd-max">Redondeo máximo por factura (Bs)</label>
+                            <input id="rd-max" type="number" min="1" step="1" class="mt-1 w-full rounded-md border border-outline-variant/60 px-3 py-2 font-mono-data text-sm" placeholder="10"/></div>
+                    </div>
+                </div>
+                <button type="button" id="rd-guardar" class="btn btn-secondary w-full mt-4"><span class="material-symbols-outlined">save</span>Guardar redondeo</button>
+            </div>
+
             <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-4 md:p-lg">
                 <div class="text-xs font-bold uppercase text-on-surface-variant mb-md">Impresión de Tickets</div>
                 <div class="flex items-center justify-between bg-surface-container-low rounded-lg p-3 border border-outline-variant/30">
@@ -466,6 +482,32 @@ document.getElementById('btn-bcv-auto').addEventListener('click', async function
         window.REF_OPCIONES_NEGOCIO = Object.assign({}, O, op);
         try { localStorage.setItem('refrimar_opciones_negocio', JSON.stringify(window.REF_OPCIONES_NEGOCIO)); } catch (e) {}
         (window.showToast || function (m) { alert(m); })('Tipo de negocio guardado: ' + window.RefRubro.get(sel).label, 'success');
+    });
+})();
+
+// Redondeo de efectivo en Bs (opciones.redondeo). La base lo vuelve a validar en cada venta.
+(async function () {
+    try { if (window.RefRubro) await window.RefRubro.cargar(); } catch (e) {}
+    var O = (window.REF_OPCIONES_NEGOCIO || {}).redondeo || {};
+    var $ = function (id) { return document.getElementById(id); };
+    $('rd-activo').checked = O.activo === true;
+    $('rd-cliente').checked = O.a_favor_cliente !== false;
+    $('rd-den').value = O.denominacion || 10;
+    $('rd-max').value = O.max_bs || O.denominacion || 10;
+    if (window.can && !window.can('configuracion')) document.querySelectorAll('#cfg-redondeo input, #cfg-redondeo button').forEach(function (x) { x.disabled = true; });
+    $('rd-guardar').addEventListener('click', async function () {
+        var den = Math.round(Number($('rd-den').value) || 0), max = Math.round(Number($('rd-max').value) || 0);
+        var aviso = window.showToast || function (m) { alert(m); };
+        if (!(den >= 1)) return aviso('Escribe la denominación más pequeña (por ejemplo 10)', 'warning');
+        if (!(max >= 1)) return aviso('Escribe el redondeo máximo por factura', 'warning');
+        var red = { activo: $('rd-activo').checked, a_favor_cliente: $('rd-cliente').checked, denominacion: den, max_bs: max };
+        var b = this; b.disabled = true;
+        var r = await supabaseClient.rpc('config_opciones_guardar', { p_opciones: { redondeo: red } });
+        b.disabled = false;
+        if (r.error) return aviso(r.error.message, 'error');
+        window.REF_OPCIONES_NEGOCIO = Object.assign({}, window.REF_OPCIONES_NEGOCIO || {}, { redondeo: red });
+        try { localStorage.setItem('refrimar_opciones_negocio', JSON.stringify(window.REF_OPCIONES_NEGOCIO)); } catch (e) {}
+        aviso(red.activo ? 'Redondeo activado (hasta ' + max + ' Bs por factura)' : 'Redondeo desactivado', 'success');
     });
 })();
 </script>

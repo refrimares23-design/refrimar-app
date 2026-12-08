@@ -229,7 +229,7 @@ function pintar() {
         return '<button type="button" class="cz-card" style="' + estilo(c) + '" data-i="' + i + '">' +
             '<div class="cz-quien"><span class="cz-av">' + nk.esc(iniciales(c.usuario_nombre)) + '</span><div style="min-width:0"><b title="' + nk.esc(c.usuario_nombre) + '">' + nk.esc(c.usuario_nombre) + '</b>' +
             '<small>' + nk.fecha(c.cerrado_at) + ' · cerró ' + nk.hora(c.cerrado_at) + '</small></div></div>' +
-            '<div class="cz-tot"><small>Total vendido</small><b>' + nk.usd(c.total_vendido_usd) + '</b><span>' + (c.facturas || 0) + ' factura(s)' + (Number(c.abonos_usd) > 0 ? ' · abonos ' + nk.usd(c.abonos_usd) : '') + '</span></div>' +
+            '<div class="cz-tot"><small>Total vendido</small><b>' + nk.usd(c.total_vendido_usd) + '</b><span>' + (c.facturas || 0) + ' factura(s)' + (Number(c.abonos_usd) > 0 ? ' · abonos ' + nk.usd(c.abonos_usd) : '') + (Number(c.notas) > 0 ? ' · ' + c.notas + ' nota(s)' : '') + '</span></div>' +
             '<div class="cz-pie"><span>' + nk.esc(c.sucursal_nombre || '') + ' · ' + nk.esc(c.numero || '') + '</span>' + estadoPill(c.estado_cierre) + '</div>' +
             '</button>';
     }).join('') + '</div>';
@@ -243,7 +243,8 @@ async function detalle(c) {
     var cob = d.cobrado_por_metodo || [];
     function porMet(keys, campo) { return cob.filter(function (x) { return keys.indexOf(x.metodo) >= 0; }).reduce(function (a, x) { return a + (Number(x[campo]) || 0); }, 0); }
     var efBs = porMet(['efectivo'], 'bs'), efUsd = porMet(['divisa'], 'usd'), pm = porMet(['pago_movil'], 'bs'), tr = porMet(['transferencia'], 'bs');
-    var dif = Number(s.diferencia_usd) || 0, est = s.estado_cierre || c.estado_cierre;
+    // La diferencia sale del conteo real de cada método (el cálculo viejo del turno contaba el fondo en Bs como sobrante)
+    var dif = d.diferencia_conteo_usd != null ? Number(d.diferencia_conteo_usd) : (Number(s.diferencia_usd) || 0), est = d.estado_conteo || s.estado_cierre || c.estado_cierre;
     var big = '<div class="cz-big">' +
         '<div class="dest"><small>Total vendido</small><b>' + nk.usd(s.total_vendido_usd) + '</b><span>' + nk.bs(s.total_vendido_bs) + '</span></div>' +
         '<div><small>Efectivo</small><b>' + nk.bs(efBs) + '</b><span>+ ' + nk.usd(efUsd) + ' en divisas</span></div>' +
@@ -285,7 +286,12 @@ async function detalle(c) {
             (v.numero_fiscal ? '<div style="font-size:12px;color:var(--nk-muted)">Factura fiscal N° ' + nk.esc(v.numero_fiscal) + '</div>' : '') + '</div></details>';
     }).join('') + '</div>' : '<div class="cz-vacio">No emitió facturas en este turno.</div>';
 
-    nk.modal({
+    var red = d.redondeos || [];
+    var tRed = red.length ? '<table class="cz-t"><thead><tr><th>Hora</th><th>Factura</th><th>A favor de</th><th class="r">Monto</th></tr></thead><tbody>' +
+        red.map(function (x) { return '<tr><td>' + nk.hora(x.hora) + '</td><td>' + nk.esc(x.venta || '') + '</td><td>' + (x.tipo === 'cliente' ? 'Cliente (salió de caja)' : 'Comercio (quedó en caja)') + '</td><td class="r">' + nk.bs(x.monto_bs) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
+    var notas = d.notas_admin || [];
+    var tNotas = notas.length ? notas.map(function (n) { return '<div class="cz-nota"><span class="material-symbols-outlined">edit_note</span><div>' + nk.esc(n.texto) + '<div style="font-size:12px;color:var(--nk-muted)">' + nk.fechaHora(n.fecha) + ' · ' + nk.esc(n.usuario_nombre) + '</div></div></div>'; }).join('') : '<div class="cz-vacio">Sin notas del administrador.</div>';
+    var md = nk.modal({
         title: 'Cierre ' + (t.numero || c.numero || ''), wide: true,
         body: '<div style="' + estilo(c) + '"><div class="cz-dcab"><span class="cz-av">' + nk.esc(iniciales(t.usuario_nombre || c.usuario_nombre)) + '</span><div style="flex:1;min-width:0"><h4>' + nk.esc(t.usuario_nombre || c.usuario_nombre) + '</h4>' +
             '<p>' + nk.esc(t.sucursal_nombre || c.sucursal_nombre || '') + (t.terminal ? ' · ' + nk.esc(t.terminal) : '') + ' · Abrió ' + nk.fechaHora(t.abierto_at) + ' · Cerró ' + nk.fechaHora(t.cerrado_at) + '</p></div>' + estadoPill(est) + '</div>' +
@@ -295,9 +301,31 @@ async function detalle(c) {
             '<div class="cz-sec"><h5><span>Abonos de cuentas por cobrar</span><span>' + nk.usd(s.abonos_usd) + '</span></h5>' + tAb + '</div>' +
             (tDev ? '<div class="cz-sec"><h5><span>Devoluciones</span><span>' + nk.usd(s.devoluciones_usd) + '</span></h5>' + tDev + '</div>' : '') +
             (tMov ? '<div class="cz-sec"><h5>Otros movimientos de caja</h5>' + tMov + '</div>' : '') +
+            (tRed ? '<div class="cz-sec"><h5>Redondeos de efectivo</h5>' + tRed + '<div class="cz-nota"><span class="material-symbols-outlined">info</span>El total de las facturas no cambia: el redondeo se registra aparte.</div></div>' : '') +
             '<div class="cz-sec"><h5><span>Operaciones del turno</span><span>' + ventas.length + '</span></h5>' + ops + '</div>' +
+            '<div class="cz-sec"><h5><span>Notas del administrador</span><button type="button" class="nk-btn nk-btn-outline" data-a="nota" style="padding:4px 12px;font-size:12.5px"><span class="material-symbols-outlined">add</span>Agregar nota</button></h5>' + tNotas + '</div>' +
             '<div class="cz-nota"><span class="material-symbols-outlined">lock</span>' + (d.guardado === 'automatico' ? 'Guardado automáticamente al cerrar el turno' : d.guardado === 'reconstruido' ? 'Cierre anterior a este historial: reconstruido con los datos guardados' : 'Calculado en este momento con los datos guardados') +
             (d.guardado_at ? ' (' + nk.fechaHora(d.guardado_at) + ')' : '') + '. No se puede modificar.</div></div>'
+    });
+    md.$('[data-a="nota"]').addEventListener('click', function () { md.close(); notaCierre(c); });
+}
+
+// Nota del administrador sobre un cierre: no cambia ningún monto y no se puede borrar
+function notaCierre(c) {
+    var m = nk.modal({
+        title: 'Nota · ' + (c.numero || 'cierre') + ' · ' + (c.usuario_nombre || ''),
+        body: '<label class="nk-field"><span>Nota *</span><textarea id="cn-t" class="nk-input" rows="4" maxlength="1000" placeholder="Ej: faltante justificado, se descontó del pago"></textarea></label>' +
+            '<p class="nk-hint">La nota queda con tu nombre, la fecha y la hora. No cambia los montos del cierre.</p>',
+        footer: '<button class="nk-btn" data-a="ok"><span class="material-symbols-outlined">save</span>Guardar nota</button>'
+    });
+    m.$('[data-a="ok"]').addEventListener('click', function (e) {
+        var t = m.$('#cn-t').value.trim();
+        if (!t) return nk.toast('Escribe la nota', 'warning');
+        nk.busy(e.currentTarget, async function () {
+            var r = await supabaseClient.rpc('cierres_nota_agregar', { p_turno_id: c.turno_id, p_texto: t });
+            if (r.error) return nk.toast(nk.errMsg(r.error), 'error');
+            m.close(); nk.toast('Nota guardada', 'success'); cargar(); detalle(c);
+        });
     });
 }
 

@@ -13,6 +13,9 @@ var METODO = 'efectivo';
 var IGTF_TASA = 0.03;
 function opcionesNegocio() { try { return JSON.parse(localStorage.getItem('refrimar_opciones_negocio') || '{}') || {}; } catch (e) { return {}; } }
 function igtfActivo() { return opcionesNegocio().igtf === true; }
+// Redondeo de efectivo en Bs (Configuración → Redondeo). Solo efectivo en Bs; el total de la factura no cambia.
+function redCfg() { var o = opcionesNegocio().redondeo || {}; return { activo: o.activo === true && navigator.onLine !== false, max: Number(o.max_bs) || Number(o.denominacion) || 10, cliente: o.a_favor_cliente !== false }; }
+function efectivoBsPagado() { return r2(S.pagos.reduce(function (a, p) { return a + (p.metodo === 'efectivo' && p.moneda === 'VES' ? Number(p.monto) || 0 : 0); }, 0)); }
 // Métodos de pago que acepta el negocio (Configuración → Primeros pasos): solo esos se ven en la caja
 function aplicarMetodosPago() {
     var l = opcionesNegocio().metodos_pago;
@@ -55,8 +58,23 @@ function pintarResumen() {
         (s.igtf ? '<div><span>IGTF 3 % (pago en divisas)</span><span>' + enMon(s.igtf) + '</span></div><div><span>Total a cobrar</span><span>' + enMon(s.cobrar) + '</span></div>' : '') +
         '<div><span>Recibido</span><span>' + enMon(s.pagado + s.credito) + '</span></div>' +
         (s.exceso ? '<div class="vuel big"><span>Vuelto</span><b>' + enMon(s.exceso) + '</b></div>' : '<div class="rest big"><span>Restante</span><b>' + enMon(s.restante) + '</b></div>') +
+        (puedeRedondearCliente(s) ? '<div><button type="button" id="r-redondeo" style="color:var(--az-t);font-size:13px;text-decoration:underline">Falta sencillo: redondear ' + bs(r2(s.restante * S.tasa)) + ' a favor del cliente</button></div>' : '') +
         '<div style="font-size:13px;color:var(--tx3)"><span>Tasa de cambio</span><span>' + f2(S.tasa, 2) + ' Bs/$</span></div>';
     actualizarEmitir(s);
+    var br = $('r-redondeo'); if (br) br.addEventListener('click', redondearCliente);
+}
+function puedeRedondearCliente(s) {
+    var c = redCfg(), faltaBs = r2(s.restante * S.tasa);
+    return c.activo && c.cliente && H.can('app_redondeo') && s.restante > 0 && faltaBs <= c.max + 0.005 && efectivoBsPagado() > 0 && !s.credito;
+}
+// El cliente paga en efectivo Bs y le faltan unos bolívares que no hay en sencillo: la factura se emite por su total
+// y la diferencia sale de la caja como egreso de redondeo (lo registra la base en la misma operación).
+async function redondearCliente() {
+    var s = sumaPagos(), faltaBs = r2(s.restante * S.tasa);
+    if (!puedeRedondearCliente(s)) return;
+    if (!(await window.refConfirm('¿Redondear ' + bs(faltaBs) + ' a favor del cliente? La factura se emite por su total (' + bs(r2(s.t.totalBs)) + ') y esos ' + bs(faltaBs) + ' salen de la caja como redondeo.', { peligro: false, si: 'Redondear y emitir' }))) return;
+    S.vuelto = []; S.redondeo = { tipo: 'cliente', monto_bs: faltaBs };
+    emitir();
 }
 // El monto que ya está escrito en el formulario cubre lo que falta (cobro de un solo pago sin pulsar "Agregar")
 function formCubre(s) {
@@ -123,6 +141,7 @@ function pintarPagos() {
 $('p-lista').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (!b) return; S.pagos.splice(Number(b.dataset.q), 1); pintarPagos(); pintarResumen(); pintarForm(); });
 $('p-volver').addEventListener('click', function () { P.ir('factura'); });
 $('p-emitir').addEventListener('click', function () {
+    S.redondeo = null;
     var s = sumaPagos();
     if (s.restante > 0 && formCubre(s)) { agregarPago(); s = sumaPagos(); }
     if (s.restante > 0) return toast('Falta cobrar ' + bs(s.restante * S.tasa), '', 'warning');
@@ -142,7 +161,8 @@ function detalleVuelto(excesoUsd) {
             '<div style="text-align:right;font-size:13px;color:var(--tx3)" id="vt-rest-u">' + usd(excesoUsd) + '</div></div>' +
             '<div style="font-size:14px;color:var(--tx2);margin-bottom:8px">Métodos de pago</div>' +
             filas.map(function (f, i) { return '<div style="display:grid;grid-template-columns:1fr 1.3fr 1.2fr;gap:10px;align-items:center;margin-bottom:10px"><span>' + f[2] + '</span><span>' + f[3] + '</span><input class="in" data-v="' + i + '" inputmode="decimal" placeholder="Monto"/></div>'; }).join('') +
-            '<button type="button" id="vt-sin" style="color:var(--az-t);font-size:13px;margin-top:4px">El cliente no quiere vuelto (queda en caja)</button>',
+            '<button type="button" id="vt-sin" style="color:var(--az-t);font-size:13px;margin-top:4px">El cliente no quiere vuelto (queda en caja)</button>' +
+            (redCfg().activo && totBs <= redCfg().max + 0.005 && efectivoBsPagado() >= totBs - 0.005 ? '<br><button type="button" id="vt-red" style="color:var(--az-t);font-size:13px;margin-top:8px">No hay sencillo: registrar ' + bs(totBs) + ' como redondeo a favor del comercio</button>' : ''),
         pie: '<button type="button" class="btn out" data-c>Cancelar</button><button type="button" class="btn" data-ok disabled>Confirmar</button>' });
     var inps = m.el.querySelectorAll('[data-v]');
     inps[1].value = f2(totBs);
@@ -158,6 +178,7 @@ function detalleVuelto(excesoUsd) {
     calc();
     m.q('[data-c]').addEventListener('click', m.cerrar);
     m.q('#vt-sin').addEventListener('click', function () { S.vuelto = []; m.cerrar(); emitir(); });
+    var vr = m.q('#vt-red'); if (vr) vr.addEventListener('click', function () { S.vuelto = []; S.redondeo = { tipo: 'comercio', monto_bs: totBs }; m.cerrar(); emitir(); });
     m.q('[data-ok]').addEventListener('click', function () {
         S.vuelto = [];
         inps.forEach(function (inp) {
@@ -217,6 +238,12 @@ async function emitir() {
         var t = P.totales(), c = S.cliente || {}, sp = sumaPagos();
         // IGTF: se reparte entre los pagos en divisas (la base de datos lo suma en ventas.igtf_usd)
         var pagosV = S.pagos.map(function (p) { return Object.assign({}, p); });
+        var red = S.redondeo && S.redondeo.monto_bs > 0 ? Object.assign({}, S.redondeo) : null;
+        if (red && red.tipo === 'cliente') {
+            // El efectivo Bs registrado incluye lo que faltó; la base lo saca de la caja como egreso de redondeo
+            var pe = pagosV.filter(function (p) { return p.metodo === 'efectivo' && p.moneda === 'VES'; })[0];
+            if (!pe) { red = null; } else { pe.monto = r2(pe.monto + red.monto_bs); pe.monto_bs = pe.monto; pe.monto_usd = r2(pe.monto / S.tasa); }
+        }
         if (sp.igtf > 0 && sp.divisas > 0) {
             var asignado = 0, ult = null;
             pagosV.forEach(function (p) { if (esDivisa(p)) { p.igtf_usd = r2(sp.igtf * p.monto_usd / sp.divisas); asignado = r2(asignado + p.igtf_usd); ult = p; } });
@@ -232,6 +259,7 @@ async function emitir() {
             pagos: pagosV, vuelto: (S.vuelto || []).slice(),
             igtf_usd: sp.igtf || 0, igtf_bs: sp.igtf ? r2(sp.igtf * S.tasa) : 0
         };
+        if (red) venta.redondeo = red;
         var guardada = await guardarVenta(venta);
         if (!guardada) return;
         venta.fecha = new Date().toISOString(); venta.local = guardada === 'local';
@@ -243,13 +271,15 @@ async function emitir() {
         if (S.cotizacion) supabaseClient.rpc('cotizacion_convertir', { p_id: S.cotizacion.id, p_venta_numero: venta.numero_doc || venta.numero }).then(function () {}, function () {});
         var hayEfectivo = venta.pagos.some(function (p) { return p.metodo === 'efectivo' || p.metodo === 'divisa'; });
         P.limpiarFactura(); P.ir('factura'); P.pintarSync();
-        toast('¡Operación realizada con éxito!', 'Factura ' + (venta.numero_doc || venta.numero) + ' generada correctamente' + (venta.local ? ' (guardada sin internet, se sincroniza sola)' : ''));
+        toast('¡Operación realizada con éxito!', 'Factura ' + (venta.numero_doc || venta.numero) + ' generada correctamente' + (venta.local ? ' (guardada sin internet, se sincroniza sola)' : '') +
+            (red ? ' · Total ' + bs(venta.total_bs) + ', redondeo ' + bs(red.monto_bs) + (red.tipo === 'cliente' ? ' a favor del cliente (cobrado ' + bs(r2(venta.total_bs - red.monto_bs)) + ')' : ' a favor del comercio (cobrado ' + bs(r2(venta.total_bs + red.monto_bs)) + ')') + ' · ' + S.user.nombre : ''));
         if (window.refExito) window.refExito('Factura creada', venta.numero_doc || venta.numero, 1100);
         await imprimirDoc('factura', venta);
         if (hayEfectivo && S.cfg.gaveta) abrirGaveta(true);
         preguntarControl(venta);   // la copia de control solo si la cajera la pide (ahorra papel)
         P.pintarCarro();
     } finally {
+        S.redondeo = null;
         EMITIENDO = false; btn.innerHTML = '<span class="material-symbols-outlined">receipt_long</span>Emitir factura';
         if (S.vista === 'cobro') pintarResumen();
     }
@@ -581,7 +611,7 @@ function pintarHist() {
 }
 function acciones(btn, r) {
     var nc = r._t === 'nc', items = [{ ic: 'visibility', t: 'Ver detalle', fn: function () { detalle(r); } }, { ic: 'print', t: 'Reimprimir', fn: function () { reimprimir(r); } }];
-    if (!nc && r.estado === 'completada') items.push({ ic: 'assignment_return', t: 'Nota de crédito', off: !H.can('devoluciones'), fn: function () { abrirNC(r); } });
+    if (!nc && r.estado === 'completada') items.push({ ic: 'assignment_return', t: 'Nota de crédito' + (H.can('devoluciones') ? '' : ' (con supervisor)'), fn: function () { abrirNC(r); } });
     if (!nc && r.estado === 'completada') {
         var nro = encodeURIComponent(r.numero_doc || r.numero || '');
         items.push({ ic: 'local_shipping', t: 'Programar despacho', fn: function () { window.open('despachos.html?factura=' + nro, '_blank'); } });
@@ -720,6 +750,30 @@ P.abrirCotizacion = async function (id) {
 /* ============================================================
    NOTA DE CRÉDITO
    ============================================================ */
+// Pide nombre y PIN de un supervisor. Devuelve {nombre, pin: hash SHA-256} o null. La base valida el PIN y el permiso.
+function pedirSupervisor(titulo, texto) {
+    return new Promise(function (listo) {
+        var m = P.modal({ titulo: titulo, texto: texto,
+            cuerpo: '<div class="campo"><span>Usuario del supervisor *</span><input id="sv-n" class="in" autocomplete="off"/></div><div class="campo"><span>PIN *</span><input id="sv-p" class="in" type="password" inputmode="numeric" autocomplete="off"/></div>',
+            pie: '<button type="button" class="btn out" data-c>Cancelar</button><button type="button" class="btn" data-ok>Autorizar</button>' });
+        var fin = false;
+        function cerrar(v) { if (fin) return; fin = true; m.cerrar(); listo(v); }
+        m.q('[data-c]').addEventListener('click', function () { cerrar(null); });
+        m.q('[data-ok]').addEventListener('click', function () {
+            var nom = m.q('#sv-n').value.trim(), pin = m.q('#sv-p').value;
+            if (!nom) { m.q('#sv-n').classList.add('err'); return; }
+            if (!pin) { m.q('#sv-p').classList.add('err'); return; }
+            // Igual que al entrar con PIN: viaja el hash SHA-256, nunca el PIN escrito
+            crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin)).then(function (b) {
+                cerrar({ nombre: nom, pin: Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('') });
+            });
+        });
+        m.q('#sv-p').addEventListener('keydown', function (e) { if (e.key === 'Enter') m.q('[data-ok]').click(); });
+        setTimeout(function () { m.q('#sv-n').focus(); }, 50);
+    });
+}
+P.pedirSupervisor = pedirSupervisor;
+
 var NC_MET = [['efectivo', 'VES', 'Efectivo Bs'], ['divisa', 'USD', 'Efectivo $'], ['pago_movil', 'VES', 'Pago móvil'], ['transferencia', 'VES', 'Transferencia'], ['punto', 'VES', 'Débito']];
 async function abrirNC(v) {
     var dv = await supabaseClient.from('detalle_venta').select('*').eq('venta_id', v.id);
@@ -729,12 +783,15 @@ async function abrirNC(v) {
     (dv.data || []).forEach(function (d) { var k = d.producto_codigo; if (!ag[k]) ag[k] = { codigo: k, descripcion: d.descripcion, cant: 0, total: 0 }; ag[k].cant += Number(d.cantidad); ag[k].total += Number(d.total); });
     var lineas = Object.keys(ag).map(function (k) { var a = ag[k]; a.max = Math.max(0, r2(a.cant - (dev[k] || 0))); a.precio = a.cant ? a.total / a.cant : 0; a.sel = 0; return a; });
     var credito = v.metodo_pago === 'credito';
-    S.nc = { venta: v, lineas: lineas, metodo: credito ? 'rebaja_deuda' : (v.metodo_pago === 'divisa' ? 'divisa' : v.metodo_pago && NC_MET.some(function (m) { return m[0] === v.metodo_pago; }) ? v.metodo_pago : 'efectivo'), tasa: v.tasa_bcv || (v.total_usd ? v.total_bs / v.total_usd : S.tasa) };
+    var pagado = credito ? Number(v.monto_abonado) || 0 : 0;
+    var metPagado = credito ? ((Array.isArray(v.pagos) ? v.pagos : []).filter(function (p) { return p && p.metodo && p.metodo !== 'credito'; })[0] || {}).metodo : v.metodo_pago;
+    // clave: si la caja reintenta (internet lento) la misma devolución no se registra dos veces
+    S.nc = { venta: v, lineas: lineas, credito: credito, clave: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2),
+        metodo: metPagado === 'divisa' ? 'divisa' : metPagado && NC_MET.some(function (m) { return m[0] === metPagado; }) ? metPagado : 'efectivo', tasa: v.tasa_bcv || (v.total_usd ? v.total_bs / v.total_usd : S.tasa) };
     $('n-doc').innerHTML = '<div><div style="font-size:15px;color:var(--tx2)">Documento</div><div style="font-size:16px;text-transform:uppercase;margin-top:4px">' + esc(v.cliente_nombre || 'Consumidor final') + '</div><div style="color:var(--tx3)">' + esc(v.cliente_rif || '') + '</div></div>' +
         '<div style="text-align:right"><div style="font-size:16px">Factura ' + esc(v.numero) + '</div>' + (v.numero_fiscal ? '<div style="color:var(--tx2)">Número fiscal: ' + esc(v.numero_fiscal) + '</div>' : '') + '<div style="color:var(--tx3)">' + H.fecha(v.created_at) + '</div></div>';
-    $('n-tabs').innerHTML = credito ? '<button type="button" class="on"><span class="material-symbols-outlined">handshake</span>Rebaja de deuda</button>' :
-        NC_MET.map(function (m) { return '<button type="button" data-nm="' + m[0] + '" class="' + (m[0] === S.nc.metodo ? 'on' : '') + '"><span class="material-symbols-outlined">' + (H.METODO_ICONO[m[0]] || 'payments') + '</span>' + m[2] + '</button>'; }).join('');
-    $('n-metodo-info').textContent = credito ? 'La venta fue a crédito: el monto se rebaja de la deuda del cliente.' : 'El dinero sale de la caja con este método.';
+    $('n-tabs').innerHTML = NC_MET.map(function (m) { return '<button type="button" data-nm="' + m[0] + '" class="' + (m[0] === S.nc.metodo ? 'on' : '') + '"><span class="material-symbols-outlined">' + (H.METODO_ICONO[m[0]] || 'payments') + '</span>' + m[2] + '</button>'; }).join('');
+    $('n-metodo-info').textContent = credito ? 'Venta a crédito: primero se rebaja lo que el cliente debe de esta factura. Si devuelve más de lo que debe, lo que sí pagó (' + usd(pagado) + ' hasta ahora) se le reembolsa por caja con este método.' : 'El dinero sale de la caja con este método.';
     $('n-motivo').value = ''; $('n-todos').checked = false;
     pintarNC(); P.ir('nc');
 }
@@ -767,17 +824,26 @@ $('n-emitir').addEventListener('click', async function () {
     var dan = n.lineas.filter(function (a) { return a.sel > 0 && a.danado; }), buenos = items.length - dan.length;
     var que = dan.length ? (buenos ? ' Lo marcado como dañado (' + dan.map(function (a) { return a.descripcion; }).join(', ') + ') NO vuelve al inventario; lo demás sí.' : ' Lo dañado NO vuelve al inventario.') : ' Los productos vuelven al inventario.';
     if (!(await window.refConfirm('¿Emitir nota de crédito por ' + bs(tot * n.tasa) + ' (' + usd(tot) + ')?' + que, { peligro: false, si: 'Emitir' }))) return;
-    var b = this; b.disabled = true;
-    var motivo = $('n-motivo').value.trim() || null, metodo = n.metodo === 'rebaja_deuda' ? null : n.metodo;
-    var r = await supabaseClient.rpc('pos_nota_credito', { p_venta_id: n.venta.id, p_items: items, p_motivo: motivo, p_usuario: S.user.nombre, p_metodo: metodo, p_estado_fiscal: S.cfg.modo === 'fiscal' && n.venta.numero_fiscal ? 'pendiente' : null });
-    if (r.error && H.faltaFn(r.error)) r = await supabaseClient.rpc('nota_credito_registrar', { p_venta_id: n.venta.id, p_items: items, p_motivo: motivo, p_usuario: S.user.nombre });
+    var b = this;
+    var motivo = $('n-motivo').value.trim(), metodo = n.metodo;
+    if (motivo.length < 4) { $('n-motivo').classList.add('err'); $('n-motivo').focus(); return toast('Escribe el motivo de la devolución', 'Es obligatorio y queda en el historial.', 'warning'); }
+    // Sin permiso de devoluciones: un supervisor la autoriza con su PIN (la base lo verifica)
+    var autoriza = null;
+    if (!H.can('devoluciones')) { autoriza = await pedirSupervisor('Autorizar devolución', 'Tu usuario no puede hacer devoluciones solo. Un supervisor debe autorizarla con su PIN.'); if (!autoriza) return; }
+    b.disabled = true;
+    var r = await supabaseClient.rpc('pos_nota_credito_v2', { p: { venta_id: n.venta.id, items: items, motivo: motivo, metodo: metodo, clave: n.clave, autoriza: autoriza, estado_fiscal: S.cfg.modo === 'fiscal' && n.venta.numero_fiscal ? 'pendiente' : null } });
+    if (r.error && H.faltaFn(r.error) && !autoriza) r = await supabaseClient.rpc('pos_nota_credito', { p_venta_id: n.venta.id, p_items: items, p_motivo: motivo, p_usuario: S.user.nombre, p_metodo: n.credito ? null : metodo, p_estado_fiscal: S.cfg.modo === 'fiscal' && n.venta.numero_fiscal ? 'pendiente' : null });
     b.disabled = false;
     if (r.error) return toast('No se pudo emitir la nota de crédito', H.errMsg(r.error), 'error');
-    toast('¡Operación realizada con éxito!', 'Nota de crédito ' + r.data.numero + ' generada correctamente');
+    if (r.data && r.data.ok === false) return toast('No se autorizó la devolución', r.data.error || '', 'error');
+    if (r.data.repetida) { toast('Esa devolución ya estaba registrada', 'Nota de crédito ' + r.data.numero, 'info'); return P.ir('facturas'); }
+    var reemb = r.data.reembolso_caja_usd != null ? Number(r.data.reembolso_caja_usd) : (n.credito ? 0 : Number(r.data.total_usd));
+    var rebaja = Number(r.data.rebaja_deuda_usd) || 0;
+    toast('¡Operación realizada con éxito!', 'Nota de crédito ' + r.data.numero + (rebaja > 0 ? ' · rebaja de deuda ' + usd(rebaja) : '') + (reemb > 0 ? ' · reembolso ' + usd(reemb) + ' (' + (H.METODO_NOMBRE[metodo] || metodo) + ')' : '') + (r.data.autorizado_por && r.data.autorizado_por !== S.user.nombre ? ' · autorizó ' + r.data.autorizado_por : ''));
     var dItems = n.lineas.filter(function (a) { return a.sel > 0; }).map(function (a) { var p = S.porCodigo[String(a.codigo).toLowerCase()]; if (p && !p.servicio && !a.danado) p.stock = Math.round((p.stock + a.sel) * 1000) / 1000; return { codigo: a.codigo, descripcion: a.descripcion, cantidad: a.sel, precio: a.precio, total: r2(a.sel * a.precio), descuento: 0, iva: p ? p.iva : 16 }; });
     var doc = { numero: r.data.numero, fecha: new Date().toISOString(), cliente: { nombre: n.venta.cliente_nombre, rif: n.venta.cliente_rif }, items: dItems, total_usd: r.data.total_usd, total_bs: r.data.total_bs, tasa: n.tasa, factura: n.venta.numero,
         factura_fiscal: n.venta.numero_fiscal, factura_fecha: n.venta.fecha_fiscal || n.venta.created_at, factura_serial: n.venta.serial_fiscal, usuario: S.user.nombre,
-        pagos: metodo ? [{ metodo: metodo, moneda: metodo === 'divisa' ? 'USD' : 'VES', monto: metodo === 'divisa' ? r.data.total_usd : r.data.total_bs, monto_bs: r.data.total_bs, monto_usd: r.data.total_usd }] : [] };
+        pagos: reemb > 0 ? [{ metodo: metodo, moneda: metodo === 'divisa' ? 'USD' : 'VES', monto: metodo === 'divisa' ? reemb : r2(reemb * n.tasa), monto_bs: r2(reemb * n.tasa), monto_usd: reemb }] : [] };
     if (S.cfg.modo !== 'fiscal' || n.venta.numero_fiscal) await imprimirDoc('nc', doc);
     else { var modo = S.cfg.modo; S.cfg.modo = 'ticket'; await imprimirDoc('nc', doc); S.cfg.modo = modo; }
     P.ir('facturas');
@@ -798,9 +864,10 @@ P.pintarCaja = async function () {
     await P.cargarTurno();
     if (S.turnoDisponible === false) { box.innerHTML = window.refEstado('error', 'Turnos no activados', 'Falta correr en Supabase la migración de turnos (supabase-migration-norkut-completo.sql).', '', 'sm'); return; }
     if (!S.turno) {
-        box.innerHTML = '<div class="vh"><div><h1>Caja</h1><p>Abre tu turno con el efectivo inicial para empezar a facturar.</p></div></div>' +
+        box.innerHTML = '<div class="vh"><div><h1>Caja</h1><p>Abre tu turno con el efectivo inicial para empezar a facturar.</p></div>' + (H.can('cierre_gerencial') ? '<button type="button" class="btn out sm" id="cj-dia"><span class="material-symbols-outlined">fact_check</span>Cierre del día</button>' : '') + '</div>' +
             '<div class="card" style="max-width:520px">' + window.refEstado('pagos', 'No tienes un turno abierto', 'Al abrir el turno quedan registradas todas tus ventas hasta el arqueo.', '<button type="button" class="btn" id="cj-abrir"><span class="material-symbols-outlined">lock_open</span>Abrir turno</button>', 'sm') + '</div>';
         $('cj-abrir').addEventListener('click', function () { P.abrirTurno(); });
+        var bd0 = $('cj-dia'); if (bd0) bd0.addEventListener('click', function () { if (P.cierreDia) P.cierreDia(); });
         return;
     }
     box.innerHTML = window.refEstado('cargando', 'Calculando arqueo…', '', '', 'sm');
@@ -822,7 +889,7 @@ P.pintarCaja = async function () {
     var rv = await supabaseClient.from('ventas').select('id', { count: 'exact', head: true }).eq('usuario_nombre', S.user.nombre).gte('created_at', t.abierto_at);
     ARQ.docs = rv && rv.count != null ? rv.count : '—';
     box.innerHTML = '<div class="vh"><div><h1>Arqueo de caja</h1><p>En esta sección puedes realizar el arqueo de caja: revisa tus ingresos, valida los pagos registrados y asegúrate de que todo esté en orden al cierre.</p></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn out sm" id="cj-abono"><span class="material-symbols-outlined">payments</span>Cobrar abono</button><button type="button" class="btn out sm" id="cj-mov"><span class="material-symbols-outlined">swap_vert</span>Ingreso / egreso</button>' + (S.cfg.modo === 'fiscal' ? '<button type="button" class="btn out sm" id="cj-x"><span class="material-symbols-outlined">print</span>Reporte X</button>' : '') + '</div></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn out sm" id="cj-abono"><span class="material-symbols-outlined">payments</span>Cobrar abono</button><button type="button" class="btn out sm" id="cj-mov"><span class="material-symbols-outlined">swap_vert</span>Ingreso / egreso</button>' + (S.cfg.modo === 'fiscal' ? '<button type="button" class="btn out sm" id="cj-x"><span class="material-symbols-outlined">print</span>Reporte X</button>' : '') + (H.can('cierre_gerencial') ? '<button type="button" class="btn out sm" id="cj-dia"><span class="material-symbols-outlined">fact_check</span>Cierre del día</button>' : '') + '</div></div>' +
         '<div class="arq"><div style="display:flex;flex-direction:column;gap:16px"><div class="card"><h2>General</h2><div class="gen"><div>Usuario: <b style="text-transform:uppercase">' + esc(S.user.nombre) + '</b></div><div>Punto de venta: <b>' + esc(H.ls(H.K_TERM) || 'Esta caja') + '</b></div><div>Fecha actual: <b>' + H.fecha(new Date().toISOString()) + '</b></div>' +
             '<div>Tienda: <b>' + esc(S.tienda.nombre) + '</b></div><div>Documentos emitidos: <b>' + ARQ.docs + '</b></div><div>Turno: <b>' + esc(t.numero) + ' · ' + H.fecha(t.abierto_at) + ' ' + H.hora(t.abierto_at) + '</b></div></div></div>' +
             '<div class="card"><h2>Pagos</h2><div id="cj-filas"></div></div>' + (P.htmlAbonos ? P.htmlAbonos(ARQ.abonos) : '') + '</div>' +
@@ -833,6 +900,7 @@ P.pintarCaja = async function () {
     $('cj-mov').addEventListener('click', movimientoCaja);
     $('cj-abono').addEventListener('click', function () { cobrarAbono(); });
     var bx = $('cj-x'); if (bx) bx.addEventListener('click', function () { reporteFiscal('X'); });
+    var bd = $('cj-dia'); if (bd) bd.addEventListener('click', function () { if (P.cierreDia) P.cierreDia(); });
 };
 function pintarArqueo() {
     $('cj-filas').innerHTML = ARQ.filas.map(function (f, i) {
@@ -862,7 +930,8 @@ async function cerrarTurno() {
     var modo = S.cfg.modo; if (modo === 'fiscal') S.cfg.modo = 'ticket';
     await imprimirDoc('turno', { numero: t.numero, fecha: new Date().toISOString(), usuario: S.user.nombre, lineas: [['Abierto', H.fecha(t.abierto_at) + ' ' + H.hora(t.abierto_at)], ['Documentos', String(ARQ.docs)]].concat(ARQ.abonos && ARQ.abonos.n ? [['Abonos CxC (' + ARQ.abonos.n + ')', f2(ARQ.abonos.usd) + ' $']] : []).concat(conteo.map(function (c) { return [(H.METODO_NOMBRE[c.metodo] || c.metodo) + ' ' + (c.moneda === 'USD' ? '$' : 'Bs'), f2(c.sistema) + ' / ' + f2(c.conteo)]; })) });
     S.cfg.modo = modo;
-    if (S.cfg.modo === 'fiscal' && (await window.refConfirm('¿Imprimir también el Reporte Z de la impresora fiscal? (cierra el día fiscal)', { peligro: true, si: 'Imprimir Z' }))) await reporteFiscal('Z', true);
+    // El Reporte Z no se hace en cada cierre de turno: lo hace el encargado una vez al día (Caja → Cierre del día)
+    if (S.cfg.modo === 'fiscal' && H.can('app_reporte_z')) toast('Recuerda el Reporte Z', 'Se hace una sola vez al final del día, cuando cierren todas las cajas: Caja → Cierre del día.', 'info');
     S.turno = null; P.cargarTurno(); P.pintarCaja();
 }
 function movimientoCaja() {
@@ -943,12 +1012,24 @@ function cobrarAbono() {
     });
     buscar(); setTimeout(function () { q.focus(); }, 50);
 }
+// Reportes X y Z de la impresora fiscal. El Z cierra el día fiscal de ESA impresora: lo hace el encargado una vez al día
+// (permiso "Imprimir reporte Z"). Solo se registra en el sistema cuando la impresora confirma que lo imprimió: nunca se simula.
 async function reporteFiscal(tipo, sinConfirmar) {
-    if (tipo === 'Z' && !sinConfirmar && !(await window.refConfirm('El Reporte Z cierra el día fiscal de la impresora. Solo se hace una vez al final del día. ¿Continuar?', { peligro: true, si: 'Imprimir Reporte Z' }))) return;
+    if (tipo === 'Z' && !H.can('app_reporte_z')) return toast('Tu usuario no puede hacer el Reporte Z', 'Lo hace el encargado una vez al día.', 'warning');
+    if (tipo === 'X' && !H.can('app_reporte_x') && !H.can('app_reporte_z')) return toast('Tu usuario no puede imprimir el Reporte X', '', 'warning');
+    if (tipo === 'Z' && !sinConfirmar && !(await window.refConfirm('El Reporte Z cierra el día fiscal de la impresora. Solo se hace una vez al final del día, cuando ya cerraron todas las cajas que usan esta impresora. ¿Continuar?', { peligro: true, si: 'Imprimir Reporte Z' }))) return false;
     toast('Enviando Reporte ' + tipo + '…', '', 'info');
     var r = await P.puente('/fiscal/reporte', { tipo: tipo, puerto: S.cfg.puerto }, 60000);
     toast(r && r.ok ? 'Reporte ' + tipo + ' impreso' : 'No se pudo imprimir el Reporte ' + tipo, r && !r.ok ? (r.error || r.message || '') : (r.numero_z ? 'Z N° ' + r.numero_z : ''), r && r.ok ? 'success' : 'error');
+    if (!(r && r.ok) || tipo !== 'Z') return !!(r && r.ok);
+    var f = (S.bridge && S.bridge.fiscal) || {};
+    if (f.simulada || r.simulada) { toast('Impresora simulada', 'Es una impresora de prueba: el Reporte Z no se registra.', 'warning'); return true; }
+    var x = await supabaseClient.rpc('pos_reporte_fiscal_registrar', { p: { tipo: 'Z', serial: r.serial || f.serial || null, numero: r.numero_z != null ? String(r.numero_z) : null,
+        terminal: H.ls(H.K_TERM) || null, sucursal_id: S.tienda.id, respuesta: { numero_z: r.numero_z || null, modelo: f.modelo || S.cfg.modelo || null, puerto: f.puerto || S.cfg.puerto || null } } });
+    if (x.error && !H.faltaFn(x.error)) toast('El Reporte Z se imprimió pero no se pudo anotar en el sistema', H.errMsg(x.error), 'warning');
+    return true;
 }
+P.reporteFiscal = reporteFiscal;
 
 /* ============================================================
    DISPOSITIVOS
