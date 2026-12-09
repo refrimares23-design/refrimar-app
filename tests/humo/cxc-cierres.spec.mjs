@@ -35,7 +35,7 @@ test('Deudas por entregas: tarjetas, ficha con historial y abono', async ({ cont
   await expect(tarjetas).toHaveCount(1);
   await tarjetas.first().click();
   const ficha = page.locator('.nk-modal');
-  await expect(ficha).toContainText('Debía inicialmente');
+  await expect(ficha).toContainText('Total entregado');
   await expect(ficha).toContainText('$100,00');
   await expect(ficha).toContainText('Ha abonado');
   await expect(ficha).toContainText('Entró a la caja (turno T-0001)');
@@ -80,9 +80,9 @@ test('Deudas por entregas: registrar una deuda nueva', async ({ context, page })
   await m.locator('#n-con').fill('Motor ventilador y capacitor');
   await m.locator('#n-monto').fill('25,50');
   await expect(m.locator('#n-prev')).toContainText('1.020,00 Bs');
-  await m.getByRole('button', { name: /Registrar deuda/ }).click();
+  await m.getByRole('button', { name: /Registrar/ }).click();
   await expect.poll(() => rpc(llamadas, 'cxc_registrar').length).toBe(1);
-  expect(rpc(llamadas, 'cxc_registrar')[0].p).toMatchObject({ cliente_nombre: 'José Rodríguez', concepto: 'Motor ventilador y capacitor', monto_usd: 25.5 });
+  expect(rpc(llamadas, 'cxc_registrar')[0].p).toMatchObject({ cliente_nombre: 'José Rodríguez', concepto: 'Motor ventilador y capacitor', monto: 25.5, moneda: 'USD' });
 });
 
 // ---------- Historial de cierres ----------
