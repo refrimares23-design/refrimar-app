@@ -27,7 +27,7 @@ begin
   r := pos_nota_credito_v2(jsonb_build_object('venta_id', vid, 'items', jsonb_build_array(jsonb_build_object('codigo','A001','cantidad',1)), 'motivo', 'Prueba IVA 2', 'metodo', 'efectivo'));
   assert (select total_devuelto_usd from ventas where id = vid) = 4.64, 'devuelta completa = exactamente lo cobrado (4,64 $)';
   -- Libro de ventas: la nota queda con base 2,00 $ y su IVA (no como si el IVA estuviera incluido)
-  r := libro_ventas((now() at time zone 'America/Caracas')::date, (now() at time zone 'America/Caracas')::date, null);
+  r := libro_ventas(current_date - 1, current_date + 1, null);
   select e into x from jsonb_array_elements(r) e
    where e->>'estado' = 'nota_credito' and e->>'numero' = (select numero from notas_credito where venta_id = vid order by numero limit 1) limit 1;
   assert found, 'la nota aparece en el libro de ventas';
