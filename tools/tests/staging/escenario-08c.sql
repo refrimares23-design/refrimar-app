@@ -37,7 +37,7 @@ begin
             'detalle', 'factura ' || v_bruto || ' $ / ' || v_bs || ' Bs → nota ' || (r->>'total_usd') || ' $ / ' || (r->>'total_bs') || ' Bs · caja ' || n || ' Bs');
         select round(sum(d.precio_unitario * d.cantidad * (1 + d.iva_tasa / 100)), 2) into n from notas_credito_detalle d where d.nota_id = (r->>'nota_id')::uuid;
         res := res || jsonb_build_object('paso', 'Nota de crédito: el total = líneas sin IVA + su IVA (lo que calcula la impresora fiscal)', 'ok', abs(n - (r->>'total_usd')::numeric) < 0.011, 'detalle', 'líneas ' || n || ' $');
-        r := libro_ventas((now() at time zone 'America/Caracas')::date, (now() at time zone 'America/Caracas')::date, v_casa);
+        r := libro_ventas(current_date - 1, current_date + 1, v_casa);
         select e into x from jsonb_array_elements(r) e where e->>'estado' = 'nota_credito' and e->>'factura_afectada' = 'E2E-IVA1' limit 1;
         res := res || jsonb_build_object('paso', 'Libro de ventas: la nota queda con base sin IVA + IVA 16 %', 'ok', found and abs(-(x.e->>'base16_bs')::numeric * 1.16 - v_bs) < 0.05 and abs(-(x.e->>'total_bs')::numeric - v_bs) < 0.02,
             'detalle', coalesce('total ' || (x.e->>'total_bs') || ' · base ' || (x.e->>'base16_bs') || ' · IVA ' || (x.e->>'iva_bs'), 'no aparece'));
