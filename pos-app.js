@@ -548,7 +548,11 @@ $('f-buscar').addEventListener('keydown', function (e) {
         e.preventDefault();
         var raw = this.value.trim(), m = raw.match(/^(.+?)\s*\*\s*(\d+(?:[.,]\d+)?)$/), q = m ? m[1] : raw, c = m ? num(m[2]) : undefined;   // sin '*cantidad': por unidad entra 1, por metro/kilo pregunta cuánto
         var p = exacto(q) || (RES_I >= 0 ? RES[RES_I] : null);
-        if (!p) { toast('Producto no encontrado', '"' + q + '" no está en el catálogo de esta tienda.', 'warning'); return; }
+        if (!p) {
+            // Código escaneado que no existe: quien tiene permiso lo registra aquí mismo sin salir de la venta
+            if (/\d/.test(q) && /^[A-Za-z0-9\-._\/]{3,60}$/.test(q) && can('pos_crear_producto')) { this.value = ''; RES = []; pintarRes(); productoNuevo(q); return; }
+            toast('Producto no encontrado', '"' + q + '" no está en el catálogo de esta tienda.' + (/\d/.test(q) && !can('pos_crear_producto') ? ' Pide al encargado que lo registre.' : ''), 'warning'); return;
+        }
         agregar(p, c); this.value = ''; RES = []; pintarRes();
     }
 });
@@ -602,6 +606,89 @@ function cargarExistencia(p, falta) {
         }
         m.q('[data-ok]').addEventListener('click', ok);
         m.q('#ce-v').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    });
+}
+// ---------- Producto nuevo desde la caja (código escaneado que no está registrado) ----------
+// Precio que se guarda en el catálogo a partir del precio final (con IVA) que escribe el cajero
+function precioCatalogo(final, iva) { return Math.round(final / (S.ivaIncluido ? 1 : 1 + (Number(iva == null ? 16 : iva) || 0) / 100) * 1e6) / 1e6; }
+function itemDeProducto(p, stock) {
+    return { codigo: p.codigo, descripcion: p.descripcion, categoria: p.categoria || '', precio: Number(p.precio) || 0, costo: 0, stock: stock != null ? Number(stock) : Number(p.stock) || 0,
+        unidad: p.unidad || 'uds', alt: (p.codigos_alternos || []).map(function (x) { return String(x).toLowerCase(); }), iva: p.iva_tasa == null ? 16 : Number(p.iva_tasa),
+        iva_extra: (p.impuestos_extra || []).reduce(function (s, t) { return s + (Number(t.porcentaje) || 0); }, 0), empaques: [], sensible: !!p.sensible, requiere_serial: !!p.requiere_serial,
+        servicio: p.tipo_producto === 'servicio', kit: !!p.es_kit, extra: [p.marca, p.sku].filter(Boolean).join(' '), info: '', ubi: '' };
+}
+async function categoriasProducto() {
+    var out = {}, r = null;
+    try { r = await supabaseClient.from('categorias_producto').select('nombre').is('padre', null).order('orden'); } catch (e) { r = null; }
+    ((r && r.data) || []).forEach(function (c) { out[c.nombre] = 1; });
+    S.catalogo.forEach(function (p) { if (p.categoria) out[p.categoria] = 1; });
+    return Object.keys(out).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+}
+async function productoNuevo(codigo) {
+    var puedeCant = can('pos_cantidad_inicial'), cats = await categoriasProducto();
+    var m = modal({ titulo: 'Producto no registrado', texto: 'El código <b>' + esc(codigo) + '</b> no está en el sistema. Regístralo aquí y se agrega a la factura.',
+        cuerpo: '<div class="campo"><span>Código de barras</span><input id="pn-cod" class="in" value="' + esc(codigo) + '" readonly/></div>' +
+            '<div class="campo"><span>Nombre del producto</span><input id="pn-nom" class="in" maxlength="200" autocomplete="off"/></div>' +
+            '<div class="campo"><span>Precio de venta en US$' + (S.ivaIncluido ? '' : ' (con IVA, el de la etiqueta)') + '</span><input id="pn-pre" class="in" inputmode="decimal" placeholder="Ej: 4,50"/></div>' +
+            (puedeCant ? '<div class="campo"><span>Cantidad que hay en existencia</span><input id="pn-can" class="in" inputmode="numeric" placeholder="Ej: 10"/></div>' : '') +
+            '<div class="campo"><span>Categoría</span><select id="pn-cat" class="in"><option value="">Sin categoría</option>' + cats.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></div>',
+        pie: '<button type="button" class="btn out" data-c>Cancelar</button><button type="button" class="btn" data-ok>Guardar y agregar</button>' });
+    m.q('[data-c]').addEventListener('click', m.cerrar);
+    m.q('#pn-nom').focus();
+    var enCurso = false;
+    async function guardar() {
+        if (enCurso) return;
+        var nom = m.q('#pn-nom').value.trim(), pre = num(m.q('#pn-pre').value), can0 = puedeCant ? m.q('#pn-can').value.trim() : '';
+        if (nom.length < 2) return toast('Escribe el nombre del producto', '', 'warning');
+        if (!(pre > 0)) return toast('Escribe un precio válido', 'Mayor a 0', 'warning');
+        if (can0 !== '' && !(num(can0) >= 0)) return toast('La cantidad no es válida', '', 'warning');
+        enCurso = true; var b = m.q('[data-ok]'); b.disabled = true; b.textContent = 'Guardando…';
+        var r = await supabaseClient.rpc('pos_producto_crear', { p: { codigo: codigo, nombre: nom, precio: precioCatalogo(pre, 16), cantidad: can0 === '' ? 0 : Math.round(num(can0) * 1000) / 1000,
+            categoria: m.q('#pn-cat').value || null, sucursal_id: S.tienda.id } });
+        enCurso = false; b.disabled = false; b.textContent = 'Guardar y agregar';
+        if (r.error || !r.data || !r.data.ok) return toast('No se pudo guardar el producto', r.error ? errMsg(r.error) : 'Intenta de nuevo', 'error');
+        // El producto se guardó de verdad en la base de datos: entra al catálogo de la caja y a la factura
+        var it = itemDeProducto(r.data.producto, r.data.stock);
+        var ya = S.catalogo.findIndex(function (x) { return x.codigo === it.codigo; });
+        if (ya >= 0) S.catalogo[ya] = it; else S.catalogo.push(it);
+        indexar();
+        if (window.refCacheSet) window.refCacheSet('refrimar_cache_catalogo_' + S.tienda.id, S.catalogo);
+        pintarGrid();
+        toast(r.data.repetido ? 'Ese producto ya estaba registrado' : 'Producto registrado', it.descripcion + (it.stock > 0 ? ' · ' + cant(it.stock) + ' en existencia' : ''), r.data.repetido ? 'info' : 'success');
+        m.cerrar();
+        agregar(S.porCodigo[String(it.codigo).toLowerCase()]);
+        var fb = $('f-buscar'); if (fb) fb.focus();
+    }
+    m.q('[data-ok]').addEventListener('click', guardar);
+    m.el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName !== 'SELECT') { e.preventDefault(); guardar(); } });
+}
+// Cambio de precio de una línea: solo esta venta, o (con permiso) también en el catálogo
+function cambiarPrecioLinea(i) {
+    return new Promise(function (fin) {
+        var puedeCat = can('pos_precio_permanente'), hecho = false;
+        var m = modal({ titulo: 'Cambiar precio', texto: '<b>' + esc(i.descripcion) + '</b>',
+            cuerpo: '<div class="campo"><span>Nuevo precio en US$' + (S.ivaIncluido ? '' : ' (con IVA, el de la etiqueta)') + '</span><input id="cp-v" class="in" inputmode="decimal" value="' + f2(precioFinal(i)) + '"/></div>' +
+                (puedeCat ? '<div class="mtx" style="font-size:12.5px;opacity:.8">Elige si el precio vale solo para esta factura o si queda como precio del producto para las próximas ventas.</div>' : ''),
+            pie: '<button type="button" class="btn out" data-c>Cancelar</button>' + (puedeCat ? '<button type="button" class="btn out" data-cat>Guardar en el catálogo</button>' : '') + '<button type="button" class="btn" data-ok>' + (puedeCat ? 'Solo esta venta' : 'Aceptar') + '</button>',
+            alCerrar: function () { if (!hecho) fin(); } });
+        m.q('[data-c]').addEventListener('click', m.cerrar);
+        function valor() { var v = num(m.q('#cp-v').value); if (!(v > 0)) { toast('Escribe un precio válido', 'Mayor a 0', 'warning'); return null; } return v; }
+        m.q('[data-ok]').addEventListener('click', function () { var v = valor(); if (v == null) return; i.precio = precioCatalogo(v, i.iva); hecho = true; m.cerrar(); fin(); });
+        if (puedeCat) m.q('[data-cat]').addEventListener('click', async function () {
+            var v = valor(); if (v == null) return;
+            var b = this; b.disabled = true; b.textContent = 'Guardando…';
+            var nuevo = precioCatalogo(v, i.iva);
+            var r = await supabaseClient.rpc('pos_precio_cambiar', { p: { codigo: i.codigo, precio: nuevo } });
+            b.disabled = false; b.textContent = 'Guardar en el catálogo';
+            if (r.error || !r.data || !r.data.ok) return toast('No se pudo guardar el precio en el catálogo', r.error ? errMsg(r.error) : 'Intenta de nuevo', 'error');
+            // Confirmado por la base de datos: el catálogo de la caja y esta línea quedan con el precio nuevo
+            i.precio = nuevo;
+            var p = S.porCodigo[String(i.codigo).toLowerCase()]; if (p) p.precio = nuevo;
+            if (window.refCacheSet) window.refCacheSet('refrimar_cache_catalogo_' + S.tienda.id, S.catalogo);
+            pintarGrid();
+            toast('Precio guardado en el catálogo', i.descripcion + ' · US$ ' + f2(v), 'success');
+            hecho = true; m.cerrar(); fin();
+        });
     });
 }
 async function agregar(p, cantidad) {
@@ -711,7 +798,7 @@ $('f-carro').addEventListener('click', async function (e) {
     else if (b.dataset.a === 'menos') { if (i.cantidad - paso <= 0) { S.carro.splice(k, 1); } else i.cantidad = r3(i.cantidad - paso); }
     else if (b.dataset.a === 'quitar') S.carro.splice(k, 1);
     else if (b.dataset.a === 'desc') { var d = await window.refPrompt('Descuento en % para "' + i.descripcion + '"', String(i.descuento || ''), { titulo: 'Aplicar descuento', placeholder: 'Ej: 5' }); if (d === null) return; i.descuento = Math.max(0, Math.min(100, num(d))); }
-    else if (b.dataset.a === 'precio') { var p = await window.refPrompt('Nuevo precio en dólares' + (S.ivaIncluido ? '' : ' (con IVA, el de la etiqueta)') + ' para "' + i.descripcion + '"', f2(precioFinal(i)), { titulo: 'Cambiar precio' }); if (p === null) return; if (num(p) > 0) i.precio = Math.round(num(p) / factorIva(i) * 1e6) / 1e6; }
+    else if (b.dataset.a === 'precio') { await cambiarPrecioLinea(i); }
     pintarCarro();
 });
 // Línea del carrito que pide más de lo que dice el sistema: se ofrece cargar la existencia
