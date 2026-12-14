@@ -80,14 +80,14 @@ test('si la impresora no imprimió (contador igual), la factura queda pendiente 
 });
 
 test('si la impresora no responde a tiempo, no dice que falta el programa ni reintenta', async ({ context, page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(160_000);
   const { llamadas, puente } = await cajaFiscal(context, async (ruta, p) => {
     if (ruta.startsWith('/fiscal/factura')) { p.facturas++; return 'colgar'; }
     if (ruta.startsWith('/fiscal/estado')) return { ok: true, conectada: true, ultima_factura: '00004477', serial: 'Z1B0000001' };
     return { ok: true };
   });
   await venderUno(page);
-  await expect(page.locator('#toasts')).toContainText('tardó demasiado en responder', { timeout: 70_000 });
+  await expect(page.locator('#toasts')).toContainText('tardó demasiado en responder', { timeout: 115_000 });
   await expect(page.locator('#toasts')).not.toContainText('No se encontró el programa');
   expect(registros(llamadas).length).toBe(0);
   expect(puente.facturas).toBe(1);
@@ -132,4 +132,24 @@ test('Fiscalizar ahora: si el contador coincide con el sistema, imprime normal',
   await expect.poll(() => registros(llamadas).length, { timeout: 15_000 }).toBe(1);
   await expect(page.getByText('Revisa antes de fiscalizar')).toHaveCount(0);
   expect(puente.facturas).toBe(1);
+});
+
+// Impresora ocupada terminando el documento anterior: contesta ERROR 3 al abrir uno nuevo. Se espera y se reintenta
+// (no se pide apagarla) y se imprime una sola vez cuando queda lista.
+test('impresora ocupada (ERROR 3): espera y reintenta sin pedir apagarla', async ({ context, page }) => {
+  test.setTimeout(120_000);
+  const { llamadas, puente } = await cajaFiscal(context, async (ruta, p) => {
+    if (ruta.startsWith('/fiscal/factura')) {
+      p.facturas++;
+      if (p.facturas <= 4) return { ok: false, error: 'La impresora fiscal rechazó el paso "@": ERROR 3.', comando: '@|CONSUMIDOR FINAL|' };
+      return { ok: true, numero_fiscal: '00004478', serial: 'Z1B0000001' };
+    }
+    if (ruta.startsWith('/fiscal/estado')) return { ok: true, conectada: true, ultima_factura: '00004477', serial: 'Z1B0000001' };
+    return { ok: true };
+  });
+  await venderUno(page);
+  await expect(page.locator('#toasts')).toContainText('terminando de imprimir', { timeout: 20_000 });
+  await expect.poll(() => registros(llamadas).length, { timeout: 60_000 }).toBe(1);
+  await expect(page.locator('#toasts')).not.toContainText('Apaga');
+  expect(puente.facturas).toBe(5);
 });

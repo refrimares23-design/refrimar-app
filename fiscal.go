@@ -577,6 +577,20 @@ func estadoPNP(c map[string]interface{}) map[string]interface{} {
 		"serial": serial, "ultima_factura": ultima, "requiere_z": len(campos) > 3 && (campos[3] == "04" || campos[3] == "08"), "error": errTxt}
 }
 
+// Después de imprimir un documento la impresora sigue ocupada (estado "45") hasta ~1 minuto y rechaza abrir otro
+// ("ERROR 3"). Se espera a que vuelva a estado listo ("4a") en vez de fallar: así no hay que apagarla.
+// Solo consulta el estado (8|N); no manda ningún comando que cambie nada. Máximo 90 s.
+func esperarListaPNP(t conexion, max time.Duration) {
+	fin := time.Now().Add(max)
+	for time.Now().Before(fin) {
+		ok, campos, _ := t.enviar("8|N", 3*time.Second)
+		if !ok || len(campos) < 5 || campos[4] != "45" {
+			return // lista, o no responde al estado: se sigue con el flujo normal
+		}
+		time.Sleep(1500 * time.Millisecond)
+	}
+}
+
 func documentoPNP(c map[string]interface{}, d map[string]interface{}, nc bool) (map[string]interface{}, error) {
 	cmds, err := comandosPNP(d, c, nc)
 	if err != nil {
@@ -589,6 +603,7 @@ func documentoPNP(c map[string]interface{}, d map[string]interface{}, nc bool) (
 		return map[string]interface{}{"ok": false, "error": err.Error()}, nil
 	}
 	defer t.cerrar()
+	esperarListaPNP(t, 90*time.Second)
 	var resp []string
 	for _, cmd := range cmds {
 		espera := time.Duration(0)
@@ -647,6 +662,7 @@ func documentoNoFiscalPNP(c map[string]interface{}, d map[string]interface{}) ma
 		return map[string]interface{}{"ok": false, "error": err.Error()}
 	}
 	defer t.cerrar()
+	esperarListaPNP(t, 90*time.Second)
 	if ok, campos, crudo := t.enviar("H", 5*time.Second); !ok {
 		det := "sin respuesta"
 		if len(campos) > 2 {

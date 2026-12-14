@@ -519,10 +519,18 @@ async function imprimirDoc(tipo, d) {
         var ruta = '/fiscal/' + (tipo === 'nc' ? 'nota_credito' : 'factura'), r = null;
         // 1. Si la impresora no se pudo ni abrir (no se envió nada), se reintenta sola: una desconexión de un
         //    instante (USB, puerto ocupado) ya no deja la factura pendiente. Nunca se reintenta si algo se envió.
-        for (var k = 0; k < 3; k++) {
-            if (k) { toast('Reintentando con la impresora fiscal…', 'Intento ' + (k + 1) + ' de 3', 'info'); await esperaMs(3000); }
-            r = await P.puente(ruta, cuerpo, 45000);
+        //    La impresora ocupada terminando el documento anterior contesta "ERROR 3" al abrir uno nuevo: es normal,
+        //    tarda hasta ~1 minuto en quedar lista; se espera (hasta 2 min) en vez de pedir apagarla.
+        var maxInt = 3;
+        for (var k = 0; k < maxInt; k++) {
+            if (k) {
+                if (maxInt > 3) toast('La impresora está terminando de imprimir…', 'Espera un momento: la factura sale sola.', 'info');
+                else toast('Reintentando con la impresora fiscal…', 'Intento ' + (k + 1) + ' de 3', 'info');
+                await esperaMs(3000);
+            }
+            r = await P.puente(ruta, cuerpo, 100000);
             if ((r && r.ok) || !fiscalSinEnviar(r)) break;
+            if (/ERROR 3/i.test(String(r.error || r.message || ''))) maxInt = 40;
         }
         if (r && r.ok) {
             await registrarFiscal(tipo, d, r.numero_fiscal, r.serial);

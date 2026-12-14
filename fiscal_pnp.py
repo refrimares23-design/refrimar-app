@@ -302,9 +302,21 @@ def estado(c):
     except Exception as e:
         return {'ok': True, 'conectada': False, 'modelo': c['modelo'], 'puerto': c.get('puerto_detectado') or c.get('puerto'), 'marca': 'pnp', 'error': str(e)}
 
+def esperar_lista(t, maximo=90):
+    """Tras imprimir, la impresora queda ocupada (estado '45') hasta ~1 min y rechaza abrir otro documento (ERROR 3).
+    Espera a que vuelva a '4a'. Solo consulta el estado."""
+    fin = time.time() + maximo
+    while time.time() < fin:
+        ok, campos, _ = t.enviar('8|N', 3)
+        if not ok or len(campos) < 5 or campos[4] != '45':
+            return
+        time.sleep(1.5)
+
+
 def documento(c, d, nota_credito=False):
     cmds = comandos_documento(d, c, nota_credito)
     def f(t):
+        esperar_lista(t)
         resp = []
         for cmd in cmds:
             ok, campos, crudo = t.enviar(cmd, 12 if cmd.startswith('E') else None)
