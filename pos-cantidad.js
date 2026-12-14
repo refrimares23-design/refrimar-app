@@ -50,6 +50,9 @@
             '.pq-tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px;color:#52525B;min-height:28px}' +
             '.pq-tot b{font:700 22px Poppins,sans-serif;color:#0B1220}.pq-tot.mal b,.pq-tot.mal{color:#B91C1C}' +
             '.pq-ayuda{font-size:13px;color:#71717A;margin:2px 0 10px}' +
+            '.pq-tubo{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}' +
+            '.pq-tubo button{min-height:56px;border-radius:16px;border:2px solid var(--az,#00AAFF);background:var(--az-s,#E6F6FF);font:700 16px/1.2 Poppins,sans-serif;color:#0A2540;cursor:pointer;padding:6px 8px}' +
+            '.pq-tubo button[disabled]{opacity:.35;cursor:not-allowed}' +
             '.pq-rap{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}' +
             '.pq-rap button{height:48px;border-radius:14px;border:1px solid #D5DCE3;background:#fff;font:600 16px Poppins,sans-serif;color:#0B1220;cursor:pointer}' +
             '.pq-rap button:hover,.pq-rap button:focus-visible{border-color:var(--az,#00AAFF);background:var(--az-s,#E6F6FF);outline:0}' +
@@ -72,14 +75,18 @@
             var tasa = pos && pos.S ? pos.S.tasa : 0, H = pos && pos.h;
             var bs = function (v) { return H && H.bs ? H.bs(v) : fmt(v) + ' Bs'; }, usd = function (v) { return H && H.usd ? H.usd(v) : fmt(v) + ' $'; };
             var stock = p.servicio ? Infinity : Number(opc.stock != null ? opc.stock : p.stock);
+            var TB = window.refTubos, infoTubo = TB && uni === 'mt' ? TB.largo(p) : null;
+            var tubosTxt = infoTubo && isFinite(stock) ? TB.texto(stock, infoTubo.largo) : '';
+            var btnTubo = infoTubo ? TB.botones(p, stock) : [];
             var ov = document.createElement('div'); ov.className = 'pq-ov';
             ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Cantidad en ' + N.largo);
             ov.innerHTML = '<div class="pq">' +
-                '<div class="pq-top"><div><b>' + esc(p.descripcion) + '</b><small>Se vende por ' + N.uno + ' · ' + bs(pu * tasa) + ' / ' + N.corto + ' (' + usd(pu) + ')' + (isFinite(stock) ? ' · hay ' + fmt(stock) + ' ' + N.corto : '') + '</small></div>' +
+                '<div class="pq-top"><div><b>' + esc(p.descripcion) + '</b><small>Se vende por ' + N.uno + ' · ' + bs(pu * tasa) + ' / ' + N.corto + ' (' + usd(pu) + ')' + (isFinite(stock) ? ' · hay ' + fmt(stock) + ' ' + N.corto + (tubosTxt ? ' (' + tubosTxt + ')' : '') : '') + '</small></div>' +
                 '<button type="button" class="pq-x" aria-label="Cancelar">✕</button></div>' +
                 '<label class="pq-in"><input inputmode="decimal" autocomplete="off" aria-label="Cantidad en ' + N.largo + '" placeholder="0,5"/><span>' + N.corto + '</span></label>' +
                 '<div class="pq-tot"><span>Total</span><b>—</b></div>' +
                 '<div class="pq-ayuda">' + (uni === 'kg' ? 'Ej.: 0,5 = medio kilo · 0,25 = 250 g · también puedes escribir 250g' : 'Ej.: 0,5 = medio metro · 1,2 = 1 metro y 20 cm · también puedes escribir 30cm') + '</div>' +
+                (btnTubo.length ? '<div class="pq-tubo">' + btnTubo.map(function (b) { return '<button type="button" data-t="' + b.v + '"' + (b.ok ? '' : ' disabled') + '>' + b.etiqueta + '</button>'; }).join('') + '</div>' : '') +
                 '<div class="pq-rap">' + RAPIDAS[uni].map(function (v) { return '<button type="button" data-v="' + v + '"' + (v > stock + 1e-9 ? ' disabled' : '') + '>' + fmt(v) + '</button>'; }).join('') + '</div>' +
                 '<div class="pq-pad">' + ['7', '8', '9', '4', '5', '6', '1', '2', '3', ',', '0', '⌫'].map(function (k) { return '<button type="button" data-k="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
                 '<button type="button" class="pq-ok" disabled>' + (opc.editar ? 'Guardar cantidad' : 'Agregar a la factura') + '</button></div>';
@@ -111,6 +118,8 @@
             ok.addEventListener('click', confirmar);
             ov.querySelector('.pq-x').addEventListener('click', function () { cerrar(null); });
             ov.addEventListener('mousedown', function (e) { if (e.target === ov) cerrar(null); });
+            var bt = ov.querySelector('.pq-tubo');
+            if (bt) bt.addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (b && !b.disabled) cerrar(Number(b.dataset.t)); });
             ov.querySelector('.pq-rap').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b && !b.disabled) cerrar(Number(b.dataset.v)); });
             ov.querySelector('.pq-pad').addEventListener('click', function (e) {
                 var b = e.target.closest('[data-k]'); if (!b) return;
