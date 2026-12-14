@@ -534,10 +534,12 @@ function buscar(q) {
     return out.slice(0, 15).map(function (x) { return x[1]; });
 }
 var UNI_VENTA = { mt: 'por metro', kg: 'por kilo' };
+// Tubos: "(2 tubos + 1 m)" junto al stock en metros
+function tuboTxt(p) { var L = window.refTubos && window.refTubos.largo(p); var t = L ? window.refTubos.texto(p.stock, L.largo) : ''; return t ? ' (' + t + ')' : ''; }
 function pintarRes() {
     var box = $('f-res');
     if (!RES.length) { box.classList.add('hide'); return; }
-    box.innerHTML = RES.map(function (p, i) { return '<button type="button" data-i="' + i + '" class="' + (i === RES_I ? 'on' : '') + '"><span style="flex:1;min-width:0"><b>' + esc(p.descripcion) + '</b><span class="sub">' + esc(p.codigo) + ' · ' + (p.servicio ? 'Servicio' : p.fuera ? 'No está en esta tienda' : 'Stock ' + cant(p.stock) + (UNI_VENTA[p.unidad] ? ' ' + (p.unidad === 'mt' ? 'm' : 'kg') : '')) + (UNI_VENTA[p.unidad] ? ' · <b style="color:var(--az-t);font-weight:600">' + UNI_VENTA[p.unidad] + '</b>' : '') + (p.info ? ' · ' + esc(p.info) : '') + (p.ubi ? ' · <span class="ubi-t"><span class="material-symbols-outlined">location_on</span>' + esc(p.ubi) + '</span>' : '') + '</span></span><span style="text-align:right;white-space:nowrap"><b>' + bs(precioFinal(p) * S.tasa) + '</b><span class="sub">' + usd(precioFinal(p)) + '</span></span></button>'; }).join('');
+    box.innerHTML = RES.map(function (p, i) { return '<button type="button" data-i="' + i + '" class="' + (i === RES_I ? 'on' : '') + '"><span style="flex:1;min-width:0"><b>' + esc(p.descripcion) + '</b><span class="sub">' + esc(p.codigo) + ' · ' + (p.servicio ? 'Servicio' : p.fuera ? 'No está en esta tienda' : 'Stock ' + cant(p.stock) + (UNI_VENTA[p.unidad] ? ' ' + (p.unidad === 'mt' ? 'm' : 'kg') : '') + tuboTxt(p)) + (UNI_VENTA[p.unidad] ? ' · <b style="color:var(--az-t);font-weight:600">' + UNI_VENTA[p.unidad] + '</b>' : '') + (p.info ? ' · ' + esc(p.info) : '') + (p.ubi ? ' · <span class="ubi-t"><span class="material-symbols-outlined">location_on</span>' + esc(p.ubi) + '</span>' : '') + '</span></span><span style="text-align:right;white-space:nowrap"><b>' + bs(precioFinal(p) * S.tasa) + '</b><span class="sub">' + usd(precioFinal(p)) + '</span></span></button>'; }).join('');
     box.classList.remove('hide');
 }
 $('f-buscar').addEventListener('input', function () { var q = this.value.replace(/\*\s*[\d.,]+\s*$/, ''); RES = buscar(q); RES_I = RES.length ? 0 : -1; pintarRes(); });
