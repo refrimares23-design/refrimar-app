@@ -14,7 +14,7 @@
 //  - /api/*, Supabase y demás datos: siempre a internet, nunca se guardan.
 // ============================================================
 
-const VERSION = 'refrimar-v3.9.61';
+const VERSION = 'refrimar-v3.9.62';
 const CACHE_FUENTES = 'refrimar-fuentes-v1';
 const CACHE_LIBS = 'refrimar-libs-v1';
 
@@ -134,6 +134,7 @@ const APP_SHELL = [
   '/js/importar-otros.js',
   '/js/nk-ui.js',
   '/js/plantillas.js',
+  '/js/pos-fiscal-calculo.js',
   '/js/pos-app.js',
   '/js/pos-camara.js',
   '/js/pos-vista.js',
