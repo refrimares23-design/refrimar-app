@@ -271,3 +271,23 @@ test('Cierre del día (caja): una cajera sin permiso no ve el botón', async ({ 
   await expect(page.locator('#v-caja')).toContainText(/Arqueo|Caja/);
   await expect(page.locator('#cj-dia')).toHaveCount(0);
 });
+
+test('Vuelto: "el cliente no quiere vuelto" es un botón visible y factura dejando el vuelto en caja', async ({ context, page }) => {
+  const llamadas = await simularSupabase(context, { tablas: { configuracion: [CFG_RED] } });
+  await conSesion(context, 'cajero');
+  const total = await alCobro(page);
+  await page.locator('#pf-monto').fill(String(total + 25).replace('.', ','));
+  await page.locator('#pf-add').click();
+  await page.locator('#p-emitir').click();
+  const b = page.locator('#vt-sin');
+  await expect(b).toBeVisible();
+  const caja = await b.boundingBox();
+  const padre = await b.evaluate((e) => e.parentElement.getBoundingClientRect().width);
+  expect(caja.height, 'alto de botón táctil').toBeGreaterThanOrEqual(40);
+  expect(caja.width, 'ocupa todo el ancho del cuadro').toBeGreaterThan(padre * 0.9);
+  const borde = await b.evaluate((e) => getComputedStyle(e).borderTopWidth);
+  expect(parseFloat(borde), 'tiene borde, no es solo texto').toBeGreaterThan(0);
+  await b.click();
+  await expect.poll(() => rpc(llamadas, 'pos_facturar').length).toBe(1);
+  expect(rpc(llamadas, 'pos_facturar')[0].p_venta.vuelto).toEqual([]);
+});
