@@ -645,6 +645,25 @@ async function agregar(p, cantidad) {
     }
     beep('ok'); pintarCarro();
 }
+// Líneas netas (US$ sin IVA) que se mandan a la impresora fiscal. De la caja salen del precio y la cantidad;
+// de un documento ya guardado (reimpresión, nota de crédito) salen del total neto guardado en cada línea.
+function netosFiscales(items) {
+    return (items || []).map(function (i) {
+        var iva = Number(i.iva) || 0;
+        return { descripcion: i.descripcion, cantidad: i.cantidad, iva: iva,
+                 neto: i.desdeGuardado ? (Number(i.total) || 0) / (S.ivaIncluido ? 1 + iva / 100 : 1) : lineaTotal(i) / (1 + iva / 100) };
+    });
+}
+// Con impresora fiscal el total en Bs es EXACTAMENTE el que imprime la impresora (misma base por alícuota, mismo IVA).
+// Sin ella (o sin tasa) sigue siendo dólares × tasa.
+var _fiscalMemo = { k: '', v: null };
+function totalBsFiscal(items, totalUsd) {
+    var normal = r2(totalUsd * S.tasa);
+    if (!S.cfg || S.cfg.modo !== 'fiscal' || !window.PosFiscal || !(S.tasa > 0) || !items || !items.length) return normal;
+    var netos = netosFiscales(items), k = JSON.stringify([netos, S.tasa]);
+    if (_fiscalMemo.k !== k) { _fiscalMemo = { k: k, v: window.PosFiscal.construir(netos, S.tasa, null) }; }
+    return _fiscalMemo.v && _fiscalMemo.v.lineas.length ? _fiscalMemo.v.total : normal;
+}
 function totales(items) {
     items = items || S.carro;
     var total = 0, desc = 0, iva = 0;
@@ -655,7 +674,7 @@ function totales(items) {
         if (!S.ivaIncluido) iva += lt - neto;
     });
     total = r2(total); iva = r2(iva); desc = r2(desc);
-    return { subtotal: r2(total - iva + desc), descuento: desc, iva: iva, totalUsd: total, totalBs: r2(total * S.tasa), tasa: S.tasa, n: items.reduce(function (s, i) { return s + (i.unidad === 'uds' ? i.cantidad : 1); }, 0) };
+    return { subtotal: r2(total - iva + desc), descuento: desc, iva: iva, totalUsd: total, totalBs: totalBsFiscal(items, total), tasa: S.tasa, n: items.reduce(function (s, i) { return s + (i.unidad === 'uds' ? i.cantidad : 1); }, 0) };
 }
 // Total de la línea = precio con IVA (ya en céntimos) x cantidad, redondeado una sola vez
 function lineaTotal(i) { return r2(precioFinal(i) * i.cantidad * (1 - (i.descuento || 0) / 100)); }
@@ -874,7 +893,7 @@ $('f-siguiente').addEventListener('click', async function () {
 });
 
 // placeholder: se completan en la segunda parte
-window.__POS = { S: S, ir: ir, toast: toast, modal: modal, menuEn: menuEn, puente: puente, estadoPuente: estadoPuente, totales: totales, lineaTotal: lineaTotal, lineaIva: lineaIva, lineaNeto: lineaNeto, factorIva: factorIva, precioFinal: precioFinal,
+window.__POS = { S: S, netosFiscales: netosFiscales, ir: ir, toast: toast, modal: modal, menuEn: menuEn, puente: puente, estadoPuente: estadoPuente, totales: totales, lineaTotal: lineaTotal, lineaIva: lineaIva, lineaNeto: lineaNeto, factorIva: factorIva, precioFinal: precioFinal,
     pintarCarro: pintarCarro, pintarCliente: pintarCliente, limpiarFactura: limpiarFactura, cargarTurno: cargarTurno, abrirTurno: abrirTurno, cargarCatalogo: cargarCatalogo, cargarConfig: cargarConfig,
     cargarTiendas: cargarTiendas, elegirTienda: elegirTienda, guardarCfg: guardarCfg, pintarSync: pintarSync, mostrarLogin: mostrarLogin,
     h: { $: $, ls: ls, esc: esc, f2: f2, bs: bs, usd: usd, num: num, r2: r2, cant: cant, fecha: fecha, hora: hora, errMsg: errMsg, faltaFn: faltaFn, can: can, beep: beep, METODO_NOMBRE: METODO_NOMBRE, METODO_ICONO: METODO_ICONO, BANCOS: BANCOS, K_TERM: K_TERM, K_TOKEN: K_TOKEN, K_TIENDA: K_TIENDA, K_ULT: K_ULT, K_CARRO: K_CARRO, CASA: CASA, VERSION: VERSION } };

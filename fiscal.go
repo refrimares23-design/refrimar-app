@@ -352,15 +352,29 @@ func latin1(s string) []byte {
 	return out
 }
 
+// Número de secuencia del protocolo: continúa entre conexiones (cada consulta abre y cierra el puerto) y no vuelve a
+// empezar siempre en el mismo número. Si una trama llega con la misma secuencia que la anterior, la impresora puede
+// tomarla por una retransmisión y devolver la respuesta vieja SIN ejecutar el comando (la factura queda sin abrir).
+// Todo uso va dentro de lockFiscal.
+var secPNP byte
+
+func siguienteSecPNP() byte {
+	switch {
+	case secPNP == 0:
+		secPNP = 0x20 + byte(time.Now().UnixNano()%90) // primer uso: arranque variable
+	case secPNP < 0x20 || secPNP >= 0x7F:
+		secPNP = 0x20
+	default:
+		secPNP++
+	}
+	return secPNP
+}
+
 func (t *pnpSerial) enviar(cmd string, espera time.Duration) (bool, []string, []byte) {
 	if espera == 0 {
 		espera = time.Duration(cf(t.c, "timeout_s") * float64(time.Second))
 	}
-	if t.sec < 0x20 || t.sec >= 0x7F {
-		t.sec = 0x20
-	} else {
-		t.sec++
-	}
+	t.sec = siguienteSecPNP()
 	t.p.Purgar()
 	t.p.Write(tramaPNP(t.sec, cmd))
 	limite := time.Now().Add(espera)

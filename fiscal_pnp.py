@@ -19,6 +19,7 @@ RUTA_CFG = os.path.join(CARPETA, 'impresora_fiscal.json')
 RUTA_LOG = os.path.join(CARPETA, 'fiscal_log.txt')
 RUTA_SIM = os.path.join(CARPETA, 'fiscal_simulado.json')
 LOCK = threading.Lock()
+SEC_PNP = [0]   # secuencia del protocolo: continúa entre conexiones (una misma secuencia dos veces seguidas puede tomarse por retransmisión)
 STX, ETX, FS, ESPERA = 0x02, 0x03, 0x1C, 0x12
 
 CFG_BASE = {
@@ -162,7 +163,9 @@ class Pnp:
         except Exception: pass
 
     def trama(self, cmd):
-        self.sec = 0x20 if self.sec >= 0x7F else self.sec + 1
+        s = SEC_PNP[0]
+        s = 0x20 + int(time.time() * 1000) % 90 if s == 0 else (0x20 if s < 0x20 or s >= 0x7F else s + 1)
+        SEC_PNP[0] = self.sec = s
         partes = cmd.split('|')
         datos = bytes([STX, self.sec]) + partes[0].encode('latin-1')
         for campo in partes[1:]:
