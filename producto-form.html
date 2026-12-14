@@ -274,13 +274,16 @@ async function cargarCatalogo() {
     }
     TODOS = all;
     function llenar(id, vals) { $(id).innerHTML = Array.from(new Set(vals.filter(Boolean))).sort().map(function (v) { return '<option value="' + nk.esc(v) + '">'; }).join(''); }
-    llenar('dl-cat', all.map(function (p) { return p.categoria; }));
+    try { var rc = await supabaseClient.from('categorias_producto').select('nombre,padre'); CATS_LISTA = (rc && rc.data) || []; } catch (e) { CATS_LISTA = []; }
+    llenar('dl-cat', all.map(function (p) { return p.categoria; }).concat(CATS_LISTA.filter(function (c) { return !c.padre; }).map(function (c) { return c.nombre; })));
     llenar('dl-marca', ['Genérico'].concat(all.map(function (p) { return p.marca; })));
     actualizarSubcats();
 }
+var CATS_LISTA = [];
 function actualizarSubcats() {
     var cat = $('f-cat').value.trim().toLowerCase();
-    var subs = TODOS.filter(function (p) { return !cat || String(p.categoria || '').toLowerCase() === cat; }).map(function (p) { return p.subcategoria; });
+    var subs = TODOS.filter(function (p) { return !cat || String(p.categoria || '').toLowerCase() === cat; }).map(function (p) { return p.subcategoria; })
+        .concat(CATS_LISTA.filter(function (c) { return c.padre && (!cat || String(c.padre).toLowerCase() === cat); }).map(function (c) { return c.nombre; }));
     $('dl-sub').innerHTML = Array.from(new Set(subs.filter(Boolean))).sort().map(function (v) { return '<option value="' + nk.esc(v) + '">'; }).join('');
 }
 $('f-cat').addEventListener('change', actualizarSubcats);
