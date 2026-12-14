@@ -452,6 +452,7 @@ function factorIva(p) { return S.ivaIncluido ? 1 : 1 + ((Number(p.iva) || 0) + (
 function precioFinal(p) { return S.ivaIncluido ? Number(p.precio) || 0 : r2((Number(p.precio) || 0) * factorIva(p)); }
 var GRID_N = 40;
 function pintarGrid() {
+    pintarBtnProdNuevo();
     var cat = $('f-cat').value, lista = S.catalogo.filter(function (p) { return !p.fuera && (!cat || p.categoria === cat); });
     // Orden: disponibles con foto → disponibles sin foto → agotados (y dentro de cada grupo, por nombre)
     var F = S.conFoto || {};
@@ -624,10 +625,16 @@ async function categoriasProducto() {
     S.catalogo.forEach(function (p) { if (p.categoria) out[p.categoria] = 1; });
     return Object.keys(out).sort(function (a, b) { return a.localeCompare(b, 'es'); });
 }
+// Botón "Producto nuevo": para productos que no traen código de barras (el sistema les da un código propio)
+function codigoPropio() { return 'SC-' + Date.now().toString(36).toUpperCase().slice(-7) + Math.floor(Math.random() * 36).toString(36).toUpperCase(); }
+function pintarBtnProdNuevo() { var b = $('f-prod-nuevo'); if (b) b.classList.toggle('hide', !can('pos_crear_producto')); }
+$('f-prod-nuevo').addEventListener('click', function () { productoNuevo(''); });
 async function productoNuevo(codigo) {
+    var sinCodigo = !codigo; if (sinCodigo) codigo = codigoPropio();
     var puedeCant = can('pos_cantidad_inicial'), cats = await categoriasProducto();
-    var m = modal({ titulo: 'Producto no registrado', texto: 'El código <b>' + esc(codigo) + '</b> no está en el sistema. Regístralo aquí y se agrega a la factura.',
-        cuerpo: '<div class="campo"><span>Código de barras</span><input id="pn-cod" class="in" value="' + esc(codigo) + '" readonly/></div>' +
+    var m = modal({ titulo: sinCodigo ? 'Producto nuevo' : 'Producto no registrado',
+        texto: sinCodigo ? 'Para productos que <b>no traen código de barras</b>. El sistema le asigna un código propio y se agrega a la factura.' : 'El código <b>' + esc(codigo) + '</b> no está en el sistema. Regístralo aquí y se agrega a la factura.',
+        cuerpo: '<div class="campo"><span>' + (sinCodigo ? 'Código (automático)' : 'Código de barras') + '</span><input id="pn-cod" class="in" value="' + esc(codigo) + '" readonly/></div>' +
             '<div class="campo"><span>Nombre del producto</span><input id="pn-nom" class="in" maxlength="200" autocomplete="off"/></div>' +
             '<div class="campo"><span>Precio de venta en US$' + (S.ivaIncluido ? '' : ' (con IVA, el de la etiqueta)') + '</span><input id="pn-pre" class="in" inputmode="decimal" placeholder="Ej: 4,50"/></div>' +
             (puedeCant ? '<div class="campo"><span>Cantidad que hay en existencia</span><input id="pn-can" class="in" inputmode="numeric" placeholder="Ej: 10"/></div>' : '') +

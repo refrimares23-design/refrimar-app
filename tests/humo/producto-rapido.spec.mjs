@@ -131,3 +131,25 @@ test('precio: con permiso de cambiar precio pero sin el del catálogo, solo ofre
   await expect(m).toContainText('Cambiar precio');
   await expect(m.getByRole('button', { name: /Guardar en el catálogo/ })).toHaveCount(0);
 });
+
+test('botón "Producto nuevo": para productos sin código de barras, con código propio; solo lo ve quien tiene permiso', async ({ context, page }) => {
+  const llamadas = await abrirCaja(context, page, 'admin', null, { pos_producto_crear: crearOk });
+  const b = page.locator('#f-prod-nuevo');
+  await expect(b).toBeVisible();
+  await b.click();
+  const m = page.locator('.mov');
+  await expect(m).toContainText('no traen código de barras');
+  await expect(m.locator('#pn-cod')).toHaveValue(/^SC-[A-Z0-9]{8}$/);
+  await m.locator('#pn-nom').fill('Tornillo suelto 1/4');
+  await m.locator('#pn-pre').fill('0,25');
+  await m.locator('#pn-can').fill('50');
+  await m.getByRole('button', { name: /Guardar y agregar/ }).click();
+  await expect.poll(() => rpc(llamadas, 'pos_producto_crear').length).toBe(1);
+  expect(rpc(llamadas, 'pos_producto_crear')[0].p.codigo).toMatch(/^SC-/);
+  await expect(page.locator('#f-carro')).toContainText('TORNILLO SUELTO 1/4');
+});
+
+test('botón "Producto nuevo" no aparece para quien no tiene el permiso', async ({ context, page }) => {
+  await abrirCaja(context, page, 'cajero', null, {});
+  await expect(page.locator('#f-prod-nuevo')).toBeHidden();
+});
