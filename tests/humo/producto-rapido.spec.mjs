@@ -139,13 +139,13 @@ test('botón "Producto nuevo": para productos sin código de barras, con código
   await b.click();
   const m = page.locator('.mov');
   await expect(m).toContainText('no traen código de barras');
-  await expect(m.locator('#pn-cod')).toHaveValue(/^SC-[A-Z0-9]{8}$/);
+  await expect(m.locator('#pn-cod')).toHaveValue(/^99\d{9}$/);
   await m.locator('#pn-nom').fill('Tornillo suelto 1/4');
   await m.locator('#pn-pre').fill('0,25');
   await m.locator('#pn-can').fill('50');
   await m.getByRole('button', { name: /Guardar y agregar/ }).click();
   await expect.poll(() => rpc(llamadas, 'pos_producto_crear').length).toBe(1);
-  expect(rpc(llamadas, 'pos_producto_crear')[0].p.codigo).toMatch(/^SC-/);
+  expect(rpc(llamadas, 'pos_producto_crear')[0].p.codigo).toMatch(/^99\d{9}$/);
   await expect(page.locator('#f-carro')).toContainText('TORNILLO SUELTO 1/4');
 });
 
