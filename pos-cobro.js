@@ -161,8 +161,8 @@ function detalleVuelto(excesoUsd) {
             '<div style="text-align:right;font-size:13px;color:var(--tx3)" id="vt-rest-u">' + usd(excesoUsd) + '</div></div>' +
             '<div style="font-size:14px;color:var(--tx2);margin-bottom:8px">Métodos de pago</div>' +
             filas.map(function (f, i) { return '<div style="display:grid;grid-template-columns:1fr 1.3fr 1.2fr;gap:10px;align-items:center;margin-bottom:10px"><span>' + f[2] + '</span><span>' + f[3] + '</span><input class="in" data-v="' + i + '" inputmode="decimal" placeholder="Monto"/></div>'; }).join('') +
-            '<button type="button" id="vt-sin" style="color:var(--az-t);font-size:13px;margin-top:4px">El cliente no quiere vuelto (queda en caja)</button>' +
-            (redCfg().activo && totBs <= redCfg().max + 0.005 && efectivoBsPagado() >= totBs - 0.005 ? '<br><button type="button" id="vt-red" style="color:var(--az-t);font-size:13px;margin-top:8px">No hay sencillo: registrar ' + bs(totBs) + ' como redondeo a favor del comercio</button>' : ''),
+            '<button type="button" id="vt-sin" class="btn out" style="width:100%;justify-content:center;margin-top:6px;min-height:46px"><span class="material-symbols-outlined" style="font-size:20px;margin-right:6px">savings</span>El cliente no quiere vuelto (queda en caja)</button>' +
+            (redCfg().activo && totBs <= redCfg().max + 0.005 && efectivoBsPagado() >= totBs - 0.005 ? '<button type="button" id="vt-red" class="btn out" style="width:100%;justify-content:center;margin-top:8px;min-height:46px"><span class="material-symbols-outlined" style="font-size:20px;margin-right:6px">balance</span>No hay sencillo: registrar ' + bs(totBs) + ' como redondeo a favor del comercio</button>' : ''),
         pie: '<button type="button" class="btn out" data-c>Cancelar</button><button type="button" class="btn" data-ok disabled>Confirmar</button>' });
     var inps = m.el.querySelectorAll('[data-v]');
     inps[1].value = f2(totBs);

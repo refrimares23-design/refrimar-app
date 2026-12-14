@@ -617,7 +617,9 @@ function precioCatalogo(final, iva) { return Math.round(final / (S.ivaIncluido ?
 function itemDeProducto(p, stock) {
     return { codigo: p.codigo, descripcion: p.descripcion, categoria: p.categoria || '', precio: Number(p.precio) || 0, costo: 0, stock: stock != null ? Number(stock) : Number(p.stock) || 0,
         unidad: p.unidad || 'uds', alt: (p.codigos_alternos || []).map(function (x) { return String(x).toLowerCase(); }), iva: p.iva_tasa == null ? 16 : Number(p.iva_tasa),
-        iva_extra: (p.impuestos_extra || []).reduce(function (s, t) { return s + (Number(t.porcentaje) || 0); }, 0), empaques: [], sensible: !!p.sensible, requiere_serial: !!p.requiere_serial,
+        iva_extra: (p.impuestos_extra || []).reduce(function (s, t) { return s + (Number(t.porcentaje) || 0); }, 0),
+        empaques: (p.empaques || []).filter(function (e) { return e && e.barra && Number(e.cantidad) > 0; }).map(function (e) { return { barra: String(e.barra).toLowerCase(), cantidad: Number(e.cantidad), nombre: e.nombre || 'Empaque' }; }),
+        sensible: !!p.sensible, requiere_serial: !!p.requiere_serial,
         servicio: p.tipo_producto === 'servicio', kit: !!p.es_kit, extra: [p.marca, p.sku].filter(Boolean).join(' '), info: '', ubi: '' };
 }
 async function categoriasProducto() {
@@ -638,12 +640,21 @@ async function productoNuevo(codigo) {
         texto: sinCodigo ? 'Para productos que <b>no traen código de barras</b>. El sistema le asigna un código numérico propio y se agrega a la factura.' : 'El código <b>' + esc(codigo) + '</b> no está en el sistema. Regístralo aquí y se agrega a la factura.',
         cuerpo: '<div class="campo"><span>' + (sinCodigo ? 'Código (automático)' : 'Código de barras') + '</span><input id="pn-cod" class="in" value="' + esc(codigo) + '" readonly/></div>' +
             '<div class="campo"><span>Nombre del producto</span><input id="pn-nom" class="in" maxlength="200" autocomplete="off"/></div>' +
-            '<div class="campo"><span>Precio de venta en US$' + (S.ivaIncluido ? '' : ' (con IVA, el de la etiqueta)') + '</span><input id="pn-pre" class="in" inputmode="decimal" placeholder="Ej: 4,50"/></div>' +
-            (puedeCant ? '<div class="campo"><span>Cantidad que hay en existencia</span><input id="pn-can" class="in" inputmode="numeric" placeholder="Ej: 10"/></div>' : '') +
+            '<div class="campo"><span>¿Cómo se vende?</span><select id="pn-uni" class="in"><option value="uds">Por unidad (pieza, caja, par…)</option><option value="mt">Por metro (tubo, manguera, cable, cadena…)</option><option value="kg">Por kilo (clavos, cemento, tornillos…)</option></select></div>' +
+            '<div class="campo hide" id="pn-lg-w"><span>Metros que trae cada tubo o rollo (opcional)</span><input id="pn-lg" class="in" inputmode="decimal" placeholder="Ej: 6"/><div class="mtx" style="font-size:12px;opacity:.75;margin-top:4px">Así el sistema te muestra "2 tubos + 1 m" y te da el botón de tubo completo.</div></div>' +
+            '<div class="campo"><span id="pn-pre-t">Precio de venta en US$' + (S.ivaIncluido ? '' : ' (con IVA, el de la etiqueta)') + '</span><input id="pn-pre" class="in" inputmode="decimal" placeholder="Ej: 4,50"/></div>' +
+            (puedeCant ? '<div class="campo"><span id="pn-can-t">Cantidad que hay en existencia</span><input id="pn-can" class="in" inputmode="decimal" placeholder="Ej: 10"/></div>' : '') +
             '<div class="campo"><span>Categoría</span><select id="pn-cat" class="in"><option value="">Sin categoría</option>' + cats.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></div>',
         pie: '<button type="button" class="btn out" data-c>Cancelar</button><button type="button" class="btn" data-ok>Guardar y agregar</button>' });
     m.q('[data-c]').addEventListener('click', m.cerrar);
     m.q('#pn-nom').focus();
+    var UNI_T = { uds: ['Precio de venta en US$', 'Cantidad que hay en existencia'], mt: ['Precio de venta por METRO en US$', 'Metros que hay en existencia (en total)'], kg: ['Precio de venta por KILO en US$', 'Kilos que hay en existencia'] };
+    function pintarUni() {
+        var u = m.q('#pn-uni').value, ex = S.ivaIncluido ? '' : ' (con IVA, el de la etiqueta)';
+        m.q('#pn-pre-t').textContent = UNI_T[u][0] + ex; var ct = m.q('#pn-can-t'); if (ct) ct.textContent = UNI_T[u][1];
+        m.q('#pn-lg-w').classList.toggle('hide', u !== 'mt');
+    }
+    m.q('#pn-uni').addEventListener('change', pintarUni);
     var enCurso = false;
     async function guardar() {
         if (enCurso) return;
@@ -651,8 +662,10 @@ async function productoNuevo(codigo) {
         if (nom.length < 2) return toast('Escribe el nombre del producto', '', 'warning');
         if (!(pre > 0)) return toast('Escribe un precio válido', 'Mayor a 0', 'warning');
         if (can0 !== '' && !(num(can0) >= 0)) return toast('La cantidad no es válida', '', 'warning');
+        var uni = m.q('#pn-uni').value, lg0 = uni === 'mt' ? m.q('#pn-lg').value.trim() : '', lg = lg0 === '' ? null : num(lg0);
+        if (lg0 !== '' && !(lg > 1 && lg <= 1000)) return toast('Los metros por tubo no son válidos', 'Escribe un número mayor a 1 (ej: 6)', 'warning');
         enCurso = true; var b = m.q('[data-ok]'); b.disabled = true; b.textContent = 'Guardando…';
-        var r = await supabaseClient.rpc('pos_producto_crear', { p: { codigo: codigo, nombre: nom, precio: precioCatalogo(pre, 16), cantidad: can0 === '' ? 0 : Math.round(num(can0) * 1000) / 1000,
+        var r = await supabaseClient.rpc('pos_producto_crear', { p: { codigo: codigo, nombre: nom, precio: precioCatalogo(pre, 16), cantidad: can0 === '' ? 0 : Math.round(num(can0) * 1000) / 1000, unidad: uni, largo: lg,
             categoria: m.q('#pn-cat').value || null, sucursal_id: S.tienda.id } });
         enCurso = false; b.disabled = false; b.textContent = 'Guardar y agregar';
         if (r.error || !r.data || !r.data.ok) return toast('No se pudo guardar el producto', r.error ? errMsg(r.error) : 'Intenta de nuevo', 'error');

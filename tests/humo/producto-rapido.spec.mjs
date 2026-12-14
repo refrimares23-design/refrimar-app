@@ -153,3 +153,26 @@ test('botón "Producto nuevo" no aparece para quien no tiene el permiso', async 
   await abrirCaja(context, page, 'cajero', null, {});
   await expect(page.locator('#f-prod-nuevo')).toBeHidden();
 });
+
+test('producto nuevo: elegir "por metro" pide los metros del tubo y los envía a la base', async ({ context, page }) => {
+  const llamadas = await abrirCaja(context, page, 'admin', null, { pos_producto_crear: (c) => ({ ok: true, producto: { ...FILA(c), unidad: c.p.unidad, empaques: c.p.largo ? [{ nombre: 'Tubo ' + c.p.largo + ' m', barra: c.p.codigo + '-T', cantidad: c.p.largo }] : [] }, stock: c.p.cantidad || 0 }) });
+  await page.locator('#f-prod-nuevo').click();
+  const m = page.locator('.mov');
+  await expect(m.locator('#pn-uni')).toHaveValue('uds');
+  await expect(m.locator('#pn-lg-w')).toBeHidden();
+  await m.locator('#pn-uni').selectOption('mt');
+  await expect(m.locator('#pn-lg-w')).toBeVisible();
+  await expect(m).toContainText('Precio de venta por METRO');
+  await m.locator('#pn-nom').fill('Tubo pvc 3/4');
+  await m.locator('#pn-pre').fill('1,10');
+  await m.locator('#pn-lg').fill('0,5');
+  await m.getByRole('button', { name: /Guardar y agregar/ }).click();
+  expect(rpc(llamadas, 'pos_producto_crear').length, 'metros inválidos no llegan a la base').toBe(0);
+  await m.locator('#pn-lg').fill('6');
+  await m.locator('#pn-can').fill('18,5');
+  await m.getByRole('button', { name: /Guardar y agregar/ }).click();
+  await expect.poll(() => rpc(llamadas, 'pos_producto_crear').length).toBe(1);
+  expect(rpc(llamadas, 'pos_producto_crear')[0].p).toMatchObject({ unidad: 'mt', largo: 6, cantidad: 18.5 });
+  const en = await page.evaluate(() => window.__POS.S.catalogo.find((x) => x.unidad === 'mt' && x.descripcion === 'TUBO PVC 3/4'));
+  expect(en.empaques[0]).toMatchObject({ cantidad: 6 });
+});
