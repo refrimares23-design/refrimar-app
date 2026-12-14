@@ -65,6 +65,8 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - name: Cálculo del total fiscal (sin pantalla)
+        run: node unidad/fiscal-calculo.mjs
       - name: Pruebas humo
         run: npx playwright test --project=humo
         env:

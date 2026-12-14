@@ -52,7 +52,7 @@ function pintarResumen() {
             '<div class="m">' + enMon(lt) + '<small>' + (Number(i.iva) ? 'IVA (' + f2(i.iva, 0) + '%): ' + enMon(iv) : 'Exento') + '</small></div></div>';
     }).join('');
     var s = sumaPagos();
-    $('r-tot').innerHTML = '<div class="big"><span>Total</span><b>' + enMon(s.t.totalUsd) + '</b></div>' +
+    $('r-tot').innerHTML = '<div class="big"><span>Total</span><b>' + (S.monUSD ? usd(s.t.totalUsd) : bs(s.t.totalBs)) + '</b></div>' +
         '<div><span>Descuento</span><span>' + enMon(s.t.descuento) + '</span></div>' +
         '<div><span>Impuesto (IVA)</span><span>' + enMon(S.ivaIncluido ? S.carro.reduce(function (a, i) { return a + P.lineaIva(i); }, 0) : s.t.iva) + '</span></div>' +
         (s.igtf ? '<div><span>IGTF 3 % (pago en divisas)</span><span>' + enMon(s.igtf) + '</span></div><div><span>Total a cobrar</span><span>' + enMon(s.cobrar) + '</span></div>' : '') +
@@ -255,7 +255,7 @@ async function emitir() {
             subtotal: S.ivaIncluido ? r2(t.totalUsd - ivaIncl()) : r2(t.subtotal - t.descuento), iva: S.ivaIncluido ? ivaIncl() : t.iva, total_usd: t.totalUsd, total_bs: t.totalBs, tasa: S.tasa,
             sucursal_id: S.tienda.id, sucursal_nombre: S.tienda.nombre, usuario: S.user.nombre, turno_id: S.turno ? S.turno.id : null, terminal: H.ls(H.K_TERM),
             estado_fiscal: S.cfg.modo === 'fiscal' ? 'pendiente' : null,
-            items: S.carro.map(function (i) { return { codigo: i.codigo, descripcion: i.descripcion, cantidad: i.cantidad, precio: i.precio, costo: i.costo || 0, descuento: i.descuento || 0, total: r2(P.lineaNeto(i)), iva: i.iva, unidad: i.unidad }; }),
+            items: S.carro.map(function (i) { return { codigo: i.codigo, descripcion: i.descripcion, cantidad: i.cantidad, precio: i.precio, costo: i.costo || 0, descuento: i.descuento || 0, total: r2(P.lineaNeto(i)), iva: i.iva, iva_extra: i.iva_extra || 0, unidad: i.unidad }; }),
             pagos: pagosV, vuelto: (S.vuelto || []).slice(),
             igtf_usd: sp.igtf || 0, igtf_bs: sp.igtf ? r2(sp.igtf * S.tasa) : 0
         };
@@ -452,10 +452,15 @@ async function imprimirControl(d) {
     imprimirNavegador(texto);
     return true;
 }
-function itemsFiscales(items, tasa) {
-    return items.map(function (i) {
-        var iva = Number(i.iva) || 0, neto = P.lineaTotal(i) / i.cantidad / (S.ivaIncluido ? 1 + iva / 100 : P.factorIva(i));   // mismo precio que ve el cliente en la caja
-        return { descripcion: String(i.descripcion).replace(/[^\x20-\x7EáéíóúÁÉÍÓÚñÑ]/g, '').slice(0, 40), precio: r2(neto * tasa), cantidad: i.cantidad, iva: iva };
+// Líneas para la impresora fiscal: las mismas que dieron el total que vio el cliente. Con `objetivo` (total ya cobrado:
+// reimpresión, fiscalizar una factura pendiente, nota de crédito) se imprimen EXACTAMENTE esos bolívares.
+function itemsFiscales(items, tasa, objetivo) {
+    var limpia = function (d) { return String(d).replace(/[^\x20-\x7EáéíóúÁÉÍÓÚñÑ]/g, '').slice(0, 40); };
+    var r = window.PosFiscal ? window.PosFiscal.construir(P.netosFiscales(items), tasa, Number(objetivo) > 0 ? Number(objetivo) : null) : null;
+    if (r && r.lineas.length === items.length) return r.lineas.map(function (l) { return { descripcion: limpia(l.descripcion), precio: l.precio, cantidad: l.cantidad, iva: l.iva }; });
+    return items.map(function (i) {   // respaldo (sin el módulo de cálculo): como antes
+        var iva = Number(i.iva) || 0, neto = P.lineaTotal(i) / i.cantidad / (S.ivaIncluido ? 1 + iva / 100 : P.factorIva(i));
+        return { descripcion: limpia(i.descripcion), precio: r2(neto * tasa), cantidad: i.cantidad, iva: iva };
     });
 }
 // ---------- Impresora fiscal: reintentos seguros y verificación por el contador de la impresora ----------
@@ -506,7 +511,7 @@ async function imprimirDoc(tipo, d) {
         var pagos = (d.pagos || []).map(function (p) { return { codigo: S.cfg.codigos[p.metodo] || '01', monto: r2(p.monto_bs != null ? p.monto_bs : p.monto_usd * (d.tasa || S.tasa)), metodo: p.metodo, divisa: p.moneda === 'USD', igtf: r2((p.igtf_usd || 0) * (d.tasa || S.tasa)) }; });
         var cuerpo = { documento: tipo === 'nc' ? 'nota_credito' : 'factura', numero_interno: d.numero, cajero: d.usuario || S.user.nombre,
             cliente: { rif: (d.cliente && d.cliente.rif) || '', nombre: (d.cliente && d.cliente.nombre) || 'CONSUMIDOR FINAL' },
-            items: itemsFiscales(d.items || [], d.tasa || S.tasa), pagos: pagos, puerto: S.cfg.puerto,
+            items: itemsFiscales(d.items || [], d.tasa || S.tasa, d.total_bs), pagos: pagos, puerto: S.cfg.puerto,
             igtf: r2((Number(d.igtf_usd) || 0) * (d.tasa || S.tasa)),
             factura_afectada: d.factura_fiscal || null, factura_fecha: d.factura_fecha || null, factura_serial: d.factura_serial || null,
             // Operación pactada en divisas: monto en divisas y tipo de cambio en la factura (Providencia 0071, art. 14)
@@ -623,9 +628,9 @@ function acciones(btn, r) {
     P.menuEn(btn, items);
 }
 async function itemsDe(r) {
-    if (r._t === 'nc') { var d = await supabaseClient.from('notas_credito_detalle').select('*').eq('nota_id', r.id); return (d.data || []).map(function (x) { return { codigo: x.producto_codigo, descripcion: x.descripcion, cantidad: Number(x.cantidad), precio: Number(x.precio_unitario), total: Number(x.total), descuento: 0, iva: x.iva_tasa != null ? Number(x.iva_tasa) : 0 }; }); }
+    if (r._t === 'nc') { var d = await supabaseClient.from('notas_credito_detalle').select('*').eq('nota_id', r.id); return (d.data || []).map(function (x) { return { codigo: x.producto_codigo, descripcion: x.descripcion, cantidad: Number(x.cantidad), precio: Number(x.precio_unitario), total: Number(x.total), descuento: 0, iva: x.iva_tasa != null ? Number(x.iva_tasa) : 0, desdeGuardado: true }; }); }
     var dv = await supabaseClient.from('detalle_venta').select('*').eq('venta_id', r.id);
-    return (dv.data || []).map(function (x) { var p = S.porCodigo[String(x.producto_codigo).toLowerCase()]; return { codigo: x.producto_codigo, descripcion: x.descripcion, cantidad: Number(x.cantidad), precio: Number(x.precio_unitario), costo: Number(x.costo_unitario) || 0, descuento: Number(x.descuento) || 0, total: Number(x.total), iva: p ? p.iva : 16, unidad: p ? p.unidad : 'uds' }; });
+    return (dv.data || []).map(function (x) { var p = S.porCodigo[String(x.producto_codigo).toLowerCase()]; return { codigo: x.producto_codigo, descripcion: x.descripcion, cantidad: Number(x.cantidad), precio: Number(x.precio_unitario), costo: Number(x.costo_unitario) || 0, descuento: Number(x.descuento) || 0, total: Number(x.total), iva: p ? p.iva : 16, unidad: p ? p.unidad : 'uds', desdeGuardado: true }; });
 }
 function docDe(r, items) { return { numero: r.numero, numero_doc: r.numero_doc || null, fecha: r.created_at, cliente: { nombre: r.cliente_nombre, rif: r.cliente_rif }, items: items, subtotal: r.subtotal, iva: r.iva, total_usd: r.total_usd, total_bs: r.total_bs, tasa: r.tasa_bcv || (r.total_usd ? r.total_bs / r.total_usd : S.tasa), pagos: r.pagos || [], vuelto: r.vuelto || [], usuario: r.usuario_nombre, sucursal_nombre: r.sucursal_nombre, factura: r.venta_numero }; }
 async function detalle(r) {
@@ -852,7 +857,7 @@ $('n-emitir').addEventListener('click', async function () {
     var reemb = r.data.reembolso_caja_usd != null ? Number(r.data.reembolso_caja_usd) : (n.credito ? 0 : Number(r.data.total_usd));
     var rebaja = Number(r.data.rebaja_deuda_usd) || 0;
     toast('¡Operación realizada con éxito!', 'Nota de crédito ' + r.data.numero + (rebaja > 0 ? ' · rebaja de deuda ' + usd(rebaja) : '') + (reemb > 0 ? ' · reembolso ' + usd(reemb) + ' (' + (H.METODO_NOMBRE[metodo] || metodo) + ')' : '') + (r.data.autorizado_por && r.data.autorizado_por !== S.user.nombre ? ' · autorizó ' + r.data.autorizado_por : ''));
-    var dItems = n.lineas.filter(function (a) { return a.sel > 0; }).map(function (a) { var p = S.porCodigo[String(a.codigo).toLowerCase()]; if (p && !p.servicio && !a.danado) p.stock = Math.round((p.stock + a.sel) * 1000) / 1000; var pr = S.ivaIncluido ? a.precioCobrado : a.precioNeto; return { codigo: a.codigo, descripcion: a.descripcion, cantidad: a.sel, precio: pr, total: r2(a.sel * pr), descuento: 0, iva: a.iva }; });
+    var dItems = n.lineas.filter(function (a) { return a.sel > 0; }).map(function (a) { var p = S.porCodigo[String(a.codigo).toLowerCase()]; if (p && !p.servicio && !a.danado) p.stock = Math.round((p.stock + a.sel) * 1000) / 1000; var pr = S.ivaIncluido ? a.precioCobrado : a.precioNeto; return { codigo: a.codigo, descripcion: a.descripcion, cantidad: a.sel, precio: pr, total: r2(a.sel * pr), descuento: 0, iva: a.iva, desdeGuardado: true }; });
     var doc = { numero: r.data.numero, fecha: new Date().toISOString(), cliente: { nombre: n.venta.cliente_nombre, rif: n.venta.cliente_rif }, items: dItems, total_usd: r.data.total_usd, total_bs: r.data.total_bs, tasa: n.tasa, factura: n.venta.numero,
         factura_fiscal: n.venta.numero_fiscal, factura_fecha: n.venta.fecha_fiscal || n.venta.created_at, factura_serial: n.venta.serial_fiscal, usuario: S.user.nombre,
         pagos: reemb > 0 ? [{ metodo: metodo, moneda: metodo === 'divisa' ? 'USD' : 'VES', monto: metodo === 'divisa' ? reemb : r2(reemb * n.tasa), monto_bs: r2(reemb * n.tasa), monto_usd: reemb }] : [] };
