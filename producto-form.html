@@ -475,13 +475,14 @@ $('t-add').addEventListener('click', function () {
 
 // ---------- Empaques ----------
 function pintarEmpaques() {
-    $('e-list').innerHTML = S.empaques.length ? S.empaques.map(function (e, i) { return '<div class="pf-item"><div>' + nk.esc(e.nombre) + '<small>' + nk.esc(e.barra) + ' · ' + nk.qty(e.cantidad) + ' unidades</small></div><button type="button" data-i="' + i + '" title="Quitar"><span class="material-symbols-outlined">delete</span></button></div>'; }).join('') : '<div class="pf-empty">No hay empaques agregados</div>';
+    $('e-list').innerHTML = S.empaques.length ? S.empaques.map(function (e, i) { return '<div class="pf-item"><div>' + nk.esc(e.nombre) + '<small>' + nk.esc(e.barra) + ' · ' + nk.qty(e.cantidad) + ($('f-unidad').value === 'mt' ? ' metros' : ' unidades') + '</small></div><button type="button" data-i="' + i + '" title="Quitar"><span class="material-symbols-outlined">delete</span></button></div>'; }).join('') : '<div class="pf-empty">No hay empaques agregados</div>';
     $('e-list').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { S.empaques.splice(Number(b.dataset.i), 1); pintarEmpaques(); marcarSucio(); }); });
 }
 $('e-add').addEventListener('click', function () {
-    var m = nk.modal({ title: 'Agregar empaque', body: '<label class="nk-field"><span>Nombre</span><input id="ep-n" class="nk-input" placeholder="Ej. Caja x12" maxlength="40"/></label>' +
+    var esMt = $('f-unidad').value === 'mt';
+    var m = nk.modal({ title: 'Agregar empaque', body: '<label class="nk-field"><span>Nombre</span><input id="ep-n" class="nk-input" placeholder="' + (esMt ? 'Ej. Tubo 6 m' : 'Ej. Caja x12') + '" maxlength="40"/></label>' +
         '<label class="nk-field"><span>Código de barra del empaque</span><div class="pf-inbtn"><input id="ep-b" class="nk-input" placeholder="Escanea el código de la caja" maxlength="60"/><button type="button" id="ep-gen" title="Generar código interno"><span class="material-symbols-outlined">qr_code_2</span></button></div></label>' +
-        '<label class="nk-field"><span>Unidades que trae</span><input id="ep-c" class="nk-input" type="number" min="1" step="any" placeholder="Ej. 12"/></label>', footer: '<button class="nk-btn" data-a="ok">Agregar</button>' });
+        '<label class="nk-field"><span>' + (esMt ? 'Metros que trae (largo del tubo)' : 'Unidades que trae') + '</span><input id="ep-c" class="nk-input" type="number" min="1" step="any" placeholder="' + (esMt ? 'Ej. 6' : 'Ej. 12') + '"/></label>', footer: '<button class="nk-btn" data-a="ok">Agregar</button>' });
     m.$('#ep-gen').addEventListener('click', function () { m.$('#ep-b').value = siguiente299(S.empaques.map(function (e) { return e.barra; }).concat([$('f-barra').value])); });
     m.$('[data-a="ok"]').addEventListener('click', function () {
         var n = m.$('#ep-n').value.trim(), b = m.$('#ep-b').value.trim(), c = num(m.$('#ep-c').value);

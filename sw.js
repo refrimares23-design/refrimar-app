@@ -140,6 +140,7 @@ const APP_SHELL = [
   '/js/pos-vista.js',
   '/css/pos-vista.css',
   '/js/pos-cantidad.js',
+  '/js/pos-tubos.js',
   '/js/lib/zxing-browser-0.1.5.min.js',
   '/js/lib/zxing-wasm-3.1.5/reader.js',
   '/js/lib/zxing-wasm-3.1.5/zxing_reader.wasm',

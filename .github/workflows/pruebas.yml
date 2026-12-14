@@ -67,6 +67,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Cálculo del total fiscal (sin pantalla)
         run: node unidad/fiscal-calculo.mjs
+      - name: Tubos fraccionables (sin pantalla)
+        run: node unidad/tubos.mjs
       - name: Pruebas humo
         run: npx playwright test --project=humo
         env:
